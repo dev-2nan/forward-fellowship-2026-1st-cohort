@@ -1,0 +1,73 @@
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/600.css';
+@import 'tailwindcss';
+
+/* 시안 단계의 값. 피드백으로 확정되면 디자인 시스템(DESIGN.md)으로 옮긴다. */
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Pretendard Variable', ui-monospace, monospace;
+
+  /* 운송장: 바탕, 칸, 괘선, 잉크 */
+  --color-ground: #f3f4f6;
+  --color-sheet: #ffffff;
+  --color-field: #f8f9fa;
+  --color-rule: #d9dde3;
+  --color-rule-strong: #9aa1ab;
+  --color-ink: #1c2330;
+  --color-ink-2: #4a5363;
+  --color-ink-3: #646b78;
+
+  /* 추적: 진행 단계, 현재 위치, 선택에만 쓴다 */
+  --color-track: #e8590c;
+  --color-track-ink: #b8460a;
+  --color-track-soft: #fff1e7;
+
+  /* 판정 상태: 추적색과 섞지 않는다 */
+  --color-ok: #1f7a4d;
+  --color-ok-soft: #e3f2ea;
+  --color-fail: #c42b2b;
+  --color-fail-soft: #fde9e9;
+  --color-check: #1d5fb4;
+  --color-check-soft: #e8f0fa;
+  --color-missing: #5f6672;
+  --color-missing-soft: #f1f2f4;
+
+  /* 앱 바: 화면에서 유일하게 어두운 띠 */
+  --color-band: #1c2330;
+  --color-band-2: #262e3d;
+  --color-band-ink: #ffffff;
+  --color-band-ink-2: #b3bccb;
+
+  /* 공고 머리(제목 + 진행 단계): 앱 바(어두움)와 작업 영역(밝음) 사이의 중간 톤 */
+  --color-head: #f0eeea; /* #d9d4cc 40% + 흰색 60%. 주황 노선 3:1, 현재 단계 글자 4.5:1 이상 */
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-track-soft);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-track);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}

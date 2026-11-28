@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-system/index.html"
+        ],
+        "createdAt": "2026-11-28T07:34:53.672Z",
+        "reason": "문서 페이지가 앱 컴포넌트와 DESIGN.md의 실제 크기(라벨 11px, 배지 22~24px, 칩 24px)를 재현함. 10px 형식 태그는 11px로 올려 시스템에서 고침"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "design-system/index.html"
+        ],
+        "createdAt": "2026-11-28T07:34:53.817Z",
+        "reason": "문서 페이지가 앱 컴포넌트와 DESIGN.md의 실제 크기(라벨 11px, 배지 22~24px, 칩 24px)를 재현함. 10px 형식 태그는 11px로 올려 시스템에서 고침"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "design-system/index.html"
+        ],
+        "createdAt": "2026-11-28T07:34:53.970Z",
+        "reason": "문서 페이지가 앱 컴포넌트와 DESIGN.md의 실제 크기(라벨 11px, 배지 22~24px, 칩 24px)를 재현함. 10px 형식 태그는 11px로 올려 시스템에서 고침"
+      }
+    ]
+  }
+}

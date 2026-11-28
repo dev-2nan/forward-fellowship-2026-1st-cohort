@@ -1,0 +1,47 @@
+import { steps as defaultSteps } from '../data/notice'
+
+type Step = (typeof defaultSteps)[number]
+type Props = { steps?: readonly Step[] }
+
+/** 공고 한 건의 5단계 추적. 주황은 지나온 길과 현재 위치에만 쓴다. */
+export function TrackBar({ steps = defaultSteps }: Props) {
+  return (
+    <ol aria-label="진행 단계" className="grid border-b border-ink/20"
+      style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      {steps.map((step, i) => {
+        const done = step.state === 'done'
+        const current = step.state === 'current'
+        const reached = done || current
+        const first = i === 0
+        const last = i === steps.length - 1
+        return (
+          <li
+            key={step.key}
+            aria-current={current ? 'step' : undefined}
+            className="px-5 pt-2 pb-2.5"
+          >
+            {/* 노선: 점과 이어지는 선. 글자와 겹치지 않도록 한 줄을 따로 쓴다 */}
+            <div className="flex h-3.5 items-center" aria-hidden>
+              <span className={`-ml-5 h-[3px] w-5 ${first ? '' : reached ? 'bg-track' : 'bg-ink/20'}`} />
+              <span
+                className={`size-3.5 shrink-0 rounded-full border-2 ${
+                  reached ? 'border-track bg-track' : 'border-ink/45 bg-transparent'
+                }`}
+              />
+              <span className={`-mr-5 h-[3px] flex-1 ${last ? '' : done ? 'bg-track' : 'bg-ink/20'}`} />
+            </div>
+            <div className="mt-1.5 text-sm font-semibold">
+              <span className="mr-1.5 font-mono text-xs text-ink-2">{i + 1}</span>
+              <span className={current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}>{step.label}</span>
+            </div>
+            <div className="mt-0.5 flex gap-1 text-xs text-ink-2">
+              <span className="font-mono">{step.time}</span>
+              {step.note && <span>{step.note}</span>}
+              {last && <span className="ml-auto">시각은 시안용 예시</span>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
