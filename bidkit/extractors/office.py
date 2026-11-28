@@ -93,7 +93,8 @@ def read_xlsx(file: Path) -> list[Block]:
         for row in sheet.iter_rows():  # 시트가 쓰는 범위만 돈다
             for cell in row:
                 text = "" if cell.value is None else excel_value_to_text(cell.value)
-                location = Location(sheet=sheet.title, cell=cell.coordinate)
+                # 행·열 번호는 표와 같이 0부터 센다. 셀 주소(D2)는 사람이 알아보는 표기로 함께 남긴다.
+                location = Location(sheet=sheet.title, cell=cell.coordinate, row=cell.row - 1, column=cell.column - 1)
                 blocks.append(make_cell_block(text, location))
     workbook.close()
     return blocks

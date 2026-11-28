@@ -2,7 +2,8 @@
 
 공개 함수
 - ingest(source_dir, store_dir, rules): 폴더의 파일을 처리하고 manifest 항목 목록을 돌려준다.
-- load_manifest(store_dir), load_document(store_dir, file_id): 저장된 결과 읽기 (2단계에서 사용).
+- load_manifest(store_dir), load_document(store_dir, file_id), load_documents_by_type(store_dir, document_types):
+  저장된 결과 읽기 (2단계에서 사용).
 
 원본 폴더(source_dir)에는 아무것도 쓰지 않는다.
 """
@@ -99,6 +100,22 @@ def load_document(store_dir: Path, file_id: str) -> Document | None:
     if not document_path.exists():
         return None
     return Document.model_validate_json(document_path.read_text(encoding="utf-8"))
+
+
+def load_documents_by_type(store_dir: Path | str, document_types: set[str]) -> list[Document]:
+    """처리된 파일 가운데 문서 유형이 document_types에 드는 것의 추출 결과를 manifest 순서대로 읽는다.
+
+    manifest에는 처리됨인데 추출 결과 파일이 없으면 store가 망가진 것이므로 오류를 낸다(조용히 빠지지 않게).
+    """
+    documents = []
+    for entry in load_manifest(store_dir):
+        if entry.status is not Status.PROCESSED or entry.file.document_type not in document_types:
+            continue
+        document = load_document(store_dir, entry.file.file_id)
+        if document is None:
+            raise FileNotFoundError(f"manifest에는 처리됨인데 추출 결과가 없음: {entry.file.original_name}")
+        documents.append(document)
+    return documents
 
 
 # ---------------------------------------------------------------- 실행

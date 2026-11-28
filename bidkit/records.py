@@ -31,8 +31,8 @@ class Location(Record):
     section: int | None = None     # HWP/HWPX 구역 번호 (0부터)
     paragraph: int | None = None   # 문단 번호 (0부터). DOCX·HWP·HWPX
     table: int | None = None       # 표 번호 (0부터)
-    row: int | None = None         # 표의 행 번호 (0부터)
-    column: int | None = None      # 표의 열 번호 (0부터)
+    row: int | None = None         # 표·XLSX 시트의 행 번호 (0부터. XLSX 2행 → 1)
+    column: int | None = None      # 표·XLSX 시트의 열 번호 (0부터. XLSX D열 → 3)
     sheet: str | None = None       # XLSX 시트 이름
     cell: str | None = None        # XLSX 셀 주소 (예: D2)
 
