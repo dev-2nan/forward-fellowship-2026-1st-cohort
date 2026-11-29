@@ -13,16 +13,22 @@ type Props = {
   steps: ProgressStep[]
   /** 지금 단계의 진행 정도. 모르면 비워 두고 막대를 그리지 않는다 */
   progress?: { done: number; total: number; unit: string }
+  /** 처리를 마쳤으면 회전 아이콘 대신 체크를 보인다 */
+  finished?: boolean
 }
 
 /** 에이전트가 처리하는 동안의 화면. 처리 기록이 한 줄씩 쌓이고, 진행 막대는 추적색(주황)으로 그린다.
  *  지어낸 퍼센트나 예상 시간은 보여 주지 않는다. 셀 수 있는 것(파일, 요건)만 센다. */
-export function AgentProgress({ title, steps, progress }: Props) {
+export function AgentProgress({ title, steps, progress, finished = false }: Props) {
   const pct = progress ? Math.round((progress.done / Math.max(progress.total, 1)) * 100) : 0
   return (
-    <section aria-label={title} className="border border-rule bg-sheet">
+    <section aria-label={title} aria-busy={!finished} className="border border-rule bg-sheet">
       <header className="flex items-center gap-2 border-b border-rule px-5 py-3">
-        <LoaderCircle aria-hidden size={17} strokeWidth={2.25} className="animate-spin text-track" />
+        {finished ? (
+          <Check aria-hidden size={17} strokeWidth={2.5} className="text-ink-2" />
+        ) : (
+          <LoaderCircle aria-hidden size={17} strokeWidth={2.25} className="animate-spin text-track" />
+        )}
         <h2 className="text-headline font-bold text-ink">{title}</h2>
         {progress && (
           <span className="ml-auto text-body text-ink-2" role="status">

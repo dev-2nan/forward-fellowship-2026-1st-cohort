@@ -1,11 +1,81 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ArrowRight, FileText, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from './Button'
 import { Callout } from './Callout'
+import { FieldLabel } from './FieldLabel'
 import { FormatTag } from './FormatTag'
+import { NumText } from './NumText'
+import { StateText } from './StateText'
+import { Tabs } from './Tabs'
 import { TextField } from './TextField'
 
-/* 기초 컴포넌트: 버튼, 입력칸, 형식 태그, 안내 줄. shadcn/ui 대신 이 서식 언어에 맞춘 자체 컴포넌트다. */
+/* 기초 컴포넌트: 버튼, 입력칸, 탭, 라벨, 상태 글자, 숫자 글, 형식 태그, 안내 줄.
+   shadcn/ui 대신 이 서식 언어에 맞춘 자체 컴포넌트다. */
+
+function TabsDemo() {
+  const [v, setV] = useState<'a' | 'b' | 'c'>('a')
+  return (
+    <div className="w-[480px]">
+      <Tabs
+        label="예시 탭"
+        value={v}
+        onChange={setV}
+        items={[
+          { key: 'a', label: '검증', count: 3 },
+          { key: 'b', label: '비검증', count: 7 },
+          { key: 'c', label: '지난 제안서' },
+        ]}
+      />
+      <p className="mt-2 text-caption text-ink-3">탭을 누르거나, 탭에 포커스를 두고 ← → Home End 로 옮긴다.</p>
+    </div>
+  )
+}
+
+/** 밑줄 탭. 방향키로 이동하며 바로 고른다(WAI-ARIA 탭 패턴). */
+export const 탭: Story = { render: () => <TabsDemo /> }
+
+/** 11px 칸 라벨(default)과 한 단계 낮은 소제목(dim) */
+export const 칸_라벨: Story = {
+  render: () => (
+    <div className="flex gap-8">
+      <div>
+        <FieldLabel>공고번호</FieldLabel>
+        <div className="text-title font-semibold text-ink">단천산 제2026-93호</div>
+      </div>
+      <div>
+        <FieldLabel tone="dim">공고 요구</FieldLabel>
+        <div className="text-body text-ink">해당 사업과 관련이 있는 사업실적(최근 3년)을 제시</div>
+      </div>
+    </div>
+  ),
+}
+
+/** 판정 도장보다 가벼운 항목 상태 글자 */
+export const 상태_글자: Story = {
+  render: () => (
+    <div className="flex gap-4">
+      <StateText tone="ok">증빙 있음</StateText>
+      <StateText tone="check">값 충돌</StateText>
+      <StateText tone="missing">자료 없음</StateText>
+      <StateText tone="plain">참고용</StateText>
+      <StateText tone="dim">작성할 것</StateText>
+    </div>
+  ),
+}
+
+/** 숫자만 고정폭. 한글까지 고정폭이면 글자 사이가 벌어진다 */
+export const 숫자_글: Story = {
+  render: () => (
+    <div className="grid gap-2 text-title font-semibold text-ink">
+      <span>
+        <NumText text="24,000,000원 (부가세 별도) · 2025-11-03 ~ 2025-11-07" />
+      </span>
+      <span className="font-mono">24,000,000원 (부가세 별도) · 2025-11-03 ~ 2025-11-07</span>
+      <span className="text-caption font-normal text-ink-3">위: NumText · 아래: 전체 고정폭(쓰지 않는다)</span>
+    </div>
+  ),
+}
 
 const meta = {
   title: '원자/기초 컨트롤',

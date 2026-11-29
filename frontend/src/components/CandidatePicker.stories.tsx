@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { requirements, type ValueConflict } from '../data/notice'
+import { requirements } from '../data/mock/notice'
+import type { ValueConflict } from '../data/types'
 import { CandidatePicker } from './CandidatePicker'
 
 /* 값 충돌에서 사람이 값을 고르는 자리. 판정을 확정하는 것이 아니라, 에이전트가 다시 판정할 때 쓸 값을 승인한다. */

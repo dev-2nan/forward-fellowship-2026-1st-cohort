@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AgentProgress } from './AgentProgress'
-import { Button } from './Button'
-import { Callout } from './Callout'
+import { Button } from './ui/Button'
+import { Callout } from './ui/Callout'
 import { FileDrop } from './FileDrop'
 
 /* 4단계 밖에서 쓰는 상태: 3단계 파일 업로드와, 에이전트가 판정하는 동안의 처리 화면.

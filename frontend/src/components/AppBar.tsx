@@ -1,5 +1,6 @@
 import { Building2 } from 'lucide-react'
-import { buttonClass } from './buttonClass'
+import { currentUser } from '../data/mock/user'
+import { buttonClass } from './ui/buttonClass'
 
 const LINKS = ['진행 중 공고', '회사 자료', '지난 제안서']
 
@@ -10,15 +11,18 @@ export function AppBar() {
       <nav aria-label="주 메뉴" className="flex items-center gap-1">
         <span className="mr-4 inline-flex items-center gap-2 font-semibold">
           <Building2 aria-hidden size={15} strokeWidth={2} />
-          러닝메이트랩 사업운영팀
+          {currentUser.org} {currentUser.team}
         </span>
+        {/* 아직 이동할 화면이 없다. href="#"는 해시 경로를 비워 3단계로 튕기므로 쓰지 않는다 */}
         {LINKS.map((label) => (
-          <a key={label} className={buttonClass('ghost-dark')} href="#">
+          <button key={label} type="button" title="아직 없는 화면" className={buttonClass('ghost-dark')}>
             {label}
-          </a>
+          </button>
         ))}
       </nav>
-      <span className="text-band-ink-2">서하늘 매니저</span>
+      <span className="text-band-ink-2">
+        {currentUser.name} {currentUser.title}
+      </span>
     </div>
   )
 }

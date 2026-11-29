@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { steps } from '../data/notice'
+import { STEPS, stepsAt } from '../app/steps'
+import { stepStamps } from '../data/mock/notice'
 import { AppBar } from './AppBar'
 import { TrackBar } from './TrackBar'
 import { WaybillHeader } from './WaybillHeader'
@@ -20,7 +21,7 @@ export const 전체: Story = {
       <AppBar />
       <header className="bg-head text-ink">
         <WaybillHeader />
-        <TrackBar />
+        <TrackBar steps={stepsAt('judge', stepStamps)} />
       </header>
     </>
   ),
@@ -42,15 +43,9 @@ export const 운송장_칸: Story = {
 export const 진행_노선_단계별: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
-      {steps.map((_, current) => (
-        <div key={current} className="bg-head">
-          <TrackBar
-            steps={steps.map((s, i) => ({
-              ...s,
-              state: i < current ? 'done' : i === current ? 'current' : 'waiting',
-              time: i <= current ? s.time : '대기',
-            }))}
-          />
+      {STEPS.map((s) => (
+        <div key={s.key} className="bg-head">
+          <TrackBar steps={stepsAt(s.key, stepStamps)} />
         </div>
       ))}
     </div>

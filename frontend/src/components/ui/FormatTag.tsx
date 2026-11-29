@@ -1,4 +1,4 @@
-import type { SourceRef } from '../data/notice'
+import type { SourceRef } from '../../data/types'
 
 type Props = { format: SourceRef['format']; standalone?: boolean }
 

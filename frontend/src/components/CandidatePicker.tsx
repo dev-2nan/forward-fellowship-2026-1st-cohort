@@ -1,9 +1,11 @@
 import { RotateCcw, UserCheck } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { Approval, ValueConflict } from '../data/notice'
-import { Button } from './Button'
-import { SourceChip } from './SourceChip'
-import { TextField } from './TextField'
+import type { Approval, ValueConflict } from '../data/types'
+import { Button } from './ui/Button'
+import { FieldLabel } from './ui/FieldLabel'
+import { NumText } from './ui/NumText'
+import { SourceChip } from './ui/SourceChip'
+import { TextField } from './ui/TextField'
 
 const MANUAL = 'manual'
 
@@ -42,11 +44,13 @@ export function CandidatePicker({ conflict, approver, now = stamp, onApprove }: 
     const picked = conflict.candidates.find((c) => c.id === approval.candidateId)
     return (
       <div className="border border-rule bg-field px-3 py-2.5" role="group" aria-label={`${conflict.field} 승인 기록`}>
-        <div className="flex items-center gap-1.5 text-label font-medium text-ink-2">
+        <FieldLabel className="flex items-center gap-1.5">
           <UserCheck aria-hidden size={14} strokeWidth={2} />
           승인한 값 · {conflict.field}
+        </FieldLabel>
+        <div className="mt-1 text-title font-semibold text-ink">
+          <NumText text={approval.value} />
         </div>
-        <div className="mt-1 font-mono text-title font-semibold text-ink">{approval.value}</div>
         <div className="mt-0.5 text-caption text-ink-2">
           {approval.by} · <span className="font-mono">{approval.at}</span> ·{' '}
           {picked ? (approval.candidateId === conflict.recommendedId ? '권장 후보' : '그 외 후보') : '직접 입력'}
@@ -88,7 +92,7 @@ export function CandidatePicker({ conflict, approver, now = stamp, onApprove }: 
     <fieldset className="relative min-w-0 border border-rule bg-sheet">
       <legend className="sr-only">{conflict.field} 값 고르기</legend>
       <div className="border-b border-rule bg-field px-3 py-2">
-        <div className="text-label font-medium text-ink-2">값 고르기 · {conflict.field}</div>
+        <FieldLabel>값 고르기 · {conflict.field}</FieldLabel>
         <p className="mt-0.5 text-caption text-ink-2">{conflict.rule}</p>
       </div>
 

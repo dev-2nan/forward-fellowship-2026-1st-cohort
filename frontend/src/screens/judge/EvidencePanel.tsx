@@ -1,40 +1,22 @@
 import { FileText } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { JUDGED_AT, type Approval, type Evidence, type HistoryEvent, type Requirement } from '../data/notice'
-import { Button } from './Button'
-import { CandidatePicker } from './CandidatePicker'
-import { SourceChip } from './SourceChip'
-import { StatusBadge } from './StatusBadge'
+import { useRef } from 'react'
+import { CandidatePicker } from '../../components/CandidatePicker'
+import { Button } from '../../components/ui/Button'
+import { FieldLabel } from '../../components/ui/FieldLabel'
+import { NumText } from '../../components/ui/NumText'
+import { SourceChip } from '../../components/ui/SourceChip'
+import { type StateTone, StateText } from '../../components/ui/StateText'
+import { StatusBadge } from '../../components/ui/StatusBadge'
+import { JUDGED_AT } from '../../data/mock/notice'
+import { currentUser } from '../../data/mock/user'
+import { type Approval, conflictKey, type Evidence, type HistoryEvent, type Requirement } from '../../data/types'
 
-const EVIDENCE_TAG: Record<Evidence['state'], { label: string; className: string }> = {
-  accepted: { label: '증빙 있음', className: 'text-ok' },
-  conflict: { label: '값 충돌', className: 'text-check' },
-  reference: { label: '참고용', className: 'text-ink-2' },
-  none: { label: '자료 없음', className: 'text-missing' },
+const EVIDENCE_STATE: Record<Evidence['state'], { label: string; tone: StateTone }> = {
+  accepted: { label: '증빙 있음', tone: 'ok' },
+  conflict: { label: '값 충돌', tone: 'check' },
+  reference: { label: '참고용', tone: 'plain' },
+  none: { label: '자료 없음', tone: 'missing' },
 }
-
-/** 날짜와 기간이 하이픈에서 줄바꿈되지 않게 묶는다. */
-const DATE = /(\d{4}-\d{2}(?:-\d{2})?(?: ~ \d{4}-\d{2}(?:-\d{2})?)?)/g
-function keepDates(text: string): ReactNode[] {
-  return text.split(DATE).map((part, i) =>
-    i % 2 === 1 ? (
-      <span key={i} className="whitespace-nowrap">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  )
-}
-
-function Label({ children }: { children: ReactNode }) {
-  return <div className="text-label font-medium text-ink-3">{children}</div>
-}
-
-/** 시안에서 값을 승인하는 사람. 로그인이 붙으면 사용자 정보로 바뀐다. */
-const APPROVER = '서하늘'
-
-const conflictKey = (req: Requirement, ev: Evidence) => `${req.id}-${ev.conflict?.field ?? ev.title}`.replace(/\s+/g, '-')
 
 type Props = {
   req: Requirement
@@ -56,6 +38,15 @@ export function EvidencePanel({ req, approvals = {}, onApprove }: Props) {
     ]
   })
   const history = [...req.history, ...approvedRows]
+
+  // scrollIntoView는 창까지 움직이므로 쓰지 않는다(AGENTS.md 알려진 함정). 상자가 relative라 offsetTop이 상자 기준이다
+  const scroller = useRef<HTMLDivElement>(null)
+  const scrollToConflict = (key: string) => {
+    const box = scroller.current
+    const target = box?.querySelector<HTMLElement>(`[data-conflict="${key}"]`)
+    if (box && target) box.scrollTop = target.offsetTop - 8
+  }
+
   return (
     <section aria-label={`${req.id} 근거`} className="flex min-h-0 flex-col border border-rule bg-sheet">
       <header className="flex items-start justify-between gap-3 border-b border-rule px-5 py-3">
@@ -67,22 +58,26 @@ export function EvidencePanel({ req, approvals = {}, onApprove }: Props) {
       </header>
 
       {/* relative: 안쪽 sr-only(절대 위치) 요소가 스크롤 상자를 벗어나 문서 높이를 늘리지 않게 가둔다 */}
-      <div className="relative grid min-h-0 flex-1 grid-cols-2 overflow-y-auto">
+      <div ref={scroller} className="relative grid min-h-0 flex-1 grid-cols-2 overflow-y-auto">
         {/* 왼쪽 칸: 공고 요구 → 판정 이유 → 처리 이력 */}
         <div className="flex min-w-0 flex-col border-r border-rule">
           <div className="border-b border-rule px-5 py-2.5">
-            <Label>공고 요구</Label>
+            <FieldLabel tone="dim">공고 요구</FieldLabel>
             <blockquote className="mt-1 text-body leading-relaxed text-ink">“{req.quote}”</blockquote>
             <div className="mt-1.5">
               <SourceChip source={req.source} />
             </div>
           </div>
           <div className="border-b border-rule bg-field px-5 py-2">
-            <Label>판정 이유</Label>
-            <p className="mt-1 text-body-sm leading-relaxed text-ink">{keepDates(req.reason)}</p>
+            <FieldLabel tone="dim">판정 이유</FieldLabel>
+            <p className="mt-1 text-body-sm leading-relaxed text-ink">
+              <NumText text={req.reason} mono={false} />
+            </p>
           </div>
           <div className="px-5 py-2">
-            <Label>처리 이력 · <span className="font-mono">10-28</span></Label>
+            <FieldLabel tone="dim">
+              처리 이력 · <span className="font-mono">{JUDGED_AT.slice(0, 5)}</span>
+            </FieldLabel>
             <table className="mt-1 w-full table-fixed text-left text-caption">
               <colgroup>
                 <col className="w-12" />
@@ -111,26 +106,34 @@ export function EvidencePanel({ req, approvals = {}, onApprove }: Props) {
 
         {/* 오른쪽 칸: 회사 근거 */}
         <div className="min-w-0 px-5 py-3.5">
-          <Label>회사 근거</Label>
+          <FieldLabel tone="dim">회사 근거</FieldLabel>
           <ul className="mt-1.5 flex flex-col gap-3">
             {req.evidence.map((ev) => {
-              const tag = EVIDENCE_TAG[ev.state]
+              const state = EVIDENCE_STATE[ev.state]
+              const key = conflictKey(req, ev)
               return (
                 <li key={ev.title} className="min-w-0 border-b border-rule pb-3 last:border-b-0 last:pb-0">
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-body-sm leading-snug font-semibold text-ink">{ev.title}</span>
-                    <span className={`shrink-0 text-caption font-semibold ${tag.className}`}>{tag.label}</span>
+                    <StateText tone={state.tone}>{state.label}</StateText>
                   </div>
-                  {ev.value && <div className="mt-0.5 font-mono text-title font-semibold text-ink">{ev.value}</div>}
-                  <p className="mt-0.5 text-body-sm leading-relaxed text-ink-2">{keepDates(ev.detail)}</p>
+                  {ev.value && (
+                    <div className="mt-0.5 text-title font-semibold text-ink">
+                      <NumText text={ev.value} />
+                    </div>
+                  )}
+                  <p className="mt-0.5 text-body-sm leading-relaxed text-ink-2">
+                    <NumText text={ev.detail} mono={false} />
+                  </p>
                   <div className="mt-1.5">
                     <SourceChip source={ev.source} />
                   </div>
                   {ev.conflict && (
                     <p className="mt-1.5 text-caption text-ink-2">
-                      <a href={`#${conflictKey(req, ev)}`} className="font-semibold text-ink underline underline-offset-2">
-                        {approvals[conflictKey(req, ev)] ? '아래 승인 기록' : '아래 값 고르기'}
-                      </a>
+                      {/* 주소의 #은 화면 경로가 쓰므로 링크 대신 버튼으로 스크롤 상자만 옮긴다 */}
+                      <button type="button" onClick={() => scrollToConflict(key)} className="font-semibold text-ink underline underline-offset-2">
+                        {approvals[key] ? '아래 승인 기록' : '아래 값 고르기'}
+                      </button>
                     </p>
                   )}
                 </li>
@@ -143,14 +146,10 @@ export function EvidencePanel({ req, approvals = {}, onApprove }: Props) {
         {conflicts.map((ev) => {
           const key = conflictKey(req, ev)
           return (
-            <div key={key} id={key} className="col-span-2 scroll-mt-2 border-t border-rule px-5 py-3.5">
-              <Label>값 충돌 · {ev.title}</Label>
+            <div key={key} data-conflict={key} className="col-span-2 border-t border-rule px-5 py-3.5">
+              <FieldLabel tone="dim">값 충돌 · {ev.title}</FieldLabel>
               <div className="mt-1.5">
-                <CandidatePicker
-                  conflict={{ ...ev.conflict!, approval: approvals[key] }}
-                  approver={APPROVER}
-                  onApprove={(a) => onApprove?.(key, a)}
-                />
+                <CandidatePicker conflict={{ ...ev.conflict!, approval: approvals[key] }} approver={currentUser.name} onApprove={(a) => onApprove?.(key, a)} />
               </div>
             </div>
           )

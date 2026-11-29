@@ -1,10 +1,9 @@
-import { steps as defaultSteps } from '../data/notice'
+import type { Step } from '../app/steps'
 
-type Step = (typeof defaultSteps)[number]
-type Props = { steps?: readonly Step[] }
+type Props = { steps: readonly Step[] }
 
-/** 공고 한 건의 5단계 추적. 주황은 지나온 길과 현재 위치에만 쓴다. */
-export function TrackBar({ steps = defaultSteps }: Props) {
+/** 공고 한 건의 5단계 추적. 주황은 지나온 길과 현재 위치에만 쓴다. 단계 상태는 stepsAt()이 만든다. */
+export function TrackBar({ steps }: Props) {
   return (
     <ol aria-label="진행 단계" className="grid border-b border-ink/20"
       style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>

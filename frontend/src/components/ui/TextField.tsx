@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes } from 'react'
+import { FieldLabel } from './FieldLabel'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & {
   label: string
@@ -17,9 +18,7 @@ export function TextField({ label, hint, error, mono, className = '', id, ...res
   const note = error ?? hint
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <label htmlFor={inputId} className="text-label font-medium text-ink-2">
-        {label}
-      </label>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}

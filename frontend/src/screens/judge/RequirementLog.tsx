@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { groups, type Requirement, type Verdict, VERDICT_LABEL } from '../data/notice'
-import { SourceChip } from './SourceChip'
-import { StatusBadge } from './StatusBadge'
+import { SourceChip } from '../../components/ui/SourceChip'
+import { StatusBadge } from '../../components/ui/StatusBadge'
+import { Tabs } from '../../components/ui/Tabs'
+import { REQUIREMENT_GROUPS, type Requirement, type Verdict, VERDICT_LABEL } from '../../data/types'
 
 export type Filter = 'all' | Verdict
 
@@ -21,7 +22,7 @@ const COLS = 'grid grid-cols-[52px_minmax(0,1.35fr)_minmax(0,0.85fr)_118px_minma
 export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }: Props) {
   const count = (f: Filter) => (f === 'all' ? items.length : items.filter((r) => r.verdict === f).length)
   const visible = filter === 'all' ? items : items.filter((r) => r.verdict === filter)
-  const selectedRef = useRef<HTMLDivElement>(null)
+  const selectedRef = useRef<HTMLButtonElement>(null)
   const userChanged = useRef(false)
 
   // 선택한 줄은 언제나 목록 안에 보이게 한다. 처음 그릴 때도 근거 칸과 짝이 맞도록 그 줄까지 스크롤한다.
@@ -43,6 +44,7 @@ export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }
     else if (top < list.scrollTop) list.scrollTop = top
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
   }, [selectedId, filter])
+
   const select = (id: string) => {
     userChanged.current = true
     onSelect(id)
@@ -50,30 +52,18 @@ export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }
 
   return (
     <section aria-label="요구사항 판정 기록" className="flex min-h-0 flex-col border border-rule bg-sheet">
-      <div role="tablist" aria-label="판정으로 거르기" className="flex gap-5 border-b border-rule px-4">
-        {FILTERS.map((f) => {
-          const on = filter === f
-          return (
-            <button
-              key={f}
-              role="tab"
-              aria-selected={on}
-              onClick={() => {
-                userChanged.current = true
-                onFilter(f)
-              }}
-              className={`-mb-px flex items-center gap-1.5 border-b-2 py-2.5 text-body font-semibold transition-colors ${
-                on ? 'border-ink text-ink' : 'border-transparent text-ink-3 hover:text-ink'
-              }`}
-            >
-              {f === 'all' ? '전체' : VERDICT_LABEL[f]}
-              <span className="font-mono text-caption font-medium">{count(f)}</span>
-            </button>
-          )
-        })}
-      </div>
+      <Tabs
+        label="판정으로 거르기"
+        className="px-4"
+        value={filter}
+        onChange={(f) => {
+          userChanged.current = true
+          onFilter(f)
+        }}
+        items={FILTERS.map((f) => ({ key: f, label: f === 'all' ? '전체' : VERDICT_LABEL[f], count: count(f) }))}
+      />
 
-      <div className={`${COLS} border-b border-rule bg-field px-4 py-2 text-caption font-medium text-ink-3`}>
+      <div aria-hidden className={`${COLS} border-b border-rule bg-field px-4 py-2 text-caption font-medium text-ink-3`}>
         <span>번호</span>
         <span>공고 요건</span>
         <span>회사 현황</span>
@@ -82,14 +72,12 @@ export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }
       </div>
 
       <div ref={listRef} className="relative min-h-0 flex-1 overflow-y-auto">
-        {visible.length === 0 && (
-          <p className="px-4 py-10 text-center text-body text-ink-3">이 판정에 해당하는 요건이 없습니다.</p>
-        )}
-        {groups.map((g) => {
+        {visible.length === 0 && <p className="px-4 py-10 text-center text-body text-ink-3">이 판정에 해당하는 요건이 없습니다.</p>}
+        {REQUIREMENT_GROUPS.map((g) => {
           const rows = visible.filter((r) => r.group === g)
           if (rows.length === 0) return null
           return (
-            <div key={g}>
+            <div key={g} role="group" aria-label={g}>
               <div className="flex items-baseline gap-2 border-b border-rule bg-ground px-4 py-1.5 text-caption font-semibold text-ink-2">
                 {g}
                 <span className="font-mono font-medium text-ink-3">{rows.length}</span>
@@ -97,21 +85,14 @@ export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }
               {rows.map((r) => {
                 const on = r.id === selectedId
                 return (
-                  <div
+                  <button
                     key={r.id}
                     ref={on ? selectedRef : undefined}
-                    role="button"
-                    tabIndex={0}
+                    type="button"
                     aria-pressed={on}
                     onClick={() => select(r.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        select(r.id)
-                      }
-                    }}
                     // 선택: 주황 바림 + 1px 안쪽 주황 윤곽. 포커스: 2px 잉크 윤곽(선택과 같은 주황이면 둘을 구분할 수 없다)
-                    className={`${COLS} cursor-pointer border-b border-rule px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                    className={`${COLS} w-full cursor-pointer border-b border-rule px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
                       on ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
                     }`}
                   >
@@ -124,10 +105,11 @@ export function RequirementLog({ items, selectedId, filter, onFilter, onSelect }
                         근거 <span className="font-mono">{r.evidence.length}</span>건
                       </span>
                     </span>
+                    {/* 줄 전체가 버튼이라 출처 칩은 누를 수 없는 표시용. 원문은 근거 칸에서 연다 */}
                     <span className="block min-w-0 overflow-hidden">
-                      <SourceChip source={r.source} />
+                      <SourceChip source={r.source} inert />
                     </span>
-                  </div>
+                  </button>
                 )
               })}
             </div>

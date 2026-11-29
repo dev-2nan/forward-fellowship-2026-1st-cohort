@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { notice } from '../data/notice'
+import { notice } from '../data/mock/notice'
+import { FieldLabel } from './ui/FieldLabel'
 
+/** 운송장 칸 하나: 11px 라벨 위에 15px 값. 칸 사이는 ink/20 세로 괘선 */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 border-r border-ink/20 px-5 py-2.5 last:border-r-0">
-      <div className="text-label font-medium text-ink-2">{label}</div>
+      <FieldLabel>{label}</FieldLabel>
       <div className="mt-0.5 truncate text-title font-semibold text-ink">{children}</div>
     </div>
   )

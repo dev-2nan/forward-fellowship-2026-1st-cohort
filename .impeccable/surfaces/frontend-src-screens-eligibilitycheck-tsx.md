@@ -1,7 +1,7 @@
 ---
 version: 1
 slug: "frontend-src-screens-eligibilitycheck-tsx"
-primary_target: "frontend/src/screens/EligibilityCheck.tsx"
+primary_target: "frontend/src/screens/judge/EligibilityCheck.tsx"
 related_targets: []
 ---
 

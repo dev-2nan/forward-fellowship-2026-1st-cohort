@@ -1,78 +1,8 @@
-/* 시안용 데이터.
-   요건 문구와 회사 값은 과제 제공 자료(입찰공고문, 제안요청서, 회사 자료)의 실제 내용이다.
-   처리 시각은 화면 시안을 위한 예시 값이다. */
-
-export type Verdict = 'ok' | 'fail' | 'check' | 'missing'
-
-export const VERDICT_LABEL: Record<Verdict, string> = {
-  ok: '적합',
-  fail: '부적합',
-  check: '확인 필요',
-  missing: '자료 없음',
-}
-
-export type SourceRef = {
-  format: 'PDF' | 'HWP' | 'HWPX' | 'XLSX' | 'DOCX'
-  file: string
-  at: string
-}
-
-/** 자료끼리 값이 다를 때 사람이 고를 후보 하나. */
-export type Candidate = {
-  id: string
-  value: string
-  note: string
-  source: SourceRef
-}
-
-/** 사람이 값을 승인한 기록. 판정을 확정하는 것이 아니라, 에이전트가 다시 판정할 때 쓸 값을 정한다. */
-export type Approval = {
-  value: string
-  by: string
-  at: string
-  /** 후보에서 골랐으면 그 후보. 직접 입력이면 비어 있고 사유가 남는다 */
-  candidateId?: string
-  reason?: string
-}
-
-/** 값 충돌. 권장 후보는 정해진 규칙이 있을 때만 둔다. 규칙이 없으면 없다고 밝힌다. */
-export type ValueConflict = {
-  field: string
-  candidates: Candidate[]
-  recommendedId?: string
-  /** 권장 근거가 된 규칙, 또는 권장 후보를 두지 않은 이유 */
-  rule: string
-  approval?: Approval
-}
-
-export type Evidence = {
-  title: string
-  detail: string
-  value?: string
-  state: 'accepted' | 'reference' | 'conflict' | 'none'
-  source?: SourceRef
-  conflict?: ValueConflict
-}
-
-export type HistoryEvent = {
-  time: string
-  action: string
-  where: string
-  pending?: boolean
-}
-
-export type Requirement = {
-  id: string
-  group: '참가 자격' | '제출 서류' | '과업 요건' | '평가 항목'
-  title: string
-  companyValue: string
-  verdict: Verdict
-  source: SourceRef
-  quote: string
-  evidence: Evidence[]
-  reason: string
-  history: HistoryEvent[]
-}
+/* 더미 데이터: 예시 공고(단천산 제2026-93호)와 요건별 판정.
+   요건 문구와 회사 값은 과제 자료(입찰공고문, 제안요청서, 회사 자료)의 실제 내용이다.
+   처리 시각은 화면을 위한 예시 값이다. API가 붙으면 이 파일을 API 호출로 바꾼다. */
+import type { StepStamps } from '../../app/steps'
+import type { HistoryEvent, Requirement, SourceRef } from '../types'
 
 export const notice = {
   numberPrefix: '단천산 제',
@@ -89,23 +19,42 @@ export const notice = {
   files: 3,
 }
 
-export type StepState = 'done' | 'current' | 'waiting'
-
-export const steps: { key: string; label: string; time: string; state: StepState; note?: string }[] = [
-  { key: 'search', label: '공고 탐색', time: '10-27 09:12', state: 'done' },
-  { key: 'select', label: '공고 선택', time: '10-27 16:40', state: 'done' },
-  { key: 'upload', label: '파일 업로드', time: '10-28 14:02', state: 'done', note: '파일 3개' },
-  { key: 'judge', label: '적합 판정', time: '10-28 14:05', state: 'current', note: '근거 확인 중' },
-  { key: 'result', label: '판단 보고서', time: '대기', state: 'waiting' },
-]
+/** 각 단계에 도달했을 때 진행 노선에 찍히는 시각과 메모(예시) */
+export const stepStamps: StepStamps = {
+  search: { time: '10-27 09:12' },
+  select: { time: '10-27 16:40' },
+  upload: { time: '10-28 14:02', note: '파일 3개' },
+  judge: { time: '10-28 14:05', note: '근거 확인 중' },
+  result: { time: '10-28 14:10', note: '보고서 작성' },
+}
 
 const notice_hwp = (at: string): SourceRef => ({ format: 'HWP', file: '입찰공고문', at })
 const rfp = (at: string): SourceRef => ({ format: 'HWPX', file: '제안요청서', at })
 
+/** 3단계에 올린 공고 파일. 이름과 크기는 과제 자료(01_예시공고)의 실제 값 */
+export const noticeFiles = [
+  { name: '입찰공고문(유의서 포함).hwp', format: 'HWP', size: '100KB', state: 'done', note: '요건 5건 · 공고 정보 6항목' },
+  { name: '제안요청서.hwpx', format: 'HWPX', size: '83KB', state: 'done', note: '요건 4건' },
+  { name: '제출서식.hwp', format: 'HWP', size: '59KB', state: 'done', note: '텍스트 추출 완료' },
+] as const
+
+/** 에이전트가 입찰공고문에서 읽어 낸 공고 정보. 값과 위치는 원문 그대로 */
+export const noticeFields: { label: string; value: string; mono?: boolean; source: SourceRef }[] = [
+  { label: '공고번호', value: '단천산 제2026-93호', source: notice_hwp('머리') },
+  { label: '공고명', value: '시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영', source: notice_hwp('1-가') },
+  { label: '사업금액', value: '47,200,000원 (부가세 포함)', mono: true, source: notice_hwp('1-다') },
+  { label: '사업기간', value: '계약체결일부터 2개월 이내', source: notice_hwp('1-나-2)') },
+  { label: '입찰 마감', value: '2026-11-02 (월) 11:00', mono: true, source: notice_hwp('일정 · 입찰등록 및 제안서 접수') },
+  { label: '공동수급', value: '불허', source: notice_hwp('2-나') },
+]
+
+/** 비교 대상 회사 자료 수. 과제 자료 02~05 폴더(지난 제안서 2 · 회사 자료 21 · 결과 자료 7 · 작성 참고 2)의 파일 수 */
+export const COMPANY_FILES = 32
+
 const baseHistory = (where: string, result: string): HistoryEvent[] => [
   { time: '14:02', action: '공고 파일 업로드', where: '파일 3개' },
   { time: '14:03', action: '요건 추출', where },
-  { time: '14:05', action: '자료 대조', where: '회사 자료 34건' },
+  { time: '14:05', action: '자료 대조', where: `회사 자료 ${COMPANY_FILES}건` },
   { time: '14:05', action: `에이전트 판정 · ${result}`, where: '' },
 ]
 
@@ -307,8 +256,6 @@ export const requirements: Requirement[] = [
     history: baseHistory('제안요청서', '적합'),
   },
 ]
-
-export const groups = ['참가 자격', '제출 서류', '과업 요건', '평가 항목'] as const
 
 /** 에이전트가 판정을 내린 시각(시안용 예시). */
 export const JUDGED_AT = '10-28 14:05'

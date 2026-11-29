@@ -1,5 +1,5 @@
 import { CircleCheck, CircleHelp, CircleMinus, CircleX } from 'lucide-react'
-import { VERDICT_LABEL, type Verdict } from '../data/notice'
+import { VERDICT_LABEL, type Verdict } from '../../data/types'
 
 /* 인쇄 서식처럼: 흰 칸 + 상태색 테두리와 글자. 자료 없음만 점선. */
 const STYLE: Record<Verdict, string> = {

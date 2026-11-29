@@ -1,12 +1,13 @@
 import { Check, LoaderCircle, TriangleAlert, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { SourceRef } from '../data/notice'
-import { Button } from './Button'
-import { FormatTag } from './FormatTag'
+import type { SourceRef } from '../data/types'
+import { Button } from './ui/Button'
+import { FormatTag } from './ui/FormatTag'
 
 export type UploadFile = {
   name: string
-  format: SourceRef['format']
+  /** 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
+  format?: SourceRef['format']
   size: string
   state: 'done' | 'reading' | 'error'
   /** 완료면 추출 결과, 오류면 원인과 할 일 */
@@ -74,7 +75,11 @@ export function FileDrop({ files, onFiles }: Props) {
               className="grid grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)] items-center gap-x-3 border-b border-rule px-4 py-2 last:border-b-0"
             >
               <span className="flex h-5">
-                <FormatTag format={f.format} standalone />
+                {f.format ? (
+                  <FormatTag format={f.format} standalone />
+                ) : (
+                  <span className="grid h-5 place-items-center rounded-xs border border-dashed border-missing px-1.5 font-mono text-label text-missing">?</span>
+                )}
               </span>
               <span className="truncate text-body font-medium text-ink" title={f.name}>
                 {f.name}

@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { type Approval, requirements } from '../data/notice'
+import { requirements } from '../../data/mock/notice'
+import type { Approval } from '../../data/types'
 import { DecisionBar } from './DecisionBar'
 import { EvidencePanel } from './EvidencePanel'
 import { type Filter, RequirementLog } from './RequirementLog'
 
 const meta = {
-  title: '유기체/작업 영역',
+  title: '화면/4단계 · 부품',
   parameters: { layout: 'padded' },
 } satisfies Meta
 
