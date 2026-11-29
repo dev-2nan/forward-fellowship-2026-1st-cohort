@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react'
+import { type StepKey, stepsAt } from '../app/steps'
+import { stepStamps } from '../data/mock/notice'
+import { AppBar } from './AppBar'
+import { TrackBar } from './TrackBar'
+import { WaybillHeader } from './WaybillHeader'
+
+type Props = {
+  /** 진행 노선에서 현재 단계 */
+  step: StepKey
+  /** 현재 단계 메모를 바꿀 때("처리 중" 등) */
+  note?: string
+  children: ReactNode
+  /** 화면 맨 아래 고정 바(StepBar) */
+  footer: ReactNode
+}
+
+/** 모든 단계가 공유하는 화면 틀: 앱 바 → 공고 머리(운송장 칸 + 진행 노선) → 작업 영역 → 하단 바.
+ *  작업 영역(children)만 단계마다 바뀐다. 인쇄할 때는 작업 영역만 남는다. */
+export function StepFrame({ step, note, children, footer }: Props) {
+  return (
+    <div className="flex h-screen min-w-[1280px] flex-col print:block print:h-auto print:min-w-0">
+      <div className="print:hidden">
+        <AppBar />
+        <header className="bg-head text-ink">
+          <WaybillHeader />
+          <TrackBar steps={stepsAt(step, stepStamps, note)} />
+        </header>
+      </div>
+      {children}
+      <div className="print:hidden">{footer}</div>
+    </div>
+  )
+}
+
+type AreaProps = {
+  /** split: 왼쪽 목록 1.4 : 오른쪽 칸 1(최소 460px). center: 위아래·좌우 가운데 한 칸. page: 위에서부터 쌓이는 가운데 문서 */
+  layout: 'split' | 'center' | 'page'
+  /** 칸마다 따로 스크롤하면(목록·근거 칸) false. 기본은 작업 영역 전체가 스크롤한다 */
+  scroll?: boolean
+  children: ReactNode
+  className?: string
+}
+
+/** 작업 영역. 바깥 여백 12px 20px, 칸 사이 12px(DESIGN.md Layout). 스크롤은 이 안에서만 일어난다. */
+export function WorkArea({ layout, scroll = true, children, className = '' }: AreaProps) {
+  const base = `min-h-0 flex-1 px-5 py-3 ${scroll ? 'overflow-y-auto' : ''}`
+  const grid = {
+    split: 'grid grid-cols-[minmax(0,1.4fr)_minmax(460px,1fr)] gap-3',
+    center: 'flex items-center justify-center',
+    page: 'flex items-start justify-center',
+  }[layout]
+  return <main className={`${base} ${grid} ${className}`}>{children}</main>
+}
+
+type BarProps = {
+  /** 왼쪽 요약. 숫자는 font-mono로, 묶음 사이는 BarSep */
+  summary: ReactNode
+  /** 오른쪽 동작. 주요 버튼은 하나만. 처리 중처럼 사람이 할 일이 없으면 비운다 */
+  actions?: ReactNode
+}
+
+/** 화면 맨 아래 고정 바. 왼쪽에 지금 상태 요약, 오른쪽에 다음 단계로 가는 유일한 주요 버튼. */
+export function StepBar({ summary, actions }: BarProps) {
+  return (
+    <footer className="flex items-center gap-5 border-t border-rule bg-sheet px-5 py-3">
+      <div className="min-w-0 text-body text-ink-2">{summary}</div>
+      <span className="flex-1" />
+      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+    </footer>
+  )
+}
+
+/** 하단 바 요약 안에서 묶음을 나누는 세로 구분선 */
+export function BarSep() {
+  return (
+    <span aria-hidden className="mx-2 text-rule-strong">
+      |
+    </span>
+  )
+}
+
+/** 하단 바 요약 안의 강조 숫자 */
+export function BarNum({ children }: { children: ReactNode }) {
+  return <span className="font-mono font-semibold text-ink">{children}</span>
+}
