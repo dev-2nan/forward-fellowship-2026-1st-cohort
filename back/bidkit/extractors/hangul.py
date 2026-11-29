@@ -62,14 +62,17 @@ def read_hwpx_section(section: ElementTree.Element) -> list[TextItem]:
 
 
 def read_hwpx_table(table: ElementTree.Element) -> Table:
-    """표 XML 하나를 읽는다. 셀마다 적힌 행·열 주소(hp:cellAddr)를 그대로 쓴다."""
+    """표 XML 하나를 읽는다. 셀마다 적힌 행·열 주소(hp:cellAddr)와 병합 수(hp:cellSpan)를 그대로 쓴다."""
     cells = []
     for cell in table.findall(f"{HP}tr/{HP}tc"):
         address = cell.find(f"{HP}cellAddr")
+        span = cell.find(f"{HP}cellSpan")
         cells.append(TableCell(
             row=int(address.get("rowAddr")),
             column=int(address.get("colAddr")),
             text=cell_text(cell),
+            row_span=int(span.get("rowSpan", 1)) if span is not None else 1,
+            column_span=int(span.get("colSpan", 1)) if span is not None else 1,
         ))
     return Table(cells)
 
@@ -106,9 +109,11 @@ CONTROL_HEADER = 71          # 표·머리말 같은 개체의 시작
 LIST_HEADER = 72             # 문단 묶음의 시작. 표 안에서는 셀 하나의 시작
 TABLE_CONTROL_ID = b" lbt"   # 개체 이름 'tbl '(표). 숫자 저장 방식 때문에 파일에는 글자 순서가 거꾸로 들어 있다
 
-# 셀 머리(LIST_HEADER) 레코드 안에서 열 주소와 행 주소가 있는 자리 (각 2바이트)
+# 셀 머리(LIST_HEADER) 레코드 안에서 열 주소, 행 주소, 열 병합 수, 행 병합 수가 있는 자리 (각 2바이트)
 CELL_COLUMN_BYTES = slice(8, 10)
 CELL_ROW_BYTES = slice(10, 12)
+CELL_COLUMN_SPAN_BYTES = slice(12, 14)
+CELL_ROW_SPAN_BYTES = slice(14, 16)
 
 # 파일 맨 앞 정보(FileHeader)의 36번째 바이트에 압축·암호·배포용 여부가 비트로 표시된다.
 FILE_HEADER_FLAGS_POSITION = 36
@@ -202,6 +207,8 @@ def read_hwp_section(records: list[HwpRecord]) -> list[TextItem]:
                 row=int.from_bytes(record.data[CELL_ROW_BYTES], "little"),
                 column=int.from_bytes(record.data[CELL_COLUMN_BYTES], "little"),
                 text="",
+                row_span=max(1, int.from_bytes(record.data[CELL_ROW_SPAN_BYTES], "little")),
+                column_span=max(1, int.from_bytes(record.data[CELL_COLUMN_SPAN_BYTES], "little")),
             ))
         elif record.kind == PARAGRAPH_TEXT and cells:
             text = decode_paragraph_text(record.data)

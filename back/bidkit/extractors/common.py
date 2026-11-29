@@ -42,18 +42,23 @@ def make_text_block(kind: TextUnit, text: str, location: Location) -> Block | No
     return Block(kind=kind, text=cleaned_text, location=location)
 
 
-def make_cell_block(text: str, location: Location) -> Block:
-    """표 셀 Block을 만든다. 빈 셀도 text가 ""인 Block으로 남긴다(입력란이나 값이 빠진 칸을 알아볼 수 있게)."""
-    return Block(kind="cell", text=clean_text(text), location=location)
+def make_cell_block(text: str, location: Location, row_span: int = 1, column_span: int = 1) -> Block:
+    """표 셀 Block을 만든다. 빈 셀도 text가 ""인 Block으로 남긴다(입력란이나 값이 빠진 칸을 알아볼 수 있게).
+
+    병합된 셀은 차지하는 행·열 수(row_span, column_span)를 함께 남긴다.
+    """
+    return Block(kind="cell", text=clean_text(text), location=location, row_span=row_span, column_span=column_span)
 
 
 # ---------------------------------------------------------------- 문서 구조
 
 class TableCell(NamedTuple):
-    """표 셀 하나: 행·열 주소(0부터)와 글자. 병합된 셀은 왼쪽 위 칸의 주소로 한 번만 넣는다."""
+    """표 셀 하나: 행·열 주소(0부터)와 글자. 병합된 셀은 왼쪽 위 칸의 주소로 한 번만 넣고, 차지하는 행·열 수를 적는다."""
     row: int
     column: int
     text: str
+    row_span: int = 1
+    column_span: int = 1
 
 
 class Table(NamedTuple):
@@ -128,6 +133,8 @@ def make_table_blocks(table: Table, base_location: Location, table_number: int) 
         make_cell_block(
             cell.text,
             base_location.model_copy(update={"table": table_number, "row": cell.row, "column": cell.column}),
+            cell.row_span,
+            cell.column_span,
         )
         for cell in table.cells
     ]

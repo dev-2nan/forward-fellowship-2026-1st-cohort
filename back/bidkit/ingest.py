@@ -16,7 +16,15 @@ from pathlib import Path
 
 from .extractors import EXTRACTORS
 from .records import Block, Document, FileRecord, ManifestEntry, Status
-from .rules import Rules, find_confidential_reason, guess_document_type, load_rules, mark_personal_info
+from .rules import (
+    Rules,
+    classify_document,
+    find_confidential_reason,
+    guess_document_type,
+    load_rules,
+    mark_personal_info,
+    source_role_of,
+)
 
 RAW_DIR = "raw"                 # 원본 사본을 두는 폴더
 DOCS_DIR = "docs"               # 추출 결과를 두는 폴더
@@ -144,8 +152,10 @@ def ingest(source_dir: Path | str, store_dir: Path | str, rules: Rules | None = 
 def process_file(
     file: Path, source_dir: Path, store_dir: Path, rules: Rules, first_name_by_file_id: dict[str, str]
 ) -> ManifestEntry:
-    """파일 하나를 처리한다: 중복 확인 → 추출(메모리 안에서만) → 규칙 적용 → 저장.
+    """파일 하나를 처리한다: 역할 확인 → 중복 확인 → 추출(메모리 안에서만) → 규칙 적용 → 저장.
 
+    다섯 입력 폴더 밖의 파일은 "역할 없음"으로 기록하고 읽지 않는다.
+    문서 유형은 추출한 뒤 역할과 본문으로 정한다 (원본 증빙 판정에 본문이 필요하므로).
     store에는 "추출에 성공했고 대외비가 아닌 파일"만 저장한다.
     - 대외비: 저장하지 않고, 이전 실행에서 남은 결과가 있으면 지운다.
     - 미지원·오류: 대외비인지 글자로 확인할 수 없으므로 원본 사본도 만들지 않는다.
@@ -153,14 +163,18 @@ def process_file(
     name = relative_name(file, source_dir)
     file_id = file_hash(file)
     file_format = detect_format(file)
+    role = source_role_of(name, rules)
     record = FileRecord(
         file_id=file_id,
         original_name=name,
         original_path=str(file),
         file_format=file_format,
-        document_type=guess_document_type(name, rules),
+        source_role=role or "",
+        document_type=guess_document_type(name, rules),   # 추출에 실패한 파일의 기록용. 성공하면 본문으로 다시 정한다
         size_bytes=file.stat().st_size,
     )
+    if role is None:
+        return ManifestEntry(file=record, status=Status.NO_ROLE, reason="다섯 입력 폴더(config의 input_folders) 밖이라 읽지 않음")
 
     # 같은 내용이 이미 처리됐으면 다시 처리하지 않는다.
     if file_id in first_name_by_file_id:
@@ -190,7 +204,11 @@ def process_file(
     if failure:
         return failure
 
-    # 규칙 적용 2: 개인정보 자리를 표시한다(가리지 않음).
+    # 규칙 적용 2: 역할과 본문으로 문서 유형을 정한다 (원본 증빙 판정 포함).
+    document_type, note = classify_document(role, name, blocks, file_format, rules)
+    record = record.model_copy(update={"document_type": document_type, "classification_note": note})
+
+    # 규칙 적용 3: 개인정보 자리를 표시한다(가리지 않음).
     blocks = mark_personal_info(blocks, rules)
 
     # 저장: 원본 사본(영문 경로)과 추출 결과.

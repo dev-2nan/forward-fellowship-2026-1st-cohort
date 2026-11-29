@@ -1,5 +1,6 @@
 store/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 tests/
 1stq&a.md

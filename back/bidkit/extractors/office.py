@@ -65,18 +65,28 @@ def read_docx(file: Path) -> list[Block]:
 def read_docx_table(table: DocxTable) -> Table:
     """docx 표 하나를 읽는다. 셀 주소는 행·열 순서로 센다.
 
-    병합된 셀은 python-docx가 칸마다 같은 셀을 반복해서 돌려주므로, 처음 나온 칸에서만 셀을 만든다.
+    병합된 셀은 python-docx가 칸마다 같은 셀을 반복해서 돌려주므로, 처음 나온 칸에서만 셀을 만들고
+    같은 셀이 나온 행·열의 수를 병합 수로 적는다.
     """
-    cells = []
-    seen_cells = set()
+    # 셀 요소(_tc)를 열쇠로 쓴다. id()는 쓰지 않는다: lxml은 요소 객체를 그때그때 새로 만들 수 있어
+    # 같은 셀이라도 id가 달라질 수 있다. 요소를 dict에 넣어 두면 같은 객체가 유지된다.
+    first_position: dict[object, tuple[int, int]] = {}
+    rows_of: dict[object, set[int]] = {}
+    columns_of: dict[object, set[int]] = {}
+    text_of: dict[object, str] = {}
     for row_number, row in enumerate(table.rows):
         for column_number, cell in enumerate(row.cells):
-            cell_id = id(cell._tc)  # 병합된 칸들은 같은 셀 요소(_tc)를 가리킨다
-            if cell_id in seen_cells:
-                continue
-            seen_cells.add(cell_id)
-            cells.append(TableCell(row=row_number, column=column_number, text=cell.text))
-    return Table(cells)
+            cell_id = cell._tc  # 병합된 칸들은 같은 셀 요소(_tc)를 가리킨다
+            if cell_id not in first_position:
+                first_position[cell_id] = (row_number, column_number)
+                text_of[cell_id] = cell.text
+            rows_of.setdefault(cell_id, set()).add(row_number)
+            columns_of.setdefault(cell_id, set()).add(column_number)
+    return Table([
+        TableCell(row=row, column=column, text=text_of[cell_id],
+                  row_span=len(rows_of[cell_id]), column_span=len(columns_of[cell_id]))
+        for cell_id, (row, column) in first_position.items()
+    ])
 
 
 # ---------------------------------------------------------------- xlsx
@@ -85,17 +95,28 @@ def read_xlsx(file: Path) -> list[Block]:
     """xlsx 파일의 모든 시트를 읽는다. 시트가 쓰는 범위(예: A1:G14) 안의 셀마다 셀 Block을 만든다.
 
     범위 안의 빈 셀은 text가 ""인 Block으로 남긴다(값이 빠진 칸을 알아볼 수 있게).
+    병합된 셀은 다른 형식과 같이 왼쪽 위 칸에만 Block을 만들고 병합 수를 적는다(병합으로 가려진 칸은 뺀다).
     수식은 엑셀에 마지막으로 저장된 계산 결과를 읽는다. 셀 메모는 읽지 않는다.
     """
     workbook = openpyxl.load_workbook(str(file), data_only=True)
     blocks = []
     for sheet in workbook.worksheets:
+        span_of = {}       # 병합 범위의 왼쪽 위 칸 (행, 열) → (행 수, 열 수)
+        covered = set()    # 병합으로 가려진 칸 (행, 열)
+        for merged in sheet.merged_cells.ranges:
+            span_of[(merged.min_row, merged.min_col)] = (merged.max_row - merged.min_row + 1,
+                                                         merged.max_col - merged.min_col + 1)
+            covered |= {(row, column) for row in range(merged.min_row, merged.max_row + 1)
+                        for column in range(merged.min_col, merged.max_col + 1)} - {(merged.min_row, merged.min_col)}
         for row in sheet.iter_rows():  # 시트가 쓰는 범위만 돈다
             for cell in row:
+                if (cell.row, cell.column) in covered:
+                    continue
                 text = "" if cell.value is None else excel_value_to_text(cell.value)
                 # 행·열 번호는 표와 같이 0부터 센다. 셀 주소(D2)는 사람이 알아보는 표기로 함께 남긴다.
                 location = Location(sheet=sheet.title, cell=cell.coordinate, row=cell.row - 1, column=cell.column - 1)
-                blocks.append(make_cell_block(text, location))
+                row_span, column_span = span_of.get((cell.row, cell.column), (1, 1))
+                blocks.append(make_cell_block(text, location, row_span, column_span))
     workbook.close()
     return blocks
 

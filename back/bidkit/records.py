@@ -14,6 +14,7 @@ class Status(StrEnum):
     """파일 하나의 처리 결과."""
     PROCESSED = "처리됨"
     EXCLUDED = "제외"             # 대외비 등 규칙에 걸려 저장하지 않음
+    NO_ROLE = "역할 없음"         # 다섯 입력 폴더(config의 input_folders) 밖이라 읽지 않음
     UNSUPPORTED = "미지원"
     DUPLICATE = "중복"
     ERROR = "오류"
@@ -50,6 +51,9 @@ class Block(Record):
     text: str                      # 정리한 텍스트 (숫자·날짜 표기는 원문 그대로)
     location: Location
     personal_info: list[PersonalInfo] = []   # 이 블록 안의 개인정보 자리
+    # 표 셀만: 병합된 셀이 차지하는 행·열 수. 병합된 셀은 왼쪽 위 칸(location의 행·열)에 한 번만 있다.
+    row_span: int = 1
+    column_span: int = 1
 
 
 class FileRecord(Record):
@@ -59,7 +63,9 @@ class FileRecord(Record):
     original_path: str             # 원본 파일의 절대 경로
     stored_path: str | None = None  # store 폴더 안의 사본 경로 (영문). 처리됨일 때만 있다
     file_format: str               # 확장자로 정한 형식 (txt, hwp, hwpx, pdf, docx, xlsx, unknown)
-    document_type: str             # 문서 유형 (예: 실적증명서, 이력서). 규칙에 없으면 "미분류"
+    source_role: str = ""          # 입력 역할 키 (sample_notices, company_records, past_proposals, past_results, target_notices)
+    document_type: str             # 문서 유형 (예: 실적증명서, 이력서). 역할과 본문으로 정한다
+    classification_note: str = ""  # 문서 유형을 정하며 사람이 확인할 점 (예: 증명 문서 모양이 아님)
     size_bytes: int
 
 

@@ -66,9 +66,11 @@ class Amount(Record):
 
 
 class Grade(StrEnum):
-    """카드의 근거 등급. 증명 문서(config.toml의 proof_documents)가 출처에 있는지로 정한다."""
-    PROVEN = "증명됨"              # 원본 증명 문서가 있음 → 평가 반영 예상
-    UNPROVEN = "미증명"            # 정리 엑셀·소개서·제안서에만 있음 → 자료로는 씀
+    """실적·인증·수상 카드의 근거 등급 (카테고리 ①~④). 출처 가운데 가장 강한 문서 유형으로 정한다."""
+    ORIGINAL = "원본 증빙"          # ① 원본 증빙 문서가 있음 → 평가 반영 예상
+    SUMMARY = "엑셀 정리"           # ② 원본 없이 실적 정리 엑셀에 있음
+    PROPOSAL = "지난 제안서"        # ③ 원본·엑셀에 없고 지난 제안서에만 있음
+    OTHER = "기타 문서"             # ④ 그 밖의 문서(소개서 등)나 사람 입력에만 있음
 
 
 class DifferenceKind(StrEnum):
@@ -93,10 +95,11 @@ class CardSource(Record):
     document_type: str
     location: Location | None = None   # 후보의 대표 위치 (엑셀 행이면 사업명 셀)
     as_of: Period | None = None        # 이 출처의 기준일 (회사 수치·인력처럼 최신값을 고를 때)
+    extracted_by: str = "코드"         # 이 출처의 값을 읽은 방법: "코드" 또는 "LLM:<모델>"
 
 
 class PerformanceCard(Record):
-    """같은 실적의 후보들을 합친 실적 카드 하나 (자동으로 만든 것. 사람 편집은 2-C에서 따로 적용).
+    """같은 실적의 후보들을 합친 실적 카드 하나 (자동으로 만든 것).
 
     항목마다 원본 우선으로 값을 하나 채택하고, 채택하지 않은 다른 값은 differences에 남긴다.
     """
@@ -137,6 +140,7 @@ class CertificationCard(Record):
     issued: SourcedValue[datetime.date] = SourcedValue()  # 발급·인정·수여일
     validity: SourcedValue[Validity] = SourcedValue()
     issuer: SourcedValue[str] = SourcedValue()           # 발급 기관
+    when: SourcedValue[Period] = SourcedValue()          # 연혁에 적힌 시기 (원문이 없는 미증명 카드에서 씀)
     sources: list[CardSource]
     differences: list[Difference] = []
     problems: list[str] = []
@@ -217,31 +221,36 @@ class StaffCard(Record):
     problems: list[str] = []
 
 
-class EditAction(StrEnum):
-    """사람 편집의 종류."""
-    SET = "수정"                   # 항목 값을 정한다 (판단 불가 해결, 틀린 값 바로잡기)
-    NOTE = "메모"                  # 카드에 메모를 붙인다 (예: 갱신은 담당자 확인)
-    IGNORE = "무시"                # 카드를 쓰지 않는다 (지우지 않고 숨김)
-    RESTORE = "되살리기"           # 무시를 취소한다
-    ADD = "추가"                   # 자료에 없는 카드를 사람이 만든다 (예: 신용등급, 원본 없는 실적)
+class Condition(Record):
+    """글자에서 뽑은 숫자 조건 하나 (공고 구조 파서가 뽑음). 예: 30시간 이상, 47,200,000원, 2026-11-02 까지."""
+    kind: Literal["수치", "금액", "기간", "날짜", "등급"]
+    value: float | None = None     # 수치·금액(원)·기간의 숫자
+    unit: str = ""                 # 시간, 명, 개월, %, 원 ...
+    comparator: str = ""           # 이상, 이하, 이내, 미만, 초과, 까지, 최근
+    grade: str = ""                # 등급 조건의 등급 (예: e-3-)
+    date: str = ""                 # 날짜 조건의 날짜 (ISO)
+    quote: str                     # 조건을 뽑은 글자 부분
 
 
-class EditRecord(Record):
-    """사람 편집 하나. data/edits.jsonl에 한 줄씩 쌓기만 하고 고치거나 지우지 않는다.
+class RequirementCard(Record):
+    """⑥ 진입 요구 조건 하나: 공고·제안서의 항목 하나 (공고 구조 파서의 항목 나무에서 만든다).
 
-    자동 카드는 언제든 다시 만들 수 있고, 편집은 그 위에 차례로 다시 적용된다.
+    - 요구: 샘플 공고(공고문, 제안요청서)의 항목. "이런 공고에 보통 이런 조건이 붙는다"는 진입 사례
+    - 대응 사례: 지난 제안서의 요구 → 대응 표의 행. "이 요구에 이렇게 대응했다"
+    - 요구 언급: 지난 제안서에서 요구 말(과업지시서 등)이 있는 문장. 요구와 대응을 코드로 나누지 않고 문장 그대로 둔다
     """
-    edit_id: str
-    action: EditAction
-    collection: str                # 실적 / 인증·수상 / 과거 결과
-    target_id: str                 # 편집할 카드 ID (추가면 새로 만들 카드 ID)
-    field: str = ""                # 수정할 항목 (수정일 때)
-    value: str = ""                # 수정할 값 또는 메모 내용 (사람이 쓴 글자 그대로)
-    values: dict[str, str] = {}    # 추가할 카드의 항목 → 값 (추가일 때)
-    original_value: str = ""       # 수정할 때 그 항목의 값 (사람이 읽는 형태). 나중에 원본이 바뀌었는지 알아보는 데 쓴다
-    reason: str = ""
-    editor: str                    # 편집한 사람
-    edited_at: datetime.datetime
+    card_id: str
+    kind: Literal["요구", "대응 사례", "요구 언급"]
+    group: str = ""                # 공고 묶음 이름 (요구만. 예: "01_예시공고", "06_성능테스트/1")
+    classified_by: str = "코드"    # 요구 종류를 정한 방법: "코드" 또는 "LLM:<모델>" (글자는 늘 코드가 원문에서 읽음)
+    category: SourcedValue[str] = SourcedValue()   # 요구 종류 (config의 requirements.categories). 못 정하면 판단 불가
+    subjects: list[str] = []       # 무엇에 대한 요구인지 (실적, 인력, 신용, 금액, 기간 등. 여러 개)
+    path: list[str] = []           # 위 단계 항목들 (예: ["1 입찰에 부치는 사항", "2. 입찰참가자격"])
+    requirement: SourcedValue[str] = SourcedValue()   # 요구 글자 (개인정보는 가린 글자)
+    response: SourcedValue[str] = SourcedValue()      # 대응 글자 (대응 사례만)
+    conditions: list[Condition] = []                  # 요구 글자의 숫자 조건
+    sources: list[CardSource]
+    problems: list[str] = []
 
 
 class PerformanceCandidate(Record):
@@ -259,3 +268,4 @@ class PerformanceCandidate(Record):
     participants: SourcedValue[int] = SourcedValue()  # 인원
     content: SourcedValue[str] = SourcedValue()       # 교육 내용
     note: SourcedValue[str] = SourcedValue()          # 비고
+    extracted_by: str = "코드"                         # 읽은 방법: "코드" 또는 "LLM:<모델>"
