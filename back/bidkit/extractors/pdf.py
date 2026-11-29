@@ -103,11 +103,27 @@ def is_inside(page_object: dict, area: tuple[float, float, float, float]) -> boo
 
 
 def read_pdf_table(table: PdfTable) -> Table:
-    """찾아낸 표 하나를 읽는다. 병합으로 가려진 칸(None)은 건너뛰고, 빈 칸("")은 남긴다."""
+    """찾아낸 표 하나를 읽는다. 병합으로 가려진 칸(None)은 건너뛰고, 빈 칸("")은 남긴다.
+
+    병합 수는 셀 영역이 표의 열 경계(셀 왼쪽 끝들)와 행 경계(셀 위쪽 끝들)를 몇 개 덮는지로 센다.
+    """
+    cell_areas = [area for row in table.rows for area in row.cells if area is not None]
+    column_edges = sorted({round(area[0], 1) for area in cell_areas})
+    row_edges = sorted({round(area[1], 1) for area in cell_areas})
+
+    def covered_edges(edges: list[float], start: float, end: float) -> int:
+        """start 이상 end 미만에 드는 경계 수 (최소 1)."""
+        return max(1, sum(start - 0.5 <= edge < end - 0.5 for edge in edges))
+
     cells = []
-    for row_number, row in enumerate(table.extract()):
-        for column_number, text in enumerate(row):
-            if text is None:
+    for row_number, (row, texts) in enumerate(zip(table.rows, table.extract())):
+        for column_number, (area, text) in enumerate(zip(row.cells, texts)):
+            if area is None or text is None:
                 continue
-            cells.append(TableCell(row=row_number, column=column_number, text=text))
+            left, top, right, bottom = area
+            cells.append(TableCell(
+                row=row_number, column=column_number, text=text,
+                row_span=covered_edges(row_edges, top, bottom),
+                column_span=covered_edges(column_edges, left, right),
+            ))
     return Table(cells)
