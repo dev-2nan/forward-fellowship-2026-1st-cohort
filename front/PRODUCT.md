@@ -10,8 +10,8 @@ web
 
 ## Stack
 
-React + Vite + TypeScript, Tailwind CSS v4, Storybook (`front/`). 기초 컴포넌트는 shadcn/ui 대신 자체로 둔다(근거는 DESIGN.md Components 절).
-백엔드는 다른 팀원이 맡는 Python `bidkit` 패키지다(`back/`). API 규약은 아직 정하지 않았고, 프론트는 API 주소를 환경변수로 받을 예정이다(아직 API 연결 없음, 더미 데이터로 동작).
+React + Vite + TypeScript, Tailwind CSS v4, Storybook. 기초 컴포넌트는 shadcn/ui 대신 자체로 둔다(근거는 DESIGN.md Components 절).
+백엔드는 다른 팀원이 맡는 Python `bidkit` 패키지다(`../back/`). API 규약은 아직 정하지 않았고, 프론트는 API 주소를 환경변수로 받을 예정이다(아직 API 연결 없음, 더미 데이터로 동작).
 
 ## Users
 

@@ -9,7 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const paths = {
   theme: resolve(root, 'src/index.css'),
   ds: resolve(root, 'design-system/ds.css'),
-  design: resolve(root, '../DESIGN.md'),
+  design: resolve(root, 'DESIGN.md'),
 }
 const check = process.argv.includes('--check')
 

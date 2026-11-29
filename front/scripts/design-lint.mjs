@@ -1,4 +1,4 @@
-// 디자인 규칙 위반 검사. 규칙 원문은 ../DESIGN.md, 요약은 ../AGENTS.md "반드시 지킬 규칙".
+// 디자인 규칙 위반 검사. 규칙 원문은 DESIGN.md, 요약은 AGENTS.md "반드시 지킬 규칙".
 //   node scripts/design-lint.mjs   → 위반이 있으면 파일:줄과 함께 출력하고 실패(exit 1)한다
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'

@@ -21,8 +21,8 @@
 
 ## 작업 전에 읽을 것
 
-1. `../DESIGN.md`: 디자인 시스템의 정본. 색·글자·모양 규칙, 컴포넌트 명세, Do/Don't가 있다. **화면을 만들거나 고치기 전에 반드시 읽는다.**
-2. `../PRODUCT.md`: 누가 왜 쓰는 도구인지, 제품 원칙(출처 추적, 없는 것은 비워 둠, 판정은 에이전트).
+1. `DESIGN.md`: 디자인 시스템의 정본. 색·글자·모양 규칙, 컴포넌트 명세, Do/Don't가 있다. **화면을 만들거나 고치기 전에 반드시 읽는다.**
+2. `PRODUCT.md`: 누가 왜 쓰는 도구인지, 제품 원칙(출처 추적, 없는 것은 비워 둠, 판정은 에이전트).
 3. `src/screens/judge/EligibilityCheck.tsx`: 기준 화면. 새 화면은 이 구성(앱 바 → 공고 머리 → 작업 영역 → 하단 바)을 따른다.
 4. 아래 "코드 규칙". 디자인 규칙과 별개로, 파일을 어디에 두고 언제 나누는지 정한다.
 
@@ -43,9 +43,9 @@ npm run tokens         # src/index.css 의 토큰을 DESIGN.md 와 design-system
 
 ## 폴더
 
-| 경로 | 내용 |
-|---|---|
 ```
+DESIGN.md               디자인 규칙의 정본(frontmatter 의 colors 는 npm run tokens 생성물)
+PRODUCT.md              제품의 목적 · 사용자 · 원칙
 src/
 ├─ index.css            토큰 정본(@theme). 색·글자 크기는 여기서만 바꾼다
 ├─ App.tsx              경로 → 화면 분기, 화면 사이에 공유하는 상태(값 승인 기록)
@@ -128,7 +128,7 @@ shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근�
 ## 컴포넌트를 추가하거나 바꿀 때
 
 - 같은 폴더에 스토리를 추가한다. 상태(기본, 빈 상태, 오류, 비활성)를 각각 하나의 스토리로 둔다.
-- `../DESIGN.md` 의 Components 절과 `design-system/index.html` 에 같은 내용을 반영한다.
+- `DESIGN.md` 의 Components 절과 `design-system/index.html` 에 같은 내용을 반영한다.
 - 토큰을 바꿨으면 `npm run tokens` 를 돌린다(DESIGN.md frontmatter와 ds.css 는 생성물이라 손으로 고치지 않는다).
 - 화면이 바뀌었으면 `design-system/screen-eligibility.png` 를 1440×900 으로 다시 찍는다.
 
