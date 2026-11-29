@@ -1,4 +1,5 @@
 import type { SourceRef } from '../data/notice'
+import { FormatTag } from './FormatTag'
 
 type Props = { source?: SourceRef }
 
@@ -7,7 +8,7 @@ type Props = { source?: SourceRef }
 export function SourceChip({ source }: Props) {
   if (!source) {
     return (
-      <span className="inline-flex h-6 items-center rounded-xs border border-dashed border-missing bg-missing-soft px-2 text-xs font-medium whitespace-nowrap text-missing">
+      <span className="inline-flex h-6 items-center rounded-xs border border-dashed border-missing bg-missing-soft px-2 text-caption font-medium whitespace-nowrap text-missing">
         출처 없음
       </span>
     )
@@ -16,11 +17,9 @@ export function SourceChip({ source }: Props) {
     <button
       type="button"
       title={`${source.file} · ${source.at} 원문 열기`}
-      className="inline-flex h-6 max-w-full min-w-0 items-stretch overflow-hidden rounded-xs border border-rule bg-sheet text-xs text-ink-2 transition-colors hover:border-ink hover:text-ink"
+      className="inline-flex h-6 max-w-full min-w-0 items-stretch overflow-hidden rounded-xs border border-rule bg-sheet text-caption text-ink-2 transition-colors hover:border-ink hover:text-ink"
     >
-      <span className="grid shrink-0 place-items-center border-r border-rule bg-field px-1.5 font-mono text-[11px] font-semibold tracking-wide text-ink">
-        {source.format}
-      </span>
+      <FormatTag format={source.format} />
       <span className="shrink-0 pl-1.5 leading-6 whitespace-nowrap text-ink">{source.file}</span>
       <span className="min-w-0 truncate px-1.5 leading-6 text-ink-3">{source.at}</span>
     </button>

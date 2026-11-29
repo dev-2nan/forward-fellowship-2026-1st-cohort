@@ -23,7 +23,7 @@ export const 모든_상태: Story = {
     <div className="flex flex-col gap-4">
       {(['md', 'sm'] as const).map((size) => (
         <div key={size} className="flex items-center gap-3">
-          <span className="w-8 font-mono text-xs text-ink-3">{size}</span>
+          <span className="w-8 font-mono text-caption text-ink-3">{size}</span>
           {(['ok', 'fail', 'check', 'missing'] as const).map((v) => (
             <StatusBadge key={v} {...args} verdict={v} size={size} />
           ))}

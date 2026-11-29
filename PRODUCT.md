@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-React + Vite + TypeScript, Tailwind CSS v4, shadcn/ui, Storybook (`frontend/`).
+React + Vite + TypeScript, Tailwind CSS v4, Storybook (`frontend/`). 기초 컴포넌트는 shadcn/ui 대신 자체로 둔다(근거는 DESIGN.md Components 절).
 백엔드는 Python(`bidkit` 패키지, 이후 FastAPI로 API 제공). 프론트는 API 주소를 환경변수로 받는다.
 
 ## Users
@@ -57,8 +57,8 @@ React + Vite + TypeScript, Tailwind CSS v4, shadcn/ui, Storybook (`frontend/`).
 
 ## Evidence on Hand
 
-- 과제 자료: `../forward-fellowship-2026-1st-cohort-document/팀과제/` (문제지, 자료설명서, 정부사업안내서, 예시 공고 3종, 지난 제안서 2건, 회사 자료, 결과 통보 4건과 평가 의견 3건, AI 초안과 담당자 수정본).
-- 1차 실무자 인터뷰 전사와 요약: 같은 폴더의 `정리결과/`.
+- 과제 자료: 레포 밖 개인 폴더 `코드프레소/팀과제/` (작성 PC 기준 `C:\개인폴더\코드프레소\팀과제`. 대외 반출 금지 자료라 레포에 넣지 않는다. 문제지, 자료설명서, 정부사업안내서, 예시 공고 3종, 지난 제안서 2건, 회사 자료, 결과 통보 4건과 평가 의견 3건, AI 초안과 담당자 수정본).
+- 1차 실무자 인터뷰: 같은 폴더의 `2026-11-23 1차 미팅.mkv`(녹화), 전사와 요약은 `tmp/meeting_20261123/`(notes.json, qa.json). 자료 원문의 텍스트 추출본은 `tmp/extracted/`.
 - 자료 속 실제 충돌 사례: 통신대기업 B 수행기간(엑셀 2023-11~2024-08, 증명서 2022-11-01~2023-08-31), 산업협회 F 금액(24,000,000원 vs 26,400,000원, 부가세 차이), 공공기관 E 185,000원 이상치, 커리큘럼 3개 버전(16·16·18시간), 수강생 21,000명 vs AI 초안 "5만 명 이상".
 - 없는 것: 실제 사용 후기, 성과 수치, 고객 로고. 만들어 넣지 않는다.
 

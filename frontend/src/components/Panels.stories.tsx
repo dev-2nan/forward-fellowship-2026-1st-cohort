@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { requirements } from '../data/notice'
+import { type Approval, requirements } from '../data/notice'
 import { DecisionBar } from './DecisionBar'
 import { EvidencePanel } from './EvidencePanel'
 import { type Filter, RequirementLog } from './RequirementLog'
@@ -44,30 +44,33 @@ export const 판정_기록_빈_결과: Story = {
   },
 }
 
-/** 근거 패널. 왼쪽은 공고 요구·판정 이유·처리 이력, 오른쪽은 회사 근거와 출처. */
-export const 근거_패널: Story = {
-  argTypes: {},
-  render: () => {
-    const [id, setId] = useState('R-08')
-    const req = requirements.find((r) => r.id === id)!
-    return (
-      <div className="flex flex-col gap-3">
-        <label className="flex items-center gap-2 text-sm text-ink-2">
-          요건
-          <select className="border border-rule-strong bg-sheet px-2 py-1 font-mono" value={id} onChange={(e) => setId(e.target.value)}>
-            {requirements.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id} · {r.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex h-[600px] w-[560px] flex-col">
-          <EvidencePanel req={req} />
-        </div>
+function PanelDemo() {
+  const [id, setId] = useState('R-08')
+  const [approvals, setApprovals] = useState<Record<string, Approval | undefined>>({})
+  const req = requirements.find((r) => r.id === id)!
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex items-center gap-2 text-body text-ink-2">
+        요건
+        <select className="h-8 rounded-xs border border-control bg-sheet px-2 font-mono" value={id} onChange={(e) => setId(e.target.value)}>
+          {requirements.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.id} · {r.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="flex h-[720px] w-[580px] flex-col">
+        <EvidencePanel req={req} approvals={approvals} onApprove={(k, a) => setApprovals((p) => ({ ...p, [k]: a }))} />
       </div>
-    )
-  },
+    </div>
+  )
+}
+
+/** 근거 패널. 왼쪽은 공고 요구·판정 이유·처리 이력, 오른쪽은 회사 근거와 출처.
+ *  값 충돌(R-06, R-08)이 있으면 두 칸 아래에서 값을 고르고 승인한다. */
+export const 근거_패널: Story = {
+  render: () => <PanelDemo />,
 }
 
 export const 결정_바: Story = {

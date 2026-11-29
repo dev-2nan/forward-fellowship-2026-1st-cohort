@@ -30,11 +30,11 @@ export function TrackBar({ steps = defaultSteps }: Props) {
               />
               <span className={`-mr-5 h-[3px] flex-1 ${last ? '' : done ? 'bg-track' : 'bg-ink/20'}`} />
             </div>
-            <div className="mt-1.5 text-sm font-semibold">
-              <span className="mr-1.5 font-mono text-xs text-ink-2">{i + 1}</span>
+            <div className="mt-1.5 text-body font-semibold">
+              <span className="mr-1.5 font-mono text-caption text-ink-2">{i + 1}</span>
               <span className={current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}>{step.label}</span>
             </div>
-            <div className="mt-0.5 flex gap-1 text-xs text-ink-2">
+            <div className="mt-0.5 flex gap-1 text-caption text-ink-2">
               <span className="font-mono">{step.time}</span>
               {step.note && <span>{step.note}</span>}
               {last && <span className="ml-auto">시각은 시안용 예시</span>}

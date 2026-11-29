@@ -29,7 +29,7 @@ export const 출처_없음: Story = {
 /** 좁은 칸에서는 파일명은 지키고 위치만 줄인다. */
 export const 좁은_칸: Story = {
   render: (args) => (
-    <div className="w-44 overflow-hidden border border-dashed border-rule-strong p-2">
+    <div className="w-44 overflow-hidden border border-dashed border-rule p-2">
       <SourceChip {...args} source={{ format: 'HWPX', file: '제안요청서', at: '작성 요령 · 일반현황' }} />
     </div>
   ),

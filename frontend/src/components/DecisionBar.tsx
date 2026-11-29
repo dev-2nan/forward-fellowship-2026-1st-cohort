@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { JUDGED_AT, type Requirement } from '../data/notice'
+import { Button } from './Button'
 
 type Props = { items: Requirement[] }
 
@@ -10,7 +11,7 @@ export function DecisionBar({ items }: Props) {
   const check = items.filter((r) => r.verdict === 'check').length
   return (
     <footer className="flex items-center gap-5 border-t border-rule bg-sheet px-5 py-3">
-      <p className="text-sm text-ink-2">
+      <p className="text-body text-ink-2">
         에이전트 판정 <span className="font-mono text-ink-3">{JUDGED_AT}</span>
         <span className="mx-2 text-rule-strong">|</span>
         요건 <span className="font-mono font-semibold text-ink">{items.length}</span>건 중 부적합{' '}
@@ -19,13 +20,9 @@ export function DecisionBar({ items }: Props) {
         <span className="font-mono font-semibold text-ink">{check}</span>
       </p>
       <span className="flex-1" />
-      <button
-        type="button"
-        className="inline-flex h-10 items-center gap-2 rounded-sm bg-ink px-4 text-[15px] font-semibold text-sheet transition-colors hover:bg-ink/85"
-      >
+      <Button variant="primary" trailingIcon={<ArrowRight aria-hidden size={17} />}>
         참여 판단 보고서로
-        <ArrowRight aria-hidden size={17} />
-      </button>
+      </Button>
     </footer>
   )
 }

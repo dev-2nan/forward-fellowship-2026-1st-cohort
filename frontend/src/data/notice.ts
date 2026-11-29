@@ -17,12 +17,41 @@ export type SourceRef = {
   at: string
 }
 
+/** 자료끼리 값이 다를 때 사람이 고를 후보 하나. */
+export type Candidate = {
+  id: string
+  value: string
+  note: string
+  source: SourceRef
+}
+
+/** 사람이 값을 승인한 기록. 판정을 확정하는 것이 아니라, 에이전트가 다시 판정할 때 쓸 값을 정한다. */
+export type Approval = {
+  value: string
+  by: string
+  at: string
+  /** 후보에서 골랐으면 그 후보. 직접 입력이면 비어 있고 사유가 남는다 */
+  candidateId?: string
+  reason?: string
+}
+
+/** 값 충돌. 권장 후보는 정해진 규칙이 있을 때만 둔다. 규칙이 없으면 없다고 밝힌다. */
+export type ValueConflict = {
+  field: string
+  candidates: Candidate[]
+  recommendedId?: string
+  /** 권장 근거가 된 규칙, 또는 권장 후보를 두지 않은 이유 */
+  rule: string
+  approval?: Approval
+}
+
 export type Evidence = {
   title: string
   detail: string
   value?: string
   state: 'accepted' | 'reference' | 'conflict' | 'none'
   source?: SourceRef
+  conflict?: ValueConflict
 }
 
 export type HistoryEvent = {
@@ -162,7 +191,37 @@ export const requirements: Requirement[] = [
     quote: '총 30시간 이상 프로그램 기획 및 운영',
     evidence: [
       { title: '커리큘럼(교육기획팀 전달)', detail: 'AI 에이전트 실습 포함, 2025.11 개정', value: '18시간', state: 'accepted', source: { format: 'HWPX', file: '커리큘럼(교육기획팀 전달)', at: '과정표' } },
-      { title: '커리큘럼_최종 / _최종_수정', detail: '회차별 시간이 서로 다름', value: '16시간', state: 'conflict', source: { format: 'XLSX', file: '커리큘럼_최종_수정', at: 'Sheet1' } },
+      {
+        title: '커리큘럼_최종 / _최종_수정',
+        detail: '두 파일 모두 16시간이지만 회차별 시간이 서로 다름',
+        value: '16시간',
+        state: 'conflict',
+        source: { format: 'XLSX', file: '커리큘럼_최종_수정', at: '커리큘럼!D3:D7' },
+        conflict: {
+          field: '보유 커리큘럼 총 시간',
+          rule: '최신 커리큘럼을 정하는 기준이 아직 없어 권장 후보를 두지 않았습니다.',
+          candidates: [
+            {
+              id: 'cur-hwpx',
+              value: '18시간',
+              note: '6회차 · 2025-11 개정 · 교육기획팀 전달본',
+              source: { format: 'HWPX', file: '커리큘럼(교육기획팀 전달)', at: '과정표' },
+            },
+            {
+              id: 'cur-final',
+              value: '16시간',
+              note: '5회차 · 3·3·4·4·2시간',
+              source: { format: 'XLSX', file: '커리큘럼_최종', at: '커리큘럼!D3:D7' },
+            },
+            {
+              id: 'cur-final2',
+              value: '16시간',
+              note: '5회차 · 3·3·3·4·3시간',
+              source: { format: 'XLSX', file: '커리큘럼_최종_수정', at: '커리큘럼!D3:D7' },
+            },
+          ],
+        },
+      },
     ],
     reason: '가장 긴 과정도 12시간 모자랍니다. 30시간 편성을 새로 설계해야 합니다.',
     history: baseHistory('제안요청서', '부적합'),
@@ -203,6 +262,25 @@ export const requirements: Requirement[] = [
         value: '65,000,000원',
         state: 'conflict',
         source: { format: 'PDF', file: '통신대기업B_실적증명서', at: '1쪽' },
+        conflict: {
+          field: '통신대기업 B 수행 기간',
+          recommendedId: 'b-cert',
+          rule: '기간이 서로 다르면 실적증명서를 우선합니다 (1차 인터뷰, 11-23).',
+          candidates: [
+            {
+              id: 'b-cert',
+              value: '2022-11-01 ~ 2023-08-31',
+              note: '발주처가 발급한 실적증명서',
+              source: { format: 'PDF', file: '통신대기업B_실적증명서', at: '1쪽' },
+            },
+            {
+              id: 'b-xlsx',
+              value: '2023-11 ~ 2024-08',
+              note: '경영지원팀이 정리한 실적 목록',
+              source: { format: 'XLSX', file: '수행실적_정리_v3', at: '기업!D2' },
+            },
+          ],
+        },
       },
       {
         title: '대학 대상 교육 10건',

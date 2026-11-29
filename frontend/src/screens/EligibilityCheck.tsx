@@ -5,12 +5,14 @@ import { EvidencePanel } from '../components/EvidencePanel'
 import { type Filter, RequirementLog } from '../components/RequirementLog'
 import { TrackBar } from '../components/TrackBar'
 import { WaybillHeader } from '../components/WaybillHeader'
-import { requirements } from '../data/notice'
+import { type Approval, requirements } from '../data/notice'
 
-/** 4단계 적합/부적합 확인. 에이전트가 내린 요건별 판정의 근거와 출처를 보여 주고, 참여 판단 보고서로 넘긴다. */
+/** 4단계 적합/부적합 확인. 에이전트가 내린 요건별 판정의 근거와 출처를 보여 주고, 참여 판단 보고서로 넘긴다.
+ *  자료끼리 값이 다르면 사람이 값을 승인한다. 판정 자체는 에이전트가 다시 내린다. */
 export function EligibilityCheck() {
   const [selectedId, setSelectedId] = useState('R-08')
   const [filter, setFilter] = useState<Filter>('all')
+  const [approvals, setApprovals] = useState<Record<string, Approval | undefined>>({})
   const selected = requirements.find((r) => r.id === selectedId) ?? requirements[0]
 
   return (
@@ -29,7 +31,11 @@ export function EligibilityCheck() {
           onFilter={setFilter}
           onSelect={setSelectedId}
         />
-        <EvidencePanel req={selected} />
+        <EvidencePanel
+          req={selected}
+          approvals={approvals}
+          onApprove={(key, a) => setApprovals((prev) => ({ ...prev, [key]: a }))}
+        />
       </main>
       <DecisionBar items={requirements} />
     </div>

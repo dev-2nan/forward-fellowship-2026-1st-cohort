@@ -4,10 +4,28 @@
 @import '@fontsource/jetbrains-mono/600.css';
 @import 'tailwindcss';
 
-/* 시안 단계의 값. 피드백으로 확정되면 디자인 시스템(DESIGN.md)으로 옮긴다. */
+/* 토큰의 정본. DESIGN.md frontmatter와 design-system/ds.css는 여기서 생성·검사한다.
+   값을 바꾼 뒤에는 `npm run tokens` 로 두 파일을 맞추고, `npm run tokens:check` 로 확인한다. */
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-mono: 'JetBrains Mono', 'Pretendard Variable', ui-monospace, monospace;
+
+  /* 글자 체계. 임의 값(text-[13px]) 대신 이 이름을 쓴다. 굵기는 자리마다 클래스로 정한다 */
+  --text-code: 19px;
+  --text-code--line-height: 1.375;
+  --text-code--letter-spacing: -0.025em;
+  --text-headline: 17px;
+  --text-headline--line-height: 1.375;
+  --text-title: 15px;
+  --text-title--line-height: 1.375;
+  --text-body: 14px;
+  --text-body--line-height: 1.375;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.625;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.5;
+  --text-label: 11px;
+  --text-label--line-height: 1.4;
 
   /* 운송장: 바탕, 칸, 괘선, 잉크 */
   --color-ground: #f3f4f6;
@@ -15,22 +33,21 @@
   --color-field: #f8f9fa;
   --color-rule: #d9dde3;
   --color-rule-strong: #9aa1ab;
+  --color-control: #838995; /* 입력칸·보조 버튼·선택 원의 경계. 모든 밝은 면에서 3:1 이상 */
   --color-ink: #1c2330;
   --color-ink-2: #4a5363;
   --color-ink-3: #646b78;
 
-  /* 추적: 진행 단계, 현재 위치, 선택에만 쓴다 */
+  /* 추적: 진행 단계, 현재 위치, 선택, 처리 진행률에만 쓴다 */
   --color-track: #e8590c;
   --color-track-ink: #b8460a;
   --color-track-soft: #fff1e7;
 
-  /* 판정 상태: 추적색과 섞지 않는다 */
+  /* 판정 상태: 추적색과 섞지 않는다. fail은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용) */
   --color-ok: #1f7a4d;
-  --color-ok-soft: #e3f2ea;
   --color-fail: #c42b2b;
   --color-fail-soft: #fde9e9;
   --color-check: #1d5fb4;
-  --color-check-soft: #e8f0fa;
   --color-missing: #5f6672;
   --color-missing-soft: #f1f2f4;
 
@@ -69,5 +86,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    /* 처리 중 회전 아이콘은 멈춘 채로 둔다. 진행은 글자와 진행 막대로 전달된다 */
+    .animate-spin { animation: none !important; }
   }
 }
