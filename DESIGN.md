@@ -230,7 +230,7 @@ components:
 
 **The 두 체계 Rule.** 상태색은 판정에만 쓰고 추적색과 섞지 않는다. 예외는 하나다: fail 빨강은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용). 상태는 색만으로 구분하지 않는다: 아이콘과 글자(적합·부적합·확인 필요·자료 없음)를 항상 함께 쓴다.
 
-**The 토큰 정본 Rule.** 색과 글자 토큰의 정본은 `frontend/src/index.css`의 `@theme`이다. 이 파일 frontmatter의 `colors`와 `frontend/design-system/ds.css`의 `:root`는 `npm run tokens`가 생성하고, `npm run build`가 `tokens:check`로 어긋남을 막는다. 손으로 고치지 않는다.
+**The 토큰 정본 Rule.** 색과 글자 토큰의 정본은 `front/src/index.css`의 `@theme`이다. 이 파일 frontmatter의 `colors`와 `front/design-system/ds.css`의 `:root`는 `npm run tokens`가 생성하고, `npm run build`가 `tokens:check`로 어긋남을 막는다. 손으로 고치지 않는다.
 
 **The 한 줄의 어둠 Rule.** 어두운 면(band)은 맨 위 앱 바 한 줄뿐이다. 다른 영역에 어두운 띠나 어두운 카드를 만들지 않는다.
 
