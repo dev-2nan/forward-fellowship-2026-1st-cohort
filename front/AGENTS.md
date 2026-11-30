@@ -57,7 +57,7 @@ src/
 │                       current.ts(지금 다루는 공고 컨텍스트), format.ts(파일 형식 · 크기 · 날짜 · 남은 날)
 ├─ components/
 │  ├─ ui/               기초 부품. 도메인 데이터(공고·요건)를 모른다: Button, TextField, Tabs, FieldLabel,
-│  │                    StateText, NumText, StatusBadge, SourceChip, FormatTag, Callout
+│  │                    StateText, NumText, StatusBadge, SourceChip, FormatTag, Callout, FieldRow
 │  └─ *.tsx             여러 화면이 함께 쓰는 덩어리: StepFrame(+WorkArea, StepBar), AppBar, WaybillHeader,
 │                       TrackBar, CandidatePicker, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
@@ -84,7 +84,8 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 판정 상태 도장 | `ui/StatusBadge` (ok · fail · check · missing) |
 | 글 속 숫자(금액 · 날짜 · 기간) | `ui/NumText` (숫자만 고정폭 · 줄바꿈 방지. 문장 속이면 `mono={false}`) |
 | 값의 출처 표시 | `ui/SourceChip` (출처가 없으면 비워 "출처 없음". 버튼 안에서는 `inert`) |
-| 파일 형식 표시 | `ui/FormatTag` |
+| 파일 형식 표시 | `ui/FormatTag` (형식을 모르면 `format` 없이 → 점선 "?") |
+| 라벨 · 값 줄(공고 정보 칸) | `ui/FieldRow` (`<dl>` 안에 쌓는다) |
 | 빈 상태 · 오류 · 안내 | `ui/Callout` (empty · error · note) |
 | 화면 틀 · 작업 영역 · 하단 바 | `StepFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |

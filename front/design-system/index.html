@@ -308,8 +308,20 @@ import { SourceChip } from '../components/SourceChip'
   <div class="kind">원자 · src/components/ui/FormatTag.tsx</div>
   <h2>FormatTag</h2>
   <p class="lead">원본 파일 형식. 출처 칩의 맨 앞 칸으로 쓰고, 파일 업로드에서는 테두리를 두른 단독 태그(<code>standalone</code>)로 쓴다.</p>
-  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span></div></div>
-  <table class="spec"><tbody><tr><td>글자</td><td class="v">Mono 11px 600 · 자간 0.025em</td><td>field 바탕, 오른쪽 1px rule</td></tr></tbody></table>
+  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span><span class="ftag solo" style="border-style:dashed;border-color:var(--color-missing);color:var(--color-missing);background:transparent">?</span></div></div>
+  <table class="spec"><tbody><tr><td>글자</td><td class="v">Mono 11px 600 · 자간 0.025em</td><td>field 바탕, 오른쪽 1px rule</td></tr>
+    <tr><td>모르는 형식</td><td class="v">format 없음 → 점선 "?"</td><td>zip · pptx처럼 받지 않는 형식. 형식을 지어 붙이지 않는다(점선은 "없음"에만). 2단계 첨부 목록과 3단계 파일 줄이 같은 부품을 쓴다</td></tr></tbody></table>
+</section>
+
+<!-- ======================================================================== FieldRow -->
+<section class="sec" id="fieldrow">
+  <div class="kind">분자 · src/components/ui/FieldRow.tsx</div>
+  <h2>FieldRow</h2>
+  <p class="lead">라벨 · 값 한 줄. 왼쪽 88px 칸에 11px 라벨, 오른쪽에 값과 덧붙임(출처 칩 등). 값이 없으면 "공고일 없음"처럼 글자로 비어 있다고 적는다. 3단계 "읽어 낸 공고 정보"와 2단계 "고른 공고" 칸이 함께 쓴다.</p>
+<pre class="code">&lt;dl&gt;
+  &lt;FieldRow label="공고번호"&gt;&lt;span className="font-mono font-semibold"&gt;R26BK01865066-000&lt;/span&gt;&lt;/FieldRow&gt;
+  &lt;FieldRow label="공고일시"&gt;&lt;span className="text-ink-3"&gt;공고일 없음&lt;/span&gt;&lt;/FieldRow&gt;
+&lt;/dl&gt;</pre>
 </section>
 
 <!-- ======================================================================== SourceChip -->
