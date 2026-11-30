@@ -1,9 +1,9 @@
 # front 작업 지침
 
-이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. 지금은 **디자인 시스템과 3·4·5단계 화면**까지 있다.
-화면은 실제 구현이고, 데이터는 `src/data/mock/`의 **더미 데이터**다(API 연결 없음). 처리 중 진행과 파일 읽기는 **더미 동작**(타이머)이다.
-**1·2단계(공고 탐색·선택)는 다른 팀원이 만든다.** 이 앱에서는 진행 노선에 완료된 단계로만 보인다.
-백엔드와의 API 규약, 팀 규약은 아직 정하지 않았다. 여기 적힌 것은 화면 쪽 규칙뿐이다.
+이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. **디자인 시스템과 1~5단계 화면**이 있다.
+1·2단계(공고 탐색·선택)는 **수집기**(`../collector/`, Flask, 127.0.0.1:8765)를 백엔드로 부른다(`src/data/api.ts`, 개발 서버 프록시 `/collector`).
+3단계부터 데이터는 `src/data/mock/`의 **더미 데이터**다. 처리 중 진행과 파일 읽기는 **더미 동작**(타이머)이다.
+분석 백엔드(`../back/` bidkit)와의 API 규약, 팀 규약은 아직 정하지 않았다. 여기 적힌 것은 화면 쪽 규칙뿐이다.
 
 ## 화면과 경로
 
@@ -11,13 +11,17 @@
 
 | 경로 | 화면 | 진행 노선 |
 |---|---|---|
-| `#/upload` (기본) | `UploadScreen`: 파일 업로드, 읽어 낸 공고 정보 | 3 파일 업로드 |
+| `#/search` (기본) | `SearchScreen`: 검색 조건(SearchForm) + 찾은 공고 목록(NoticeLog, 체크). 수집기가 꺼져 있으면 Callout error + 예시 결과 | 1 공고 탐색 |
+| `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
+| `#/upload` | `UploadScreen`: 파일 업로드(2단계에서 받은 파일로 시작), 읽어 낸 공고 정보 | 3 파일 업로드 |
 | `#/judging` | `JudgingScreen`: 에이전트 처리 중(시간 경과로 흉내, 끝나면 `#/judge`로 자동 이동) | 4 적합 판정 · 처리 중 |
 | `#/judge` | `EligibilityCheck`: 요건별 판정 근거, 값 승인 | 4 적합 판정 |
 | `#/report` | `ReportScreen`: 판단 보고서. 탭 4개(검증 · 비검증 · 지난 제안서 · 필수서류), PDF 내보내기 | 5 판단 보고서 |
 
 모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 값 승인 기록은 `App.tsx`가 들고 4·5단계에 넘긴다.
-1·2단계 화면이 붙으면 `src/app/route.ts`의 `ROUTES`에 경로를 더하고 `App.tsx`에 분기를 추가한다. 단계 이름과 순서는 `src/app/steps.ts`.
+1→3단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고,
+지금 다루는 공고와 시각은 `CurrentContext`(`src/app/current.ts`)로 화면 머리(`WaybillHeader`)와 진행 노선(`StepFrame`)에 내려 준다.
+컨텍스트가 없으면(스토리, 3~5단계를 바로 연 경우) 예시 공고와 예시 시각을 쓴다. 단계 이름과 순서는 `src/app/steps.ts`.
 
 ## 작업 전에 읽을 것
 
@@ -49,17 +53,20 @@ PRODUCT.md              제품의 목적 · 사용자 · 원칙
 src/
 ├─ index.css            토큰 정본(@theme). 색·글자 크기는 여기서만 바꾼다
 ├─ App.tsx              경로 → 화면 분기, 화면 사이에 공유하는 상태(값 승인 기록)
-├─ app/                 앱 전체 설정: route.ts(해시 경로), steps.ts(5단계 정의·stepsAt)
+├─ app/                 앱 전체 설정: route.ts(해시 경로), steps.ts(5단계 정의·stepsAt), useFlow.ts(1→3단계 상태),
+│                       current.ts(지금 다루는 공고 컨텍스트), format.ts(파일 형식 · 크기 · 날짜 · 남은 날)
 ├─ components/
 │  ├─ ui/               기초 부품. 도메인 데이터(공고·요건)를 모른다: Button, TextField, Tabs, FieldLabel,
 │  │                    StateText, NumText, StatusBadge, SourceChip, FormatTag, Callout
 │  └─ *.tsx             여러 화면이 함께 쓰는 덩어리: StepFrame(+WorkArea, StepBar), AppBar, WaybillHeader,
-│                       TrackBar, CandidatePicker, AgentProgress, FileDrop
+│                       TrackBar, CandidatePicker, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
+│  ├─ search/(SearchForm, query)  select/(NoticeDetail)
 │  ├─ upload/  judging/  judge/(RequirementLog, EvidencePanel, DecisionBar)  report/(ReportRows, approval)
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
-│  └─ mock/             더미 데이터(notice · report · user). API가 붙으면 이 폴더만 API 호출로 바뀐다
+│  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)
+│  └─ mock/             더미 데이터(notice · report · user · search). API가 붙으면 이 폴더만 API 호출로 바뀐다
 └─ foundations/         토큰 확인용 스토리
 design-system/          사람용 문서 페이지(index.html, ds.css)와 기준 화면 캡처
 scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 규칙 위반 검사)
@@ -83,6 +90,7 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |
 | 자료끼리 값이 다를 때 사람이 값 고르기 | `CandidatePicker` |
 | 에이전트 처리 중 · 파일 업로드 | `AgentProgress`, `FileDrop` |
+| 공고 목록(체크 · 한 건 고르기) | `NoticeLog` (`mode`: check · pick, `status`) |
 
 shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근거: DESIGN.md Components 절).
 
