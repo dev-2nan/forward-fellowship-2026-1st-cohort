@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CurrentContext } from '../app/current'
 import { defaultQuery, sampleNotices, sampleReceived } from '../data/mock/search'
 import { JudgingScreen } from './judging/JudgingScreen'
 import { ReportScreen } from './report/ReportScreen'
@@ -17,22 +18,59 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const picked = sampleNotices[1]
+/** 1단계와 2단계 빈 상태: 아직 고른 공고가 없어 머리는 한 줄 안내다(예시 공고를 띄우지 않는다) */
+const noNotice = { notice: null, stamps: {} }
+/** 2단계: 머리에 지금 보고 있는 공고 */
+const pickedNotice = { notice: { numberCode: picked.noticeId, title: picked.title, deadline: '2026-12-15 13:00' }, stamps: {} }
+
 /** 예시 결과를 띄운 상태. 수집기가 켜져 있으면 오른쪽 조건으로 실제 검색도 된다. */
 export const 단계1_공고_탐색: Story = {
   render: () => (
-    <SearchScreen result={{ query: defaultQuery, notices: sampleNotices, excluded: 0, warnings: [], sample: true }} shortlist={[sampleNotices[1]]} />
+    <CurrentContext value={noNotice}>
+      <SearchScreen result={{ query: defaultQuery, notices: sampleNotices, excluded: 0, warnings: [], sample: true }} shortlist={[picked]} />
+    </CurrentContext>
+  ),
+}
+
+/** 검색 전. 수집기가 없으면(스토리북) 연결하지 못했다는 오류와 "예시 결과 보기"가 나온다. */
+export const 단계1_검색_전: Story = {
+  render: () => (
+    <CurrentContext value={noNotice}>
+      <SearchScreen />
+    </CurrentContext>
   ),
 }
 
 /** 고른 공고의 첨부를 받은 뒤. 이 공고로 3단계에 넘어갈 수 있다. */
 export const 단계2_공고_선택: Story = {
   render: () => (
-    <SelectScreen
-      shortlist={sampleNotices}
-      picked={sampleNotices[1]}
-      sample
-      downloads={{ [sampleNotices[1].noticeId]: { folder: '', saved: [], skipped: [], failed: [], files: sampleReceived[sampleNotices[1].noticeId] } }}
-    />
+    <CurrentContext value={pickedNotice}>
+      <SelectScreen
+        shortlist={sampleNotices}
+        picked={picked}
+        sample
+        downloads={{ [picked.noticeId]: { folder: '', saved: [], skipped: [], failed: [], files: sampleReceived[picked.noticeId] } }}
+      />
+    </CurrentContext>
+  ),
+}
+
+/** 첨부를 받기 전. 주요 버튼 "이 공고로 파일 업로드"는 꺼져 있다(비활성). */
+export const 단계2_받기_전: Story = {
+  render: () => (
+    <CurrentContext value={pickedNotice}>
+      <SelectScreen shortlist={sampleNotices} picked={picked} sample />
+    </CurrentContext>
+  ),
+}
+
+/** 1단계에서 체크한 공고가 없을 때. */
+export const 단계2_빈_상태: Story = {
+  render: () => (
+    <CurrentContext value={noNotice}>
+      <SelectScreen shortlist={[]} />
+    </CurrentContext>
   ),
 }
 
