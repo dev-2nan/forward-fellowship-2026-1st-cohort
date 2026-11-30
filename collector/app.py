@@ -338,6 +338,28 @@ def downloaded():
     return jsonify({"ok": True, "downloaded": {i: index[i] for i in ids if i in index}})
 
 
+@app.get("/api/notice-files")
+def notice_files():
+    """받아 둔 공고 한 건의 파일 이름과 크기 (front 3단계 파일 업로드 화면이 쓴다).
+    공고정보.txt 와 받는 중인 .part 파일은 뺀다. 아직 받지 않은 공고면 files 가 빈 목록이다."""
+    notice_id = str(request.args.get("notice_id", "")).strip()
+    if not notice_id:
+        return _err("notice_id 가 필요합니다.")
+    index = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser())
+    found = index.get(notice_id)
+    if not found:
+        return jsonify({"ok": True, "folder": None, "files": []})
+    folder = Path(found["folder"])
+    files = []
+    for f in sorted(folder.iterdir()):
+        if f.is_file() and f.name != INFO_FILE and not f.name.endswith(".part"):
+            try:
+                files.append({"name": f.name, "size": f.stat().st_size})
+            except OSError:
+                continue
+    return jsonify({"ok": True, "folder": str(folder), "files": files})
+
+
 @app.post("/api/open-folder")
 def open_folder():
     data = request.get_json(force=True) or {}
