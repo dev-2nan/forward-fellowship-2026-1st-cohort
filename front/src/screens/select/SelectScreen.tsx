@@ -33,7 +33,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
     setErrors((prev) => ({ ...prev, [n.noticeId]: '' }))
     try {
       if (sample) {
-        // 예시 결과: 수집기가 없어 받지 않고, 2026-11-30에 받아 둔 파일 목록을 보여 준다
+        // 예시 결과: 수집기가 없어 받지 않고, 예시 공고를 찾은 날(sampleCapturedAt) 받아 둔 파일 목록을 보여 준다
         onDownloaded?.(n.noticeId, { folder: '', saved: [], skipped: [], failed: [], files: sampleReceived[n.noticeId] ?? [] })
       } else {
         onDownloaded?.(n.noticeId, await downloadNotice(n))

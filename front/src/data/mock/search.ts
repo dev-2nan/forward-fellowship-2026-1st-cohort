@@ -3,6 +3,9 @@
    API(수집기)가 붙어 있으면 화면은 이 파일 대신 실제 검색 결과를 쓴다. */
 import type { FoundNotice, ReceivedFile, SearchQuery } from '../types'
 
+/** 예시 공고를 수집기로 찾아 받아 둔 날 (화면 안내 문구에 쓴다) */
+export const sampleCapturedAt = '2026-11-30'
+
 /** 검색 조건의 처음 값. 수집기에 저장한 기본 조건이 있으면 그 값으로 바뀐다(collector/storage.py 의 기본값과 같다) */
 export const defaultQuery: SearchQuery = {
   source: 'g2b',

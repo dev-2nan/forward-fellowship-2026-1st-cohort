@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { Tabs } from '../../components/ui/Tabs'
 import { CollectorOffline, fetchState, searchNotices } from '../../data/api'
-import { defaultQuery, sampleNotices } from '../../data/mock/search'
+import { defaultQuery, sampleCapturedAt, sampleNotices } from '../../data/mock/search'
 import type { FoundNotice, SearchQuery, SearchResult } from '../../data/types'
 import { SearchForm } from './SearchForm'
 
@@ -104,7 +104,7 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
               title="수집기에 연결하지 못했습니다"
               action={!result?.sample && <Button onClick={showSample}>예시 결과 보기</Button>}
             >
-              collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행한 뒤 다시 검색하세요. 예시 결과는 2026-11-30에 수집기로 찾아 둔 공고입니다.
+              collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행한 뒤 다시 검색하세요. 예시 결과는 {sampleCapturedAt}에 수집기로 찾아 둔 공고입니다.
             </Callout>
           )}
           {error && (
@@ -114,7 +114,7 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
           )}
           {result?.sample && (
             <Callout kind="note" title="예시 결과입니다">
-              수집기에 연결되지 않아, 2026-11-30에 나라장터에서 찾아 둔 실제 공고 {sampleNotices.length}건을 보여 줍니다. 지금 검색한 결과가 아닙니다.
+              수집기에 연결되지 않아, {sampleCapturedAt}에 나라장터에서 찾아 둔 실제 공고 {sampleNotices.length}건을 보여 줍니다. 지금 검색한 결과가 아닙니다.
             </Callout>
           )}
           {result?.query.source === 'demo' && !result.sample && (
