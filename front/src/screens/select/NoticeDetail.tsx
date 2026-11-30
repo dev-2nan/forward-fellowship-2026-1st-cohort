@@ -5,7 +5,9 @@ import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Callout } from '../../components/ui/Callout'
 import { FieldLabel } from '../../components/ui/FieldLabel'
+import { FieldRow } from '../../components/ui/FieldRow'
 import { FormatTag } from '../../components/ui/FormatTag'
+import { sampleCapturedAt } from '../../data/mock/search'
 import type { DownloadResult, FoundNotice } from '../../data/types'
 
 type Props = {
@@ -28,20 +30,24 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
         <p className="mt-0.5 text-caption text-ink-3">나라장터 목록에서 읽은 값입니다. 사업금액 · 계약방법 · 공동수급은 공고문을 읽은 뒤(3단계 이후) 채웁니다.</p>
       </header>
       <dl>
-        <Row label="공고번호">
+        <FieldRow label="공고번호">
           <span className="font-mono font-semibold">{notice.noticeId}</span>
-        </Row>
-        <Row label="공고기관">{notice.org}</Row>
-        <Row label="업무구분">{notice.kind}</Row>
-        <Row label="공고일시">
-          <span className="font-mono">{dateTime(notice.postedAt) || '—'}</span>
-        </Row>
-        <Row label="입찰 마감">
-          <span className="font-mono">
-            {dateTime(notice.closeAt)} · {dDay(left)}
-          </span>
-        </Row>
-        {notice.matched.length > 0 && <Row label="찾은 키워드">{notice.matched.join(', ')}</Row>}
+        </FieldRow>
+        <FieldRow label="공고기관">{notice.org}</FieldRow>
+        <FieldRow label="업무구분">{notice.kind}</FieldRow>
+        <FieldRow label="공고일시">
+          {notice.postedAt ? <span className="font-mono">{dateTime(notice.postedAt)}</span> : <span className="text-ink-3">공고일 없음</span>}
+        </FieldRow>
+        <FieldRow label="입찰 마감">
+          {notice.closeAt ? (
+            <span className="font-mono">
+              {dateTime(notice.closeAt)} · {dDay(left)}
+            </span>
+          ) : (
+            <span className="text-ink-3">마감일 없음</span>
+          )}
+        </FieldRow>
+        {notice.matched.length > 0 && <FieldRow label="찾은 키워드">{notice.matched.join(', ')}</FieldRow>}
       </dl>
       <div className="flex flex-wrap items-center gap-2 border-b border-rule px-5 py-3">
         <a href={notice.url} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
@@ -71,7 +77,7 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
         {!download && <p className="mt-2 text-caption text-ink-3">받으면 공고 화면의 제안요청정보(e발주) 첨부(제안요청서 등)도 함께 받습니다.</p>}
         {download && (
           <p className="mt-2 break-all text-caption text-ink-3">
-            {sample ? '예시 · 실제로 받지 않았습니다. 2026-11-30에 받아 둔 파일 목록입니다.' : `저장 위치 ${download.folder}`}
+            {sample ? `예시 · 실제로 받지 않았습니다. ${sampleCapturedAt}에 받아 둔 파일 목록입니다.` : `저장 위치 ${download.folder}`}
           </p>
         )}
       </div>
@@ -90,28 +96,13 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
   )
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 border-b border-rule px-5 py-2">
-      <dt className="pt-0.5">
-        <FieldLabel>{label}</FieldLabel>
-      </dt>
-      <dd className="min-w-0 text-body text-ink">{children}</dd>
-    </div>
-  )
-}
-
 /** 파일 한 줄: 형식 태그(모르는 형식은 점선 "?") · 이름 · 오른쪽 덧붙임 */
 function File({ name, right, done }: { name: string; right?: ReactNode; done?: boolean }) {
   const format = fileFormat(name)
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 border-b border-rule py-1.5 last:border-b-0">
       <span className="flex h-5">
-        {format ? (
-          <FormatTag format={format} standalone />
-        ) : (
-          <span className="grid h-5 place-items-center rounded-xs border border-dashed border-missing px-1.5 font-mono text-label text-missing">?</span>
-        )}
+        <FormatTag format={format} standalone />
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-body text-ink">
         {done && <Check aria-label="받음" size={14} strokeWidth={2.5} className="shrink-0 text-ok" />}

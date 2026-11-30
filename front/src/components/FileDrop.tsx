@@ -75,11 +75,7 @@ export function FileDrop({ files, onFiles }: Props) {
               className="grid grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)] items-center gap-x-3 border-b border-rule px-4 py-2 last:border-b-0"
             >
               <span className="flex h-5">
-                {f.format ? (
-                  <FormatTag format={f.format} standalone />
-                ) : (
-                  <span className="grid h-5 place-items-center rounded-xs border border-dashed border-missing px-1.5 font-mono text-label text-missing">?</span>
-                )}
+                <FormatTag format={f.format} standalone />
               </span>
               <span className="truncate text-body font-medium text-ink" title={f.name}>
                 {f.name}

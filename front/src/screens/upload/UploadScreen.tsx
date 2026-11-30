@@ -6,9 +6,10 @@ import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/S
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { FieldLabel } from '../../components/ui/FieldLabel'
+import { FieldRow } from '../../components/ui/FieldRow'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
-import { noticeFields, noticeFiles, requirements } from '../../data/mock/notice'
+import { notice, noticeFields, noticeFiles, requirements } from '../../data/mock/notice'
 import { REQUIREMENT_GROUPS, type ReceivedFile } from '../../data/types'
 
 /** 더미 동작: 새로 끌어 놓은 파일을 읽는 척하는 시간. API가 붙으면 실제 업로드·추출로 바뀐다 */
@@ -77,7 +78,7 @@ export function UploadScreen({ received, onNext }: Props) {
           <FileDrop files={files} onFiles={add} />
           {received && (
             <Callout kind="note" title="2단계에서 받은 파일입니다">
-              오른쪽 공고 정보와 4·5단계 판정 · 보고서는 아직 예시 공고(단천산 제2026-93호) 데이터입니다. 백엔드(bidkit)가 연결되면 이 파일에서 읽은 값으로 바뀝니다.
+              오른쪽 공고 정보와 4·5단계 판정 · 보고서는 아직 {notice.sampleLabel} 데이터입니다. 백엔드(bidkit)가 연결되면 이 파일에서 읽은 값으로 바뀝니다.
             </Callout>
           )}
           {failed.map((f) => (
@@ -102,17 +103,12 @@ function NoticeInfo() {
       </header>
       <dl>
         {noticeFields.map((f) => (
-          <div key={f.label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 border-b border-rule px-5 py-2.5">
-            <dt className="pt-0.5">
-              <FieldLabel>{f.label}</FieldLabel>
-            </dt>
-            <dd className="flex min-w-0 flex-col items-start gap-1">
-              <span className="text-body font-semibold text-ink">{f.mono ? <NumText text={f.value} /> : f.value}</span>
-              <span className="block max-w-full min-w-0 overflow-hidden">
-                <SourceChip source={f.source} />
-              </span>
-            </dd>
-          </div>
+          <FieldRow key={f.label} label={f.label}>
+            <span className="font-semibold">{f.mono ? <NumText text={f.value} /> : f.value}</span>
+            <span className="block max-w-full min-w-0 overflow-hidden">
+              <SourceChip source={f.source} />
+            </span>
+          </FieldRow>
         ))}
       </dl>
       <div className="bg-field px-5 py-3">
