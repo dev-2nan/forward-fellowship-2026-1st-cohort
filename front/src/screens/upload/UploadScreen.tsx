@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { fileFormat, kb } from '../../app/format'
 import { FileDrop, type UploadFile } from '../../components/FileDrop'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -8,27 +9,31 @@ import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { noticeFields, noticeFiles, requirements } from '../../data/mock/notice'
-import { REQUIREMENT_GROUPS, type SourceRef } from '../../data/types'
-
-const FORMATS: Record<string, SourceRef['format']> = { hwp: 'HWP', hwpx: 'HWPX', pdf: 'PDF', docx: 'DOCX', xlsx: 'XLSX' }
-
-const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`)
+import { REQUIREMENT_GROUPS, type ReceivedFile } from '../../data/types'
 
 /** 더미 동작: 새로 끌어 놓은 파일을 읽는 척하는 시간. API가 붙으면 실제 업로드·추출로 바뀐다 */
 const FAKE_READ_MS = 1200
 
-type Props = { onNext?: () => void }
+type Props = {
+  /** 2단계에서 수집기가 받아 둔 공고 파일. 있으면 예시 파일 대신 이 파일로 시작한다 */
+  received?: ReceivedFile[]
+  onNext?: () => void
+}
 
 /** 3단계 공고 파일 업로드. 왼쪽은 올린 파일과 추출 결과, 오른쪽은 에이전트가 입찰공고문에서 읽어 낸 공고 정보와 요건 수.
  *  새로 끌어 놓은 파일은 아직 실제로 읽지 않는다(백엔드 연결 전). 그 사실을 파일 줄에 적는다. */
-export function UploadScreen({ onNext }: Props) {
-  const [files, setFiles] = useState<UploadFile[]>(() => noticeFiles.map((f) => ({ ...f })))
+export function UploadScreen({ received, onNext }: Props) {
+  const [files, setFiles] = useState<UploadFile[]>(() =>
+    received
+      ? received.map((f) => ({ name: f.name, format: fileFormat(f.name), size: kb(f.size), state: 'done', note: '수집기에서 받음 · 추출은 백엔드 연결 후(더미)' }))
+      : noticeFiles.map((f) => ({ ...f })),
+  )
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   const add = (picked: File[]) => {
     const next: UploadFile[] = picked.map((f) => {
-      const format = FORMATS[f.name.split('.').pop()?.toLowerCase() ?? '']
+      const format = fileFormat(f.name)
       return format
         ? { name: f.name, format, size: kb(f.size), state: 'reading' }
         : { name: f.name, size: kb(f.size), state: 'error', note: '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만' }
@@ -70,6 +75,11 @@ export function UploadScreen({ onNext }: Props) {
       <WorkArea layout="split">
         <div className="flex min-w-0 flex-col gap-3">
           <FileDrop files={files} onFiles={add} />
+          {received && (
+            <Callout kind="note" title="2단계에서 받은 파일입니다">
+              오른쪽 공고 정보와 4·5단계 판정 · 보고서는 아직 예시 공고(단천산 제2026-93호) 데이터입니다. 백엔드(bidkit)가 연결되면 이 파일에서 읽은 값으로 바뀝니다.
+            </Callout>
+          )}
           {failed.map((f) => (
             <Callout key={f.name} kind="error" title={`${f.name}을(를) 읽지 못했습니다`}>
               {f.note}. 이 파일 없이도 판정은 진행되지만, 이 파일에서 나올 요건은 빠집니다.
