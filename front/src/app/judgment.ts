@@ -1,0 +1,106 @@
+/* 분석 백엔드 판정 보고서의 값을 화면 부품에 맞추는 규칙.
+   글자는 백엔드가 주는 한글을 그대로 쓰고(back/handover/README.md 8절 7), 여기서는 도장의 색조와 아이콘만 정한다.
+   색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
+import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
+import type { BadgeTone } from '../components/ui/StatusBadge'
+import type { CardSource, EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
+import type { SourceRef } from '../data/types'
+import { fileFormat } from './format'
+
+export type Mark = { tone: BadgeTone; icon: LucideIcon }
+
+/** 요구 하나의 상태 6종 */
+export const STATUS_MARK: Record<RequirementStatus, Mark> = {
+  '충족·증명': { tone: 'ok', icon: CircleCheck },
+  '충족·미증명': { tone: 'check', icon: CircleAlert },
+  미충족: { tone: 'fail', icon: CircleX },
+  '확인 필요': { tone: 'check', icon: CircleHelp },
+  '제출 준비': { tone: 'plain', icon: ClipboardList },
+  '해당 없음': { tone: 'plain', icon: CircleSlash },
+}
+
+/** 공고 전체의 자동 · 최종 판정 */
+export const VERDICT_MARK: Record<Verdict, Mark> = {
+  권장: { tone: 'ok', icon: CircleCheck },
+  '조건부 권장': { tone: 'check', icon: CircleHelp },
+  비권장: { tone: 'fail', icon: CircleX },
+}
+
+/** 사업 영역 적합성 */
+export const TOPIC_MARK: Record<TopicFit, Mark> = {
+  적합: { tone: 'ok', icon: CircleCheck },
+  '일부 적합': { tone: 'check', icon: CircleAlert },
+  부적합: { tone: 'fail', icon: CircleX },
+  '확인 필요': { tone: 'check', icon: CircleHelp },
+}
+
+export const VERDICTS: Verdict[] = ['권장', '조건부 권장', '비권장']
+
+/** 백엔드 출처의 파일 이름. original_name 은 "기록 이름/파일 이름"(공고) 또는 "역할 폴더/…/파일 이름"(회사 자료)이라 마지막 조각만 쓴다 */
+export const fileName = (originalName: string) => originalName.split('/').at(-1) ?? originalName
+
+/** 백엔드 출처(공고 원문 Evidence · 회사 카드 CardSource) → 출처 칩. 위치 글자(location.text)는 백엔드가 만든 그대로 쓴다 */
+export function sourceRef(src: Evidence | CardSource): SourceRef {
+  const name = fileName(src.original_name)
+  return { format: fileFormat(name), file: name.replace(/\.[^.]+$/, ''), at: src.location?.text ?? '' }
+}
+
+/** 판정 주체 표시: "코드" 또는 "LLM:<모델>" → "코드" · "LLM" */
+export const decidedBy = (by?: string) => (by ? (by.startsWith('LLM') ? 'LLM' : by) : '')
+
+/** 판정 이유 하나가 가리키는 것: 요구(subject 가 "R20 …")면 그 요구, 아니면 사업 영역 판단.
+ *  도장 · 설명 · 판정 주체를 여기서 정한다. explanation 이 비면 요구의 이유나 사업 영역 이유를 쓴다 */
+export function reasonTarget(report: JudgmentReport, item: ReasonItem): { mark?: Mark; label?: string; explanation: string; decidedBy: string; requirement?: RequirementResult } {
+  const number = item.subject?.split(' ')[0] ?? ''
+  const requirement = report.requirements.find((r) => r.number === number)
+  if (requirement)
+    return { mark: STATUS_MARK[requirement.status], label: requirement.status, explanation: item.explanation || requirement.reason || '', decidedBy: decidedBy(item.decided_by || requirement.decided_by), requirement }
+  if (isTopicReason(item)) {
+    const fit = report.topic?.fit ?? '확인 필요'
+    return { mark: TOPIC_MARK[fit], label: fit, explanation: item.explanation || report.topic?.reason || '', decidedBy: decidedBy(item.decided_by || report.topic?.decided_by) }
+  }
+  // 유사 실적 · 자격 요구 요약처럼 요구도 사업 영역도 아닌 이유: 백엔드가 따로 상태를 주지 않으므로 도장 없이 설명만 둔다
+  return { explanation: item.explanation ?? '', decidedBy: decidedBy(item.decided_by) }
+}
+
+/** 사업 영역 판단에서 나온 이유인지. 백엔드는 이 이유에만 subject "사업 영역"을 붙인다(back/bidkit/judging/verdict.py decide_verdict) */
+export const isTopicReason = (item: ReasonItem) => item.subject === '사업 영역'
+
+/** 보고서에 내용이 실린 회사 카드(활용 정보 · 유사 실적 · 결과 피드백). 요구 · 평가 항목은 카드 ID 만 갖고 있어 여기서 찾는다.
+ *  없으면 그 카드의 내용은 보고서에 없다(백엔드에 요구별 근거 추가를 요청해 둠) */
+export function cardsById(r: JudgmentReport): Map<string, UsefulCard> {
+  const all = [...Object.values(r.useful ?? {}).flat(), ...(r.similar_performance ?? []), ...(r.feedback_all ?? [])]
+  return new Map(all.map((c) => [c.card_id, c]))
+}
+
+/** 카드 한 줄 요약: 백엔드 label("실적 | 엑셀 정리 | …")을 화면 구분자로 */
+export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
+
+/** 카드 내용(card)에 담긴 출처들 */
+export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]
+
+/** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
+export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
+  if (x.type === '정량' && x.max_points != null) return `${x.expected_points ?? '-'} / ${x.max_points}점`
+  if (x.type === '정성') return rating?.rating ? `내 평가 ${rating.rating}` : '내 평가 전'
+  return x.type
+}
+/** 평가 기준 원문에서 "평가항목:" 부분만 줄 제목으로 */
+export const evalTitle = (x: EvaluationItem) => x.text.split('평가항목: ')[1]?.split(' | ')[0] ?? x.text
+
+/** 판정 이유와 조건부일 때 할 일을 화면에 어떻게 나눌지.
+ *  백엔드는 조건부 권장일 때 두 칸에 같은 목록을 넣고(back/bidkit/judging/verdict.py decide_verdict), 그 밖의 판정에는 할 일을 비워 준다.
+ *  같으면 한 묶음("판정 이유 · 확인할 것")으로 합쳐 두 번 보이지 않게 한다. 백엔드가 다르게 주면 지금처럼 두 묶음으로 나눈다 */
+export function reasonGroups(report: JudgmentReport): { title: string; reasons: ReasonItem[]; conditions: ReasonItem[]; merged: boolean } {
+  const conditions = report.conditions ?? []
+  const merged = conditions.length > 0 && JSON.stringify(conditions) === JSON.stringify(report.verdict_reasons)
+  return { title: merged ? '판정 이유 · 확인할 것' : '판정 이유', reasons: report.verdict_reasons, conditions: merged ? [] : conditions, merged }
+}
+
+/** LLM 을 부르지 못했거나(로그인 만료 등으로 미실행) 거절된 작업. 있으면 그 부분은 LLM 없이 정해져 판정이 불완전하다.
+ *  백엔드는 로그인이 끊기면 남은 LLM 요청을 보내지 않고 pending 에 남긴다(back/README.md 준비 2) */
+export function llmGaps(report: JudgmentReport): { pending: string[]; refused: string[]; count: number } {
+  const pending = report.llm?.pending ?? []
+  const refused = report.llm?.refused ?? []
+  return { pending, refused, count: pending.length + refused.length }
+}

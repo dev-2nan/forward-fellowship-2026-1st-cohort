@@ -10,6 +10,8 @@
     "lint:design": "node scripts/design-lint.mjs",
     "tokens": "node scripts/tokens.mjs",
     "tokens:check": "node scripts/tokens.mjs --check",
+    "types:back": "node scripts/back-types.mjs",
+    "types:back:check": "node scripts/back-types.mjs --check",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

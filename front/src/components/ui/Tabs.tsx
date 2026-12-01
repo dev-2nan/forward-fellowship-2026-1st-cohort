@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useRef } from 'react'
 
-export type TabItem<K extends string> = { key: K; label: string; count?: number }
+/** part 를 주면 건수를 "part / count"(꼭 볼 것 / 전체)로 찍는다. 둘 다 같은 고정폭 글꼴 */
+export type TabItem<K extends string> = { key: K; label: string; count?: number; part?: number }
 
 type Props<K extends string> = {
   items: TabItem<K>[]
@@ -50,7 +51,12 @@ export function Tabs<K extends string>({ items, value, onChange, label, panelIdP
             }`}
           >
             {t.label}
-            {t.count !== undefined && <span className="font-mono text-caption font-medium">{t.count}</span>}
+            {t.count !== undefined && (
+              <span className="font-mono text-caption font-medium">
+                {t.part !== undefined && `${t.part} / `}
+                {t.count}
+              </span>
+            )}
           </button>
         )
       })}

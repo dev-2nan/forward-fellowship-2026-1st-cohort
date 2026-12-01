@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ArrowRight, FileText, RefreshCw } from 'lucide-react'
+import { ArrowRight, FileText, FolderOpen, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from './Button'
 import { Callout } from './Callout'
@@ -115,6 +115,17 @@ export const 입력칸: Story = {
       <TextField label="사유" placeholder="예: 발주처에 전화로 확인" hint="출처가 없는 값은 사유가 출처 대신 기록됩니다." />
       <TextField label="사유" error="사유를 입력하세요. 출처 대신 기록됩니다." />
       <TextField label="공고번호" mono disabled defaultValue="단천산 제2026-93호" />
+    </div>
+  ),
+}
+
+/** 입력칸 옆 보조 버튼(trailing)과 확인 문구(confirm). 설정 화면의 폴더 칸이 쓴다. 경로는 예시. */
+export const 입력칸_옆_버튼: Story = {
+  render: () => (
+    <div className="grid w-[560px] gap-4">
+      <TextField label="자료 폴더" mono placeholder="폴더를 고르거나 경로를 붙여 넣어 주세요" hint="회사 자료 원문이 들어 있는 폴더예요." trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
+      <TextField label="자료 폴더" mono defaultValue="C:\회사자료" confirm="폴더 있음" trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
+      <TextField label="자료 폴더" mono defaultValue="C:\없는폴더" error="이 경로에서 폴더를 찾지 못했어요. 경로를 다시 확인해 주세요." trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
     </div>
   ),
 }

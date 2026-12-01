@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /* 공고 한 건이 지나가는 5단계. 진행 노선(TrackBar)과 화면 틀(StepFrame)이 쓴다.
    1·2단계(search, select)는 수집기(collector/)로 나라장터 공고를 찾고 첨부파일을 받는다. */
 
@@ -11,7 +13,7 @@ export const STEPS = [
 
 export type StepKey = (typeof STEPS)[number]['key']
 export type StepState = 'done' | 'current' | 'waiting'
-export type Step = { key: StepKey; label: string; time: string; state: StepState; note?: string }
+export type Step = { key: StepKey; label: string; time: string; state: StepState; note?: string; badge?: ReactNode }
 
 /** 각 단계에 도달한 시각과 메모. 지금은 mock 에서, API가 붙으면 공고 처리 기록에서 받는다 */
 export type StepStamps = Record<StepKey, { time: string; note?: string }>

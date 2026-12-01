@@ -1,8 +1,9 @@
-import { Building2 } from 'lucide-react'
+import { Building2, History, Settings } from 'lucide-react'
+import { go } from '../app/route'
 import { currentUser } from '../data/mock/user'
 import { buttonClass } from './ui/buttonClass'
 
-const LINKS = ['진행 중 공고', '회사 자료', '지난 제안서']
+const LINKS = ['회사 자료', '지난 제안서']
 
 /** 맨 위 얇은 앱 바. 화면에서 유일하게 어두운 띠라 작업 영역과 구분된다. 제품 이름은 미정이라 쓰지 않는다. */
 export function AppBar() {
@@ -19,6 +20,15 @@ export function AppBar() {
             {label}
           </button>
         ))}
+        {/* 이동할 수 있는 메뉴: 분석 기록(#/history), 설정(#/setup 준비 확인 · 내 컴퓨터 설정, 안의 탭으로 #/team 팀 설정) */}
+        <button type="button" onClick={() => go('history')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+          <History aria-hidden size={14} strokeWidth={2} />
+          분석 기록
+        </button>
+        <button type="button" onClick={() => go('setup')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+          <Settings aria-hidden size={14} strokeWidth={2} />
+          설정
+        </button>
       </nav>
       <span className="text-band-ink-2">
         {currentUser.name} {currentUser.title}

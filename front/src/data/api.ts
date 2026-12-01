@@ -1,5 +1,5 @@
 /* 수집기(collector/, Flask) API. 1·2단계 공고 탐색 · 선택이 쓴다.
-   주소는 VITE_COLLECTOR_URL 로 바꿀 수 있고, 기본은 '/collector' 다(개발 서버가 127.0.0.1:8765 로 넘겨 준다. vite.config.ts).
+   주소는 VITE_COLLECTOR_URL 로 바꿀 수 있고, 기본은 '/collector' 다(개발 서버가 127.0.0.1:8766 로 넘겨 준다. vite.config.ts).
    수집기의 응답은 파이썬 이름(snake_case)이라 여기서 화면 이름(camelCase)으로 바꾼다. */
 import type { DownloadResult, FoundNotice, NoticeKind, ReceivedFile, SearchQuery, SearchResult } from './types'
 
@@ -105,6 +105,25 @@ export async function searchNotices(q: SearchQuery): Promise<SearchResult> {
 export async function receivedFiles(noticeId: string): Promise<ReceivedFile[]> {
   const d = await call<{ files: ReceivedFile[] }>(`/api/notice-files?notice_id=${encodeURIComponent(noticeId)}`)
   return d.files
+}
+
+/** 받아 둔 공고 파일 하나의 내용. 3단계가 받아서 분석 백엔드에 올린다(src/data/back/api.ts uploadRecord).
+ *  수집기는 그 공고 폴더 바로 아래의 파일만 준다(공고정보.txt · 받는 중인 .part 제외) */
+export async function receivedFileContent(noticeId: string, name: string): Promise<File> {
+  const query = `notice_id=${encodeURIComponent(noticeId)}&name=${encodeURIComponent(name)}`
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/api/notice-file?${query}`)
+  } catch {
+    throw new CollectorOffline('수집기에 연결하지 못했습니다.')
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new CollectorOffline('수집기에 연결하지 못했습니다.')
+  if (!res.ok) {
+    // 실패하면 다른 요청처럼 {ok: false, error} JSON 이 온다
+    const data = (await res.json().catch(() => null)) as { error?: string } | null
+    throw new Error(data?.error ?? `수집기에서 파일을 받지 못했습니다: ${name}`)
+  }
+  return new File([await res.blob()], name)
 }
 
 /** 공고 첨부(+ 제안요청정보 e발주 첨부)를 수집기 저장 폴더의 '공고명_마감일' 폴더에 받는다 */

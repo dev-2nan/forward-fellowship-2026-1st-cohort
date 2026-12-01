@@ -154,11 +154,28 @@ pre.code { margin: 12px 0 0; padding: 12px 14px; background: var(--color-band); 
 /* StatusBadge */
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: 12px; font-weight: 600; border: 1px solid; background: #fff; white-space: nowrap; }
 .badge.sm { height: 22px; }
+.badge.lg { height: 40px; padding: 0 12px; gap: 8px; font-size: 17px; font-weight: 700; }
+.badge.lg svg { width: 20px; height: 20px; }
 .badge svg { width: 14px; height: 14px; stroke-width: 2.25; }
 .badge.ok { border-color: var(--color-ok); color: var(--color-ok); }
 .badge.fail { border-color: var(--color-fail); color: var(--color-fail); background: var(--color-fail-soft); }
 .badge.check { border-color: var(--color-check); color: var(--color-check); }
 .badge.missing { border-color: var(--color-missing); border-style: dashed; color: var(--color-missing); }
+.badge.plain { border-color: var(--color-missing); color: var(--color-missing); }
+/* ChoiceGroup · VerdictSummary · FinalDecisionBar (2026-12-01) */
+.cg { display: grid; gap: 4px; align-content: start; }
+.cg .lbl, .vs .lbl { font-size: 11px; font-weight: 500; color: var(--color-ink-2); }
+.cg-opts { display: flex; gap: 16px; align-items: center; }
+.cg-o { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--color-ink-2); }
+.cg-o i { width: 14px; height: 14px; border: 1px solid var(--color-control); border-radius: 50%; background: #fff; }
+.cg-o.on { font-weight: 600; color: var(--color-ink); } .cg-o.on i { border: 4px solid var(--color-ink); }
+.cg .err, .tf p.err { margin: 0; font-size: 12px; font-weight: 600; color: var(--color-fail); }
+.cg-demo { display: grid; grid-template-columns: repeat(2, max-content); gap: 20px 48px; }
+.vs-i { padding: 10px 0; border-bottom: 1px solid var(--color-rule); } .vs-i:last-child { border-bottom: 0; }
+.vs-h { display: flex; gap: 8px; align-items: center; } .vs-h .n { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--color-ink-3); } .vs-h small { margin-left: auto; font-size: 11px; color: var(--color-ink-3); }
+.vs-i p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; } .vs-i p.sub { color: var(--color-ink-2); font-size: 12px; }
+.vs-s { display: flex; gap: 6px; align-items: center; margin-top: 6px; } .vs-s .lb { width: 28px; font-size: 11px; font-weight: 500; color: var(--color-ink-3); }
+.decision.fdb { align-items: flex-start; gap: 24px; } .decision.fdb .tf { width: 360px; } .decision.fdb .btn { align-self: center; }
 
 /* FormatTag + SourceChip */
 .chip { display: inline-flex; align-items: stretch; height: 24px; max-width: 100%; border: 1px solid var(--color-rule); border-radius: 2px; background: #fff; font-size: 12px; color: var(--color-ink-2); overflow: hidden; cursor: pointer; }
@@ -331,6 +348,7 @@ pre.code { margin: 12px 0 0; padding: 12px 14px; background: var(--color-band); 
 .fd-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 72px minmax(0, 1.2fr); gap: 0 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--color-rule); font-size: 14px; }
 .fd-row .sz { font-family: var(--font-mono); font-size: 12px; color: var(--color-ink-3); text-align: right; }
 .fd-row .st { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--color-ink-2); }
+.fd-row .rm { font: inherit; font-size: 12px; font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; cursor: pointer; }
 .fd-row .st .i { width: 14px; height: 14px; flex: none; }
 .fd-row .st.err { color: var(--color-fail); font-weight: 600; }
 .fd-row .st.cur .i { color: var(--color-track); }

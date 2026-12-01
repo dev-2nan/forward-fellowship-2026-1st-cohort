@@ -53,7 +53,7 @@ class DemoSource(Source):
                 for f in it["eorder"]]
 
     def search(self, keywords: List[str], max_count: int, options: dict) -> List[Notice]:
-        base = options.get("demo_base", "http://127.0.0.1:8765")
+        base = options.get("demo_base", "http://127.0.0.1:8766")
         kinds = options.get("kinds") or ["용역"]
         now = datetime.now()
         oldest = now - timedelta(days=int(options.get("lookback_days", 60)))

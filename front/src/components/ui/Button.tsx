@@ -8,7 +8,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   trailingIcon?: ReactNode
 }
 
-/** 버튼. 판정을 확정하는 버튼(승인·확정·반려)은 만들지 않는다. 값 승인은 CandidatePicker 안에서만 쓴다. */
+/** 버튼. 사람이 판정을 정하는 자리는 4단계 FinalDecisionBar 하나뿐이다(요구별 판정을 바꾸는 버튼은 만들지 않는다, AGENTS.md 규칙 7). */
 export function Button({ variant = 'secondary', icon, trailingIcon, className = '', children, type = 'button', ...rest }: Props) {
   return (
     <button type={type} className={buttonClass(variant, className)} {...rest}>

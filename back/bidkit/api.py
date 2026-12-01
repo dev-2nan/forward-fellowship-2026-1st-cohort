@@ -108,6 +108,32 @@ class LoginStatus(BaseModel):
     provider: str                  # claude_code (구독) / api
 
 
+class FolderDialogRequest(BaseModel):
+    """폴더 고르기 창."""
+    title: str = "폴더 고르기"
+    initial: str = ""              # 처음 열 폴더 (없으면 창의 기본 위치)
+
+
+class FolderDialogResult(BaseModel):
+    """고른 폴더. 사용자가 창을 닫았으면 빈 글자."""
+    path: str
+
+
+# 이 컴퓨터의 폴더 고르기 창 (tkinter). 서버 스레드에서 Tk를 띄우지 않도록 따로 된 파이썬 프로세스에서 연다.
+# 창이 브라우저 뒤에 숨지 않게 맨 위로 띄운다. 고른 경로는 UTF-8 JSON 한 줄로 받는다.
+FOLDER_DIALOG_SCRIPT = """
+import json, sys, tkinter
+from tkinter import filedialog
+request = json.loads(sys.argv[1])
+root = tkinter.Tk()
+root.withdraw()
+root.attributes("-topmost", True)
+path = filedialog.askdirectory(parent=root, title=request["title"], initialdir=request["initial"] or None, mustexist=True)
+root.destroy()
+sys.stdout.buffer.write(json.dumps({"path": path or ""}).encode("utf-8"))
+"""
+
+
 class JobState(BaseModel):
     """서버 안에서 따로 도는 일 하나의 상태."""
     state: Literal["idle", "running", "done", "failed"] = "idle"
@@ -280,6 +306,28 @@ def create_app(
         except FileNotFoundError as error:
             raise HTTPException(409, f"Claude Code가 없음: {current.llm.claude_code_command}") from error
         return Message(message="로그인 창을 열었음. 브라우저에서 로그인을 마친 뒤 /llm/status로 확인")
+
+    # ------------------------------------------------------------ 이 컴퓨터
+
+    @app.post("/system/folder-dialog", response_model=FolderDialogResult, tags=["이 컴퓨터"])
+    def folder_dialog(request: FolderDialogRequest) -> FolderDialogResult:
+        """이 컴퓨터에 폴더 고르기 창을 띄우고 고른 경로를 돌려준다 (설정 화면의 '폴더 고르기').
+        브라우저는 보안상 폴더의 실제 경로를 주지 않으므로, 같은 컴퓨터에서 도는 서버가 창을 연다.
+        창을 닫으면 path가 빈 글자. 창을 닫을 때까지 응답을 기다린다."""
+        import json
+        import sys
+
+        initial = request.initial if request.initial and Path(request.initial).is_dir() else ""
+        try:
+            completed = subprocess.run(
+                [sys.executable, "-c", FOLDER_DIALOG_SCRIPT, json.dumps({"title": request.title, "initial": initial})],
+                capture_output=True, timeout=600)
+        except subprocess.TimeoutExpired as error:
+            raise HTTPException(409, "폴더 고르기 창이 10분 동안 닫히지 않아 그만둠") from error
+        if completed.returncode != 0:
+            raise HTTPException(409, "폴더 고르기 창을 열지 못함: 경로를 직접 입력하세요")
+        path = json.loads(completed.stdout.decode("utf-8") or '{"path": ""}')["path"]
+        return FolderDialogResult(path=str(Path(path)) if path else "")
 
     # ------------------------------------------------------------ 설정
 
