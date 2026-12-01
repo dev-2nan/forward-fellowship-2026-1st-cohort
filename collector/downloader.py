@@ -75,14 +75,9 @@ def _filename_from_response(r: requests.Response) -> str | None:
     return None
 
 
-def _unique(path: Path) -> Path:
-    if not path.exists():
-        return path
-    stem, suffix = path.stem, path.suffix
-    i = 1
-    while (path.parent / f"{stem} ({i}){suffix}").exists():
-        i += 1
-    return path.parent / f"{stem} ({i}){suffix}"
+def _numbered(path: Path, n: int) -> Path:
+    """n 번째로 겹친 이름: '이름 (n).확장자'. n 이 0 이면 원래 이름."""
+    return path if n == 0 else path.parent / f"{path.stem} ({n}){path.suffix}"
 
 
 def write_info(folder: Path, notice: Notice) -> None:
@@ -113,39 +108,47 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
     write_info(folder, notice)
 
     saved, skipped, failed = [], [], []
-    done_names = set()   # 이번에 처리한 파일 이름 (같은 파일이 두 번 올라온 경우 한 번만 받는다)
+    # 같은 파일인지는 이름이 아니라 URL 로 가린다. 같은 URL 이 두 번 올라오면 한 번만 받고 skipped 에 적는다.
+    # 다른 URL 인데 이름이 겹치면 '이름 (1)', '이름 (2)' 로 저장한다. 번호는 이번 목록 안의 순서로 정하므로
+    # 다시 받아도 같은 URL 은 같은 파일 이름으로 가고, 그 파일을 최신본으로 덮어쓴다(사본이 쌓이지 않는다).
+    seen_urls: set[str] = set()
+    name_uses: dict[str, int] = {}   # 이번에 쓴 파일 이름(소문자) → 같은 이름을 쓴 횟수
     for att in notice.attachments:
+        label = att.name or att.doc or "첨부파일"
+        if att.url in seen_urls:
+            skipped.append(label)   # 목록에 같은 첨부가 두 번 올라온 경우
+            continue
+        seen_urls.add(att.url)
         part = None
         try:
             with session.get(att.url, headers=HEADERS, stream=True, timeout=60) as r:
                 r.raise_for_status()
                 name = att.name or _filename_from_response(r) or att.doc or "첨부파일"
-                if not att.name and fit_file_name(folder, safe_name(name, 120)) in done_names:
-                    continue   # 이름 없이 올라온 중복 파일
                 if "." not in name:  # 확장자가 없으면 서버가 알려준 이름에서 가져온다
                     server_name = _filename_from_response(r) or ""
                     if "." in server_name:
                         name += "." + server_name.rsplit(".", 1)[1]
-                target = folder / fit_file_name(folder, safe_name(name, 120))
-                done_names.add(target.name)
+                base = folder / fit_file_name(folder, safe_name(name, 120))
+                n = name_uses.get(base.name.lower(), 0)
+                name_uses[base.name.lower()] = n + 1
+                target = _numbered(base, n)
                 size = int(r.headers.get("Content-Length") or -1)
                 if target.exists() and size >= 0 and target.stat().st_size == size:
-                    skipped.append(target.name)   # 이미 받은 파일
+                    skipped.append(target.name)   # 이미 받은 파일(크기가 같다)
                     continue
-                # 임시 파일로 받은 뒤, 같은 이름·같은 크기 파일이 이미 있으면 복사본을 만들지 않는다.
+                # 임시 파일로 받은 뒤 바꿔 넣는다. 내용이 같으면 그대로 두고, 다르면 최신본으로 덮어쓴다.
                 part = target.with_name(target.name + ".part")
                 with open(part, "wb") as f:
                     for chunk in r.iter_content(chunk_size=64 * 1024):
                         f.write(chunk)
-                if target.exists() and target.stat().st_size == part.stat().st_size:
+                if target.exists() and target.read_bytes() == part.read_bytes():
                     part.unlink()
                     skipped.append(target.name)
                     continue
-                target = _unique(target)
                 part.replace(target)
                 saved.append(target.name)
         except Exception as e:  # noqa: BLE001 - 한 파일 실패가 나머지를 막지 않게
-            failed.append({"name": att.name or att.doc, "error": str(e)[:200]})
+            failed.append({"name": label, "error": str(e)[:200]})
             if part is not None:
                 try:
                     part.unlink(missing_ok=True)
