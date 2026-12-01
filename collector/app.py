@@ -42,6 +42,44 @@ def _err(msg: str, status: int = 400):
     return jsonify({"ok": False, "error": msg}), status
 
 
+# --- 다른 웹사이트가 수집기를 조작하지 못하게 -------------------------------------
+# 수집기는 127.0.0.1 에서만 열리지만, 같은 PC의 브라우저에 열린 다른 사이트도 이 주소로 요청을 보낼 수 있다.
+# 그래서 상태를 바꾸는 요청(POST·PUT·DELETE)은 (1) 허용한 화면에서 온 것만 받고 (2) 본문이 있으면 JSON 만 받는다.
+# JSON 요청은 브라우저가 사전 확인(preflight)을 거치는데 수집기는 CORS 를 허용하지 않으므로, 다른 사이트의 요청은 거기서 막힌다.
+# 허용: 수집기 자체 화면과 팀 화면(front 개발 서버 5173). 더 필요하면 COLLECTOR_ALLOWED_ORIGINS 에 쉼표로 적는다.
+FRONT_DEV_PORT = 5173
+ALLOWED_ORIGINS = {
+    f"http://{HOST}:{PORT}", f"http://localhost:{PORT}",
+    f"http://localhost:{FRONT_DEV_PORT}", f"http://127.0.0.1:{FRONT_DEV_PORT}",
+    *(o.strip().rstrip("/") for o in os.environ.get("COLLECTOR_ALLOWED_ORIGINS", "").split(",") if o.strip()),
+}
+
+
+def _request_origin() -> str | None:
+    """요청을 보낸 화면의 출처. Origin 헤더가 없으면 Referer 에서 'scheme://host:port' 만 떼어 낸다."""
+    origin = request.headers.get("Origin")
+    if origin:
+        return origin.rstrip("/")
+    referer = request.headers.get("Referer")
+    if referer:
+        m = re.match(r"^[a-zA-Z][\w+.-]*://[^/?#]+", referer)
+        return m.group(0) if m else referer
+    return None
+
+
+@app.before_request
+def _guard_cross_site():
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None
+    origin = _request_origin()
+    # Origin·Referer 가 둘 다 없는 요청(명령줄 도구 등)은 브라우저가 보낸 것이 아니므로 출처 검사는 건너뛴다
+    if origin is not None and origin not in ALLOWED_ORIGINS:
+        return _err("허용하지 않은 출처의 요청입니다.", 403)
+    if request.content_length and request.mimetype != "application/json":
+        return _err("JSON 요청만 받습니다.", 415)
+    return None
+
+
 def _needs_key(source_id: str) -> bool:
     return source_id != "demo"
 
@@ -100,7 +138,7 @@ def state():
 # --- 설정 (API 키, 저장 폴더) --------------------------------------------
 @app.post("/api/settings")
 def save_settings():
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     cfg = storage.load_config()
     old_key_dir = cfg["key_dir"]
     warning = None
@@ -207,7 +245,7 @@ def delete_keywords():
 # --- 기본 검색 조건 (포함·제외 키워드, 검색 공고 수, 조회 기간, 업무구분) ----------
 @app.post("/api/default-search")
 def save_default_search():
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     include = split_keywords(data.get("include") or [])
     if not include:
         return _err("포함 키워드를 하나 이상 넣어주세요.")
@@ -231,7 +269,7 @@ def save_default_search():
 # --- 검색 -----------------------------------------------------------------
 @app.post("/api/search")
 def search():
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     # 포함 키워드: 하나라도 공고명에 있으면 찾는다(OR). 제외 키워드: 하나라도 있으면 뺀다.
     keywords = split_keywords(data.get("include") or data.get("keyword") or [])
     exclude = split_keywords(data.get("exclude") or [])
@@ -270,7 +308,7 @@ def search():
 # --- 다운로드 -------------------------------------------------------------
 @app.post("/api/download")
 def download():
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     try:
         notice = Notice.from_dict(data["notice"])
     except (KeyError, TypeError) as e:
@@ -332,7 +370,7 @@ def _downloaded_index(root: Path) -> dict:
 @app.post("/api/downloaded")
 def downloaded():
     """검색 결과 공고 중 첨부파일을 이미 받은 공고를 알려준다 (받음 표시용)."""
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     index = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser())
     ids = {str((d or {}).get("notice_id", "")) for d in data.get("notices") or []}
     return jsonify({"ok": True, "downloaded": {i: index[i] for i in ids if i in index}})
@@ -362,7 +400,7 @@ def notice_files():
 
 @app.post("/api/open-folder")
 def open_folder():
-    data = request.get_json(force=True) or {}
+    data = request.get_json(silent=True) or {}
     root = Path(storage.load_config()["download_dir"]).expanduser().resolve()
     target = Path(data.get("path") or root).expanduser().resolve()
     if target != root and root not in target.parents:

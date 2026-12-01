@@ -89,3 +89,10 @@ templates/, static/  화면(HTML·CSS·JS)
 front 는 `/api/state`, `/api/search`, `/api/download`, `/api/notice-files`(받아 둔 공고 파일 목록), `/api/heartbeat` 를 부릅니다.
 front 화면이 열려 있으면 30초마다 heartbeat 를 보내므로, 수집기 자체 화면을 닫아도 5분 자동 종료가 일어나지 않습니다.
 같은 PC에서 수집기를 두 개(예: 예전 폴더의 수집기와 이 폴더의 수집기) 켜 두면 같은 포트(8765)를 함께 잡아 어느 쪽이 응답할지 알 수 없습니다. 하나만 켜 두세요.
+
+### 다른 웹사이트로부터 보호
+
+수집기는 상태를 바꾸는 요청(POST·DELETE)을 **허용한 화면에서 온 것만** 받고, 본문은 JSON 만 받습니다.
+허용하는 화면은 수집기 자체 화면(`http://127.0.0.1:8765`, `http://localhost:8765`)과 팀 화면 개발 서버(`http://localhost:5173`, `http://127.0.0.1:5173`)입니다.
+그래서 수집기를 켜 둔 채 다른 사이트를 열어도, 그 사이트가 설정을 바꾸거나 파일을 받게 하거나 수집기를 끌 수 없습니다.
+front 개발 서버를 다른 포트로 띄웠다면 `COLLECTOR_ALLOWED_ORIGINS=http://localhost:5174` 처럼 환경 변수로 추가합니다(쉼표로 여러 개).
