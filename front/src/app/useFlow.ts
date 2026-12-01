@@ -8,8 +8,8 @@ import type { Route } from './route'
 import type { StepKey } from './steps'
 import { useStoredState } from './stored'
 
-// setup(처음 실행 확인 · 설정) · team(팀 설정) · history(분석 기록)는 공고의 단계가 아니라 시각을 남기지 않는다
-const STEP_OF: Record<Exclude<Route, 'setup' | 'team' | 'history'>, StepKey> = { search: 'search', select: 'select', upload: 'upload', judging: 'judge', judge: 'judge', report: 'result' }
+// setup(처음 실행 확인 · 설정) · team(팀 설정) · collect(공고 수집 설정) · history(분석 기록)는 공고의 단계가 아니라 시각을 남기지 않는다
+const STEP_OF: Record<Exclude<Route, 'setup' | 'team' | 'collect' | 'history'>, StepKey> = { search: 'search', select: 'select', upload: 'upload', judging: 'judge', judge: 'judge', report: 'result' }
 
 const toHeader = (n: FoundNotice): HeaderNotice => ({ numberCode: n.noticeId, title: n.title, deadline: dateTime(n.closeAt) || undefined })
 
@@ -49,7 +49,7 @@ export function useFlow(route: Route) {
   const [seen, setSeen] = useState<Route>()
   if (seen !== route) {
     setSeen(route)
-    if (route !== 'setup' && route !== 'team' && route !== 'history') {
+    if (route !== 'setup' && route !== 'team' && route !== 'collect' && route !== 'history') {
       const key = STEP_OF[route]
       setStamps((prev) => (prev[key] ? prev : { ...prev, [key]: { time: stampNow() } }))
     }

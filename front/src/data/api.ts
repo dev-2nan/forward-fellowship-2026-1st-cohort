@@ -71,6 +71,8 @@ const toRaw = (n: FoundNotice): RawNotice => ({
 export type CollectorState = {
   /** 나라장터 API 키가 저장돼 있는지 */
   hasG2bKey: boolean
+  /** 키 만료까지 남은 날(만료일을 넣었을 때만). 0 이하면 만료 */
+  keyDaysLeft?: number
   /** 수집기에 저장한 기본 검색 조건 */
   defaults?: Partial<SearchQuery>
 }
@@ -78,13 +80,14 @@ export type CollectorState = {
 /** 수집기 상태: API 키 유무와 기본 검색 조건 */
 export async function fetchState(): Promise<CollectorState> {
   type Raw = {
-    sources: { id: string; has_key: boolean }[]
+    sources: { id: string; has_key: boolean; days_left?: number | null }[]
     default_search?: { include?: string[]; exclude?: string[]; max_count?: number; lookback_days?: number; kinds?: NoticeKind[] }
   }
   const d = await call<Raw>('/api/state')
   const s = d.default_search
   return {
     hasG2bKey: d.sources.some((x) => x.id === 'g2b' && x.has_key),
+    keyDaysLeft: d.sources.find((x) => x.id === 'g2b')?.days_left ?? undefined,
     defaults: s && { include: s.include, exclude: s.exclude, maxCount: s.max_count, lookbackDays: s.lookback_days, kinds: s.kinds },
   }
 }
@@ -139,4 +142,56 @@ export function keepCollectorAlive(): () => void {
   beat()
   const id = window.setInterval(beat, 30_000)
   return () => window.clearInterval(id)
+}
+
+// ---------------------------------------------------------------- 공고 수집 설정 (설정 › 공고 수집 탭)
+
+/** 공고 수집 설정 탭이 보는 값(GET /api/state). 키 자체는 돌려주지 않고 있는지만 안다 */
+export type CollectorSettings = {
+  hasKey: boolean
+  /** 키 만료일(YYYY-MM-DD)과 남은 날. 넣지 않았으면 없다 */
+  keyExpiry?: string
+  daysLeft?: number
+  /** 공고 파일을 받아 두는 폴더 */
+  downloadDir: string
+  /** 오늘(한국 시각) 나라장터 API 를 부른 횟수와 하루 한도 */
+  usage: { today: number; limit: number }
+}
+
+export async function fetchCollectorSettings(): Promise<CollectorSettings> {
+  type Raw = {
+    sources: { id: string; has_key: boolean; key_expiry?: string | null; days_left?: number | null }[]
+    download_dir: string
+    api_usage: { today: number; limit: number }
+  }
+  const d = await call<Raw>('/api/state')
+  const g2b = d.sources.find((x) => x.id === 'g2b')
+  return {
+    hasKey: !!g2b?.has_key,
+    keyExpiry: g2b?.key_expiry ?? undefined,
+    daysLeft: g2b?.days_left ?? undefined,
+    downloadDir: d.download_dir,
+    usage: d.api_usage,
+  }
+}
+
+/** 저장할 것만 담는다. apiKey 를 비우면 저장된 키를 그대로 둔다. keyExpiry 를 빈 글자로 주면 만료일을 지운다 */
+export type CollectorSettingsInput = { apiKey?: string; keyExpiry?: string; dailyLimit?: number; downloadDir?: string }
+
+/** 나라장터 설정 저장(POST /api/settings). 새 키는 수집기가 바로 나라장터에 확인하고, 아직 통하지 않으면 저장한 뒤 warning 을 준다(막 승인된 키는 1~2시간 뒤 통함) */
+export async function saveCollectorSettings(s: CollectorSettingsInput): Promise<{ warning?: string }> {
+  const d = await call<{ warning?: string | null }>('/api/settings', {
+    source: 'g2b',
+    ...(s.apiKey ? { api_key: s.apiKey } : {}),
+    ...(s.keyExpiry !== undefined ? { key_expiry: s.keyExpiry } : {}),
+    ...(s.dailyLimit !== undefined ? { api_daily_limit: s.dailyLimit } : {}),
+    ...(s.downloadDir ? { download_dir: s.downloadDir } : {}),
+  })
+  return { warning: d.warning ?? undefined }
+}
+
+/** 이 컴퓨터의 폴더 선택 창(수집기가 띄움, POST /api/pick-folder). 창을 닫으면 빈 글자 */
+export async function pickCollectorFolder(initial: string, title: string): Promise<string> {
+  const d = await call<{ path: string }>('/api/pick-folder', { initial, title })
+  return d.path
 }
