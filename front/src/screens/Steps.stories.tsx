@@ -18,7 +18,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const picked = sampleNotices[1]
+const samples = sampleNotices.map((n) => ({ ...n, sample: true }))
+const picked = samples[1]
 /** 1단계와 2단계 빈 상태: 아직 고른 공고가 없어 머리는 한 줄 안내다(예시 공고를 띄우지 않는다) */
 const noNotice = { notice: null, stamps: {} }
 /** 2단계: 머리에 지금 보고 있는 공고 */
@@ -28,7 +29,7 @@ const pickedNotice = { notice: { numberCode: picked.noticeId, title: picked.titl
 export const 단계1_공고_탐색: Story = {
   render: () => (
     <CurrentContext value={noNotice}>
-      <SearchScreen result={{ query: defaultQuery, notices: sampleNotices, excluded: 0, warnings: [], sample: true }} shortlist={[picked]} />
+      <SearchScreen result={{ query: defaultQuery, notices: samples, excluded: 0, warnings: [], sample: true }} shortlist={[picked]} />
     </CurrentContext>
   ),
 }
@@ -47,9 +48,8 @@ export const 단계2_공고_선택: Story = {
   render: () => (
     <CurrentContext value={pickedNotice}>
       <SelectScreen
-        shortlist={sampleNotices}
+        shortlist={samples}
         picked={picked}
-        sample
         downloads={{ [picked.noticeId]: { folder: '', saved: [], skipped: [], failed: [], files: sampleReceived[picked.noticeId] } }}
       />
     </CurrentContext>
@@ -60,7 +60,7 @@ export const 단계2_공고_선택: Story = {
 export const 단계2_받기_전: Story = {
   render: () => (
     <CurrentContext value={pickedNotice}>
-      <SelectScreen shortlist={sampleNotices} picked={picked} sample />
+      <SelectScreen shortlist={samples} picked={picked} />
     </CurrentContext>
   ),
 }
@@ -78,6 +78,11 @@ export const 단계3_파일_업로드: Story = { render: () => <UploadScreen /> 
 
 /** 2단계에서 받은 파일로 시작한 상태. */
 export const 단계3_받은_파일로_시작: Story = { render: () => <UploadScreen received={sampleReceived[sampleNotices[1].noticeId]} /> }
+
+/** 받은 파일 중 받지 않는 형식(zip)이 있을 때: 완료가 아니라 오류로 보이고 "읽지 못했습니다" 안내가 나온다. zip 이름과 크기는 예시. */
+export const 단계3_받지_않는_형식: Story = {
+  render: () => <UploadScreen received={[...sampleReceived[sampleNotices[1].noticeId], { name: '제출서식 모음(예시).zip', size: 52000 }]} />,
+}
 
 /** 시간 경과로 처리 과정을 흉내 낸다(약 6초). 끝나면 곧바로 근거 화면으로 넘어간다(스토리에서는 이동할 곳이 없어 마지막 상태로 머문다). */
 export const 단계4_처리_중: Story = { render: () => <JudgingScreen /> }

@@ -63,7 +63,9 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
     }
   }
 
-  const showSample = () => onResult?.({ query: initial ?? defaultQuery, notices: sampleNotices, excluded: 0, warnings: [], sample: true })
+  // 예시 공고는 한 건마다 sample 을 붙인다. 실제 공고와 한 목록(살펴볼 공고)에 섞여도 각자 맞게 처리된다
+  const showSample = () =>
+    onResult?.({ query: initial ?? defaultQuery, notices: sampleNotices.map((n) => ({ ...n, sample: true })), excluded: 0, warnings: [], sample: true })
 
   const notices = result?.notices ?? []
   const picked = shortlist.map((n) => n.noticeId)

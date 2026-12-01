@@ -179,6 +179,8 @@ export type FoundNotice = {
   attachments: NoticeAttachment[]
   /** 이 공고를 찾게 한 포함 키워드 */
   matched: string[]
+  /** 예시 공고(수집기에 연결하지 못해 저장해 둔 결과에서 온 것). 첨부를 실제로 받지 않는다 */
+  sample?: boolean
 }
 
 export type SearchResult = {

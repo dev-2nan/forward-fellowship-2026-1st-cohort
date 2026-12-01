@@ -47,7 +47,6 @@ export default function App() {
             onPick={flow.pick}
             downloads={flow.downloads}
             onDownloaded={flow.setDownload}
-            sample={flow.result?.sample}
             onBack={() => go('search')}
             onNext={(n) => {
               flow.choose(n)

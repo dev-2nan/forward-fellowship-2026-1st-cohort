@@ -16,15 +16,13 @@ type Props = {
   onPick?: (noticeId: string) => void
   downloads?: Record<string, DownloadResult>
   onDownloaded?: (noticeId: string, d: DownloadResult) => void
-  /** 1단계 결과가 예시(수집기 미연결)라 실제로 받지 않는다 */
-  sample?: boolean
   onBack?: () => void
   onNext?: (n: FoundNotice) => void
 }
 
 /** 2단계 공고 선택. 1단계에서 체크한 공고 중 한 건을 골라 원문과 첨부를 확인하고, 첨부파일을 받은 뒤 3단계로 넘긴다.
  *  파일은 수집기(collector/)가 '공고명_마감일' 폴더에 받는다. */
-export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDownloaded, sample, onBack, onNext }: Props) {
+export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDownloaded, onBack, onNext }: Props) {
   const [busyId, setBusyId] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -32,7 +30,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
     setBusyId(n.noticeId)
     setErrors((prev) => ({ ...prev, [n.noticeId]: '' }))
     try {
-      if (sample) {
+      if (n.sample) {
         // 예시 결과: 수집기가 없어 받지 않고, 예시 공고를 찾은 날(sampleCapturedAt) 받아 둔 파일 목록을 보여 준다
         onDownloaded?.(n.noticeId, { folder: '', saved: [], skipped: [], failed: [], files: sampleReceived[n.noticeId] ?? [] })
       } else {
@@ -84,7 +82,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
     >
       <WorkArea layout="split" scroll={false}>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          {sample && (
+          {picked?.sample && (
             <Callout kind="note" title="예시 결과입니다">
               수집기에 연결되지 않아 1단계에서 예시 공고를 골랐습니다. 첨부파일은 실제로 받지 않고, 받아 둔 파일 목록만 보여 줍니다.
             </Callout>
@@ -117,7 +115,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
               download={downloads[picked.noticeId]}
               busy={busyId === picked.noticeId}
               error={errors[picked.noticeId] || undefined}
-              sample={sample}
+              sample={picked.sample}
               onDownload={() => download(picked)}
             />
           ) : (
