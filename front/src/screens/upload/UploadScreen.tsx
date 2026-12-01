@@ -7,6 +7,8 @@ import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import type { FoundNotice, ReceivedFile } from '../../data/types'
 import { ChosenNotice } from './ChosenNotice'
+import { ensureReady, NotReady } from '../../app/ready'
+import { go } from '../../app/route'
 import { startAnalysis, startError, uploadFiles } from './start'
 
 const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만'
@@ -44,6 +46,8 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
   )
   const [busy, setBusy] = useState<'upload' | 'start'>()
   const [error, setError] = useState<string>()
+  // 준비가 안 돼 막았으면 안내에 "설정에서 확인" 버튼을 붙인다
+  const [notReady, setNotReady] = useState(false)
   // 올리기는 됐는데 분석 시작이 거절됐을 때(로그인 필요 등) 다시 누르면 같은 기록으로 시작만 한다. 목록이 바뀌면 버린다
   const [uploaded, setUploaded] = useState<{ id: string; names: string }>()
 
@@ -66,7 +70,11 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
 
   const start = async () => {
     setError(undefined)
+    setNotReady(false)
     try {
+      // 회사 자료 기초 정리가 없거나 도는 중이면 회사 자료와 비교하지 못한 판정이 나오므로 올리기 전에 막는다
+      setBusy('start')
+      await ensureReady()
       let id = uploaded?.names === names ? uploaded.id : undefined
       if (!id) {
         setBusy('upload')
@@ -80,6 +88,7 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
       onNext?.()
     } catch (e) {
       setError(startError(e))
+      setNotReady(e instanceof NotReady)
     } finally {
       setBusy(undefined)
     }
@@ -126,7 +135,11 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
       <WorkArea layout="split">
         <div className="flex min-w-0 flex-col gap-3">
           {error && (
-            <Callout kind="error" title="분석을 시작하지 못했습니다">
+            <Callout
+              kind="error"
+              title="분석을 시작하지 못했습니다"
+              action={notReady ? <Button onClick={() => go('setup')}>설정에서 확인</Button> : undefined}
+            >
               {error}
             </Callout>
           )}

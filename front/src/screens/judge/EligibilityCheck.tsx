@@ -1,7 +1,7 @@
 import { RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { analyzeAgain } from '../../app/again'
-import { cardsById, llmGaps, VERDICT_MARK } from '../../app/judgment'
+import { cardsById, llmGaps, reportChecks, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -61,6 +61,7 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
   const [saveError, setSaveError] = useState<string>()
   const [againing, setAgaining] = useState(false)
   const gaps = llmGaps(report)
+  const checks = reportChecks(report)
 
   // 같은 공고 파일로 새 기록을 만들어 다시 분석한다(예시 보고서는 백엔드에 기록이 없어 못 한다)
   const again =
@@ -147,6 +148,26 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
           {sample && (
             <Callout kind="note" title="예시 보고서입니다">
               분석한 기록이 없어 예시 공고의 보고서를 보여 줍니다(회사 쪽 값은 예시). 최종 판정은 저장되지 않고 5단계 보고서에만 보입니다.
+            </Callout>
+          )}
+          {/* 최종 판정을 고르는 곳이 여기이므로, 판정 근거가 빈약할 수 있다는 백엔드 경고를 5단계까지 미루지 않고 맨 위에 둔다 */}
+          {!sample && checks.noCompany && (
+            <Callout kind="error" title="회사 자료 없이 나온 판정입니다" action={againButton}>
+              회사 자료 기초 정리를 한 번도 하지 않은 상태에서 분석했습니다. 회사 자료와 비교하지 못했으므로 이 판정은 쓰지 마세요. 설정의 "준비 확인"에서 기초 정리를 마친 뒤 다시 분석하세요.
+            </Callout>
+          )}
+          {checks.warnings.length > 0 && (
+            <Callout kind="error" title={`판정 전에 확인할 것 ${checks.warnings.length}건`}>
+              <ul className="flex flex-col gap-0.5">
+                {checks.warnings.map((w, i) => (
+                  <li key={i}>· {w}</li>
+                ))}
+              </ul>
+            </Callout>
+          )}
+          {checks.notes.length > 0 && (
+            <Callout kind="note" title="회사 자료를 분석 직전에 다시 정리했습니다">
+              {checks.notes.join(' ')}
             </Callout>
           )}
           {gaps.count > 0 && (

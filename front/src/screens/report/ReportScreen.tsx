@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
 import { dateTime } from '../../app/format'
-import { isTopicReason, llmGaps, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { isTopicReason, llmGaps, reportChecks, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -47,9 +47,11 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
   const count = (s: string) => key.filter((x) => x.status === s).length
   // 6 확인할 것: 백엔드가 남긴 문제 · 기초 정리 갱신, 그리고 LLM 을 부르지 못했거나 거절된 작업(그 부분은 LLM 없이 정해짐)
   const gaps = llmGaps(report)
+  const found = reportChecks(report)
   const checks = [
-    ...(report.problems ?? []),
-    ...(report.environment_notes ?? []),
+    ...(found.noCompany && !sample ? ['회사 자료 기초 정리 없이 분석됨: 회사 자료와 비교하지 못한 판정이므로 쓰지 마세요'] : []),
+    ...found.warnings,
+    ...found.notes,
     ...gaps.pending.map((x) => `LLM 판정을 하지 못함(로그인 만료 등): ${x}`),
     ...gaps.refused.map((x) => `LLM이 거절함: ${x}`),
   ]

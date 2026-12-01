@@ -2,6 +2,7 @@
    수집기에서 받은 파일은 이름만 알므로 수집기에서 내용을 받아 온다(collector /api/notice-file).
    직접 끌어 놓은 파일은 브라우저가 가진 File 을 그대로 올린다. */
 import { CollectorOffline, receivedFileContent } from '../../data/api'
+import { NotReady } from '../../app/ready'
 import { BackError, BackOffline, startRecords, uploadRecord } from '../../data/back/api'
 
 /** 화면 목록의 파일 하나. local 이 있으면 직접 올린 파일, 없으면 수집기에서 받은 파일 */
@@ -12,7 +13,7 @@ export function startError(e: unknown): string {
   if (e instanceof BackOffline) return '분석 백엔드에 연결하지 못했습니다. back 폴더에서 python -m bidkit serve 를 실행했는지 확인하세요.'
   if (e instanceof CollectorOffline)
     return '수집기에 연결하지 못해 2단계에서 받은 파일을 가져오지 못했습니다. collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행했는지 확인하세요.'
-  if (e instanceof BackError) return e.message
+  if (e instanceof BackError || e instanceof NotReady) return e.message
   return e instanceof Error ? e.message : '분석을 시작하지 못했습니다.'
 }
 
