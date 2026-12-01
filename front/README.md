@@ -22,7 +22,7 @@
 
 프로그램 두 개를 켭니다. 수집기를 먼저 켜고, 그다음 화면을 켭니다.
 
-1. 수집기: `../collector/run_windows.bat` 더블클릭(맥은 `run_mac.command`). 처음이면 수집기 화면(http://127.0.0.1:8765)이 열리고 나라장터 API 키를 묻습니다.
+1. 수집기: `../collector/run_windows.bat` 더블클릭(맥은 `run_mac.command`). 처음이면 수집기 화면(http://127.0.0.1:8766)이 열리고 나라장터 API 키를 묻습니다.
    키 없이 시연하려면 1단계 플랫폼에서 **데모(가상 공고)**를 고릅니다.
 2. 화면:
 
@@ -33,7 +33,7 @@ npm run dev         # 앱: http://localhost:5173 (1단계부터 시작)
 npm run storybook   # 컴포넌트 카탈로그: http://localhost:6006
 ```
 
-개발 서버는 `/collector/*` 요청을 수집기(`http://127.0.0.1:8765`)로 넘겨 줍니다(`vite.config.ts`). 수집기를 다른 포트에서 켰다면
+개발 서버는 `/collector/*` 요청을 수집기(`http://127.0.0.1:8766`)로 넘겨 줍니다(`vite.config.ts`). 수집기를 다른 포트에서 켰다면
 `COLLECTOR_TARGET=http://127.0.0.1:8766 npm run dev` 처럼 실행합니다. 화면이 열려 있는 동안 30초마다 수집기에 신호를 보내므로,
 수집기 자체 화면을 닫아도 수집기가 5분 뒤 꺼지지 않습니다.
 

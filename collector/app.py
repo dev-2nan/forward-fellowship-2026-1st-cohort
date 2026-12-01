@@ -27,7 +27,7 @@ from sources.base import Notice, SourceError
 from sources.match import split_keywords
 
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("PORT", "8765"))
+PORT = int(os.environ.get("PORT", "8766"))
 MAX_COUNT_LIMIT = 500
 
 app = Flask(__name__)

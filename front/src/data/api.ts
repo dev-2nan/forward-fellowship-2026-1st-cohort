@@ -1,5 +1,5 @@
 /* 수집기(collector/, Flask) API. 1·2단계 공고 탐색 · 선택이 쓴다.
-   주소는 VITE_COLLECTOR_URL 로 바꿀 수 있고, 기본은 '/collector' 다(개발 서버가 127.0.0.1:8765 로 넘겨 준다. vite.config.ts).
+   주소는 VITE_COLLECTOR_URL 로 바꿀 수 있고, 기본은 '/collector' 다(개발 서버가 127.0.0.1:8766 로 넘겨 준다. vite.config.ts).
    수집기의 응답은 파이썬 이름(snake_case)이라 여기서 화면 이름(camelCase)으로 바꾼다. */
 import type { DownloadResult, FoundNotice, NoticeKind, ReceivedFile, SearchQuery, SearchResult } from './types'
 

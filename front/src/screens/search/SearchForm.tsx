@@ -57,7 +57,7 @@ export function SearchForm({ initial, busy, hasKey, onSearch }: Props) {
             </label>
           ))}
           {form.source === 'g2b' && hasKey === false && (
-            <p className="text-caption font-semibold text-fail">수집기에 나라장터 API 키가 없습니다. 수집기 화면(127.0.0.1:8765)의 ⚙ 설정에서 넣어 주세요.</p>
+            <p className="text-caption font-semibold text-fail">수집기에 나라장터 API 키가 없습니다. 수집기 화면(127.0.0.1:8766)의 ⚙ 설정에서 넣어 주세요.</p>
           )}
         </fieldset>
         <TextField
