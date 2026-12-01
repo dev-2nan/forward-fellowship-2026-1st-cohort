@@ -141,6 +141,12 @@ components:
     rounded: "{rounded.none}"
     padding: "0 6px"
     height: "24px"
+  status-badge-plain:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.missing}"
+    rounded: "{rounded.none}"
+    padding: "0 6px"
+    height: "24px"
   source-chip:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink-2}"
@@ -211,6 +217,7 @@ components:
 - **부적합 빨강 (fail)**: 부적합 배지. 네 상태 중 유일하게 바탕(fail-soft)을 채운다. 판정 밖에서는 시스템 오류(파일을 읽지 못함, 입력 누락)에만 쓰고, 이때는 도장 모양이 아니라 오류 줄(Callout error)과 경고 삼각 아이콘으로 쓴다.
 - **확인 필요 파랑 (check)**: 확인 필요 배지, 근거의 "값 충돌". 보라에서 파랑으로 바꾼 값이다(AI 도구처럼 보이는 것을 피함).
 - **자료 없음 회색 (missing)**: 점선 테두리 배지와 "출처 없음" 칩(missing-soft 바탕). 없는 자료를 숨기지 않고 비어 있음으로 보여 준다.
+- **중립 (plain, 새 색 없음)**: missing 회색을 **실선** 테두리로 쓴 도장. 판정 결과도 "없음"도 아닌 상태(분석 백엔드 요구 상태의 "제출 준비", "해당 없음")에 쓴다. 점선이 아니므로 자료 없음과 구분된다. (2026-12-01 추가: 백엔드 요구 상태 6종 중 넷은 판정 상태색에 맞고 둘은 맞는 것이 없었음)
 
 ### Neutral
 - **남흑 잉크 (ink)**: 본문 글자, 주요 버튼 바탕. 머리 영역 괘선은 이 잉크의 20% 불투명(`ink/20`)으로 긋는다.
@@ -228,7 +235,7 @@ components:
 ### Named Rules
 **The 추적색 전용 Rule.** 주황(track, track-ink, track-soft)은 진행 단계, 현재 위치, 선택, 포커스, 처리 진행에만 쓴다. 판정 상태, 경고, 강조 장식에는 절대 쓰지 않는다.
 
-**The 두 체계 Rule.** 상태색은 판정에만 쓰고 추적색과 섞지 않는다. 예외는 하나다: fail 빨강은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용). 상태는 색만으로 구분하지 않는다: 아이콘과 글자(적합·부적합·확인 필요·자료 없음)를 항상 함께 쓴다.
+**The 두 체계 Rule.** 상태색은 판정에만 쓰고 추적색과 섞지 않는다. 예외는 하나다: fail 빨강은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용). 상태는 색만으로 구분하지 않는다: 아이콘과 글자(적합·부적합·확인 필요·자료 없음, 중립은 상태마다 다른 아이콘)를 항상 함께 쓴다. 같은 색조를 쓰는 상태끼리는 아이콘으로 구분한다.
 
 **The 토큰 정본 Rule.** 색과 글자 토큰의 정본은 `src/index.css`의 `@theme`이다. 이 파일 frontmatter의 `colors`와 `design-system/ds.css`의 `:root`는 `npm run tokens`가 생성하고, `npm run build`가 `tokens:check`로 어긋남을 막는다. 손으로 고치지 않는다.
 
@@ -363,7 +370,8 @@ components:
 
 ### Status Badge (도장)
 - 0px 모서리, 1px 상태색 테두리, 상태색 글자, 14px 원형 상태 아이콘 + 글자 12px 600, 높이 22~24px.
-- 적합·확인 필요는 흰 바탕, 부적합만 fail-soft로 채움, 자료 없음은 점선 테두리.
+- 적합·확인 필요는 흰 바탕, 부적합만 fail-soft로 채움, 자료 없음은 점선 테두리, 중립(plain)은 missing 회색 실선 테두리.
+- 색조는 이 다섯뿐이다. front 판정 코드(`verdict`)를 주면 아이콘과 글자가 정해져 있고, 백엔드가 주는 한글 상태를 찍을 때는 `tone` · `label`(값 그대로) · `icon`을 넘긴다.
 
 ### Cards / Containers (작업 칸)
 - **Corner Style:** 직각 (0px)

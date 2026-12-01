@@ -159,6 +159,7 @@ pre.code { margin: 12px 0 0; padding: 12px 14px; background: var(--color-band); 
 .badge.fail { border-color: var(--color-fail); color: var(--color-fail); background: var(--color-fail-soft); }
 .badge.check { border-color: var(--color-check); color: var(--color-check); }
 .badge.missing { border-color: var(--color-missing); border-style: dashed; color: var(--color-missing); }
+.badge.plain { border-color: var(--color-missing); color: var(--color-missing); }
 
 /* FormatTag + SourceChip */
 .chip { display: inline-flex; align-items: stretch; height: 24px; max-width: 100%; border: 1px solid var(--color-rule); border-radius: 2px; background: #fff; font-size: 12px; color: var(--color-ink-2); overflow: hidden; cursor: pointer; }
