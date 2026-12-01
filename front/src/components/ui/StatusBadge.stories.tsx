@@ -8,7 +8,7 @@ const meta = {
   parameters: { backgrounds: { value: 'sheet' } },
   argTypes: {
     verdict: { control: 'inline-radio', options: ['ok', 'fail', 'check', 'missing'] },
-    size: { control: 'inline-radio', options: ['md', 'sm'] },
+    size: { control: 'inline-radio', options: ['lg', 'md', 'sm'] },
   },
   args: { verdict: 'check', size: 'md' },
 } satisfies Meta<typeof StatusBadge>
@@ -22,7 +22,7 @@ export const 기본: Story = {}
 export const 모든_상태: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
-      {(['md', 'sm'] as const).map((size) => (
+      {(['lg', 'md', 'sm'] as const).map((size) => (
         <div key={size} className="flex items-center gap-3">
           <span className="w-8 font-mono text-caption text-ink-3">{size}</span>
           {(['ok', 'fail', 'check', 'missing'] as const).map((v) => (

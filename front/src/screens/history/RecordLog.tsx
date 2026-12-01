@@ -10,7 +10,7 @@ type Props = {
   onOpen: (s: RecordSummary) => void
 }
 
-const COLS = 'grid grid-cols-[136px_minmax(0,1fr)_128px_128px_128px_88px_20px] items-center gap-x-4'
+const COLS = 'grid grid-cols-[104px_minmax(0,1fr)_128px_128px_128px_88px_20px] items-center gap-x-4'
 
 /** 분석 기록 목록. 판정 기록(JudgeLog) · 공고 목록(NoticeLog)과 같은 줄 문법: field 머리 줄 + rule 괘선 줄, 숫자 · 시각은 고정폭.
  *  줄 전체가 버튼이고 누르면 그 기록을 연다. 자동 · 최종 판정은 판정 도장, 상태는 글자(처리 진행만 주황 회전, 오류만 fail). */
@@ -37,9 +37,10 @@ export function RecordLog({ list, onOpen }: Props) {
                 type="button"
                 disabled={!target}
                 onClick={() => onOpen(s)}
-                className={`${COLS} w-full px-4 py-2.5 text-left hover:bg-field disabled:cursor-default disabled:hover:bg-transparent`}
+                // 줄마다 두 줄 칸(공고 · 최종 판정 검토자)이 있어 높이를 맞춘다
+                className={`${COLS} min-h-16 w-full px-4 py-2 text-left hover:bg-field disabled:cursor-default disabled:hover:bg-transparent`}
               >
-                <span className="font-mono text-caption text-ink-2">{dateTime(s.record.added_at).slice(2)}</span>
+                <span className="font-mono text-caption text-ink-2">{dateTime(s.record.added_at).slice(5)}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-body font-semibold text-ink">{s.record.name}</span>
                   <span className="block truncate text-caption text-ink-3">

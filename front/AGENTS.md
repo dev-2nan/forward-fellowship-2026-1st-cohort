@@ -11,14 +11,16 @@
 
 | 경로 | 화면 | 진행 노선 |
 |---|---|---|
+| `#/setup` | `SetupScreen`: 처음 실행 확인(준비 순서: LLM 로그인 → 자료 폴더 → 팀 설정 → 기초 정리, `StartupChecks`) + 내 컴퓨터 설정(`LocalSettingsForm`, 폴더 고르기 · 입력 중 확인). 화면이 켜질 때 `POST /startup`에서 사람이 할 일이 남았으면 App 이 여기로 보낸다(`setup/setup.ts` needsPerson). 앱 바 "설정" | 단계 밖 |
+| `#/history` | `HistoryScreen`: 분석 기록(GET /records, `RecordLog`). 누르면 그 기록이 와 있는 단계로(`history/records.ts` openTarget), 머리는 기록 이름 · 저장해 둔 단계 시각(`useFlow` openRecord, `app/recordStamps.ts`). 앱 바 "분석 기록" | 단계 밖 |
 | `#/search` (기본) | `SearchScreen`: 검색 조건(SearchForm) + 찾은 공고 목록(NoticeLog, 체크). 수집기가 꺼져 있으면 Callout error + 예시 결과 | 1 공고 탐색 |
 | `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
 | `#/upload` | `UploadScreen`: 파일 목록(2단계에서 받은 파일로 시작, 직접 추가 · 빼기) + 분석할 공고. "적합 판정 시작"이 목록에 남은 파일을 분석 백엔드에 올리고(수집기 파일은 수집기에서 내용을 받아 옴) 분석을 시작한다(`upload/start.ts`) | 3 파일 업로드 |
-| `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계를 보여 준다(`judging/progress.ts`). 끝나면 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
-| `#/judge` | `EligibilityCheck`: 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`) | 4 적합 판정 |
+| `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계와 끝난 단계마다 걸린 시간을 보여 준다(`app/progress.ts`). 끝나면 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
+| `#/judge` | `EligibilityCheck`: 맨 위 판정 띠(`VerdictBanner`: 자동 판정 큰 도장 · 이유 · 최종 판정 · 걸린 시간) 아래에 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`) | 4 적합 판정 |
 | `#/report` | `ReportScreen`: 판단 보고서. 1 판정 → 2 자격에서 걸린 것 → 3 평가 예상 → 4 제출 준비 → 5 활용 정보(백엔드 5분류) → 6 확인할 것. 자동 · 최종 판정을 나란히. PDF는 이 화면을 인쇄 | 5 판단 보고서 |
 
-모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 4단계에서 방금 저장한 최종 판정은 `App.tsx`가 들고 5단계에 넘긴다(예시 보고서는 백엔드에 저장되지 않으므로). 4 · 5단계의 보고서는 `src/app/useJudgment.ts`가 불러온다.
+단계 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 진행 노선의 4단계 이름 옆 판정 도장은 `StepFrame badges`로 넘긴다. 단계 밖 화면(setup · history)은 `PageFrame`(앱 바 + 제목 head + 하단 바)을 쓴다. 4단계에서 방금 저장한 최종 판정은 `App.tsx`가 들고 5단계에 넘긴다(예시 보고서는 백엔드에 저장되지 않으므로). 4 · 5단계의 보고서는 `src/app/useJudgment.ts`가 불러온다.
 1→4단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 분석을 시작한 기록 번호, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고(sessionStorage에 같이 저장해 새로고침해도 남는다, `src/app/stored.ts`),
 지금 다루는 공고와 시각은 `CurrentContext`(`src/app/current.ts`)로 화면 머리(`WaybillHeader`)와 진행 노선(`StepFrame`)에 내려 준다.
 컨텍스트가 없으면(스토리, 3~5단계를 바로 연 경우) 예시 공고와 예시 시각을 쓴다. 단계 이름과 순서는 `src/app/steps.ts`.
@@ -54,16 +56,18 @@ PRODUCT.md              제품의 목적 · 사용자 · 원칙
 src/
 ├─ index.css            토큰 정본(@theme). 색·글자 크기는 여기서만 바꾼다
 ├─ App.tsx              경로 → 화면 분기, 화면 사이에 공유하는 상태(방금 저장한 최종 판정)
-├─ app/                 앱 전체 설정: route.ts(해시 경로), steps.ts(5단계 정의·stepsAt), useFlow.ts(1→3단계 상태),
-│                       current.ts(지금 다루는 공고 컨텍스트), format.ts(파일 형식 · 크기 · 날짜 · 남은 날)
+├─ app/                 앱 전체 설정: route.ts(해시 경로), steps.ts(5단계 정의·stepsAt), useFlow.ts(1→3단계 상태 · 기록 열기),
+│                       current.ts(지금 다루는 공고 컨텍스트), format.ts(파일 형식 · 크기 · 날짜 · 남은 날 · 걸린 시간),
+│                       progress.ts(진행 알림 → 처리 단계 · 걸린 시간), recordStamps.ts(기록별 단계 시각을 브라우저에 저장)
 ├─ components/
 │  ├─ ui/               기초 부품. 도메인 데이터(공고·요건)를 모른다: Button, TextField, Tabs, FieldLabel,
 │  │                    StateText, NumText, StatusBadge, SourceChip, FormatTag, Callout, FieldRow
-│  └─ *.tsx             여러 화면이 함께 쓰는 덩어리: StepFrame(+WorkArea, StepBar), AppBar, WaybillHeader,
+│  └─ *.tsx             여러 화면이 함께 쓰는 덩어리: StepFrame(+WorkArea, StepBar), PageFrame, AppBar, WaybillHeader,
 │                       TrackBar, VerdictSummary, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
 │  ├─ search/(SearchForm, query)  select/(NoticeDetail)
-│  ├─ upload/(start, ChosenNotice)  judging/(progress)  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating)  report/(ReportSections)
+│  ├─ upload/(start, ChosenNotice)  judging/  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating, VerdictBanner)  report/(ReportSections)
+│  ├─ setup/(SetupScreen, StartupChecks, LocalSettingsForm, useSetup, setup)  history/(HistoryScreen, RecordLog, records)
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
 │  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)
@@ -82,22 +86,23 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 하려는 일 | 쓸 컴포넌트 |
 |---|---|
 | 버튼 | `ui/Button` (`variant`: primary · secondary · ghost-dark). 버튼 모양이 필요한 다른 요소에는 `buttonClass()` |
-| 입력칸 | `ui/TextField` (`mono`, `hint`, `error`) |
+| 입력칸 | `ui/TextField` (`mono`, `hint`, `error`, 옆 버튼 `trailing`, 확인 문구 `confirm`) |
 | 탭 | `ui/Tabs` (방향키 · Home · End 이동 포함). `role="tablist"`를 직접 만들지 않는다 |
 | 11px 칸 라벨 | `ui/FieldLabel` (`tone="dim"`, `inline`, `htmlFor`). `text-label font-medium` 을 직접 쓰지 않는다 |
 | 항목 상태 글자("증빙 있음", "발급 필요") | `ui/StateText` (ok · check · missing · plain · dim) |
-| 판정 상태 도장 | `ui/StatusBadge` (ok · fail · check · missing) |
+| 판정 상태 도장 | `ui/StatusBadge` (ok · fail · check · missing, 크기 sm · md · lg. lg 는 4단계 판정 띠 하나뿐) |
 | 글 속 숫자(금액 · 날짜 · 기간) | `ui/NumText` (숫자만 고정폭 · 줄바꿈 방지. 문장 속이면 `mono={false}`) |
 | 값의 출처 표시 | `ui/SourceChip` (출처가 없으면 비워 "출처 없음". 버튼 안에서는 `inert`) |
 | 파일 형식 표시 | `ui/FormatTag` (형식을 모르면 `format` 없이 → 점선 "?") |
 | 라벨 · 값 줄(공고 정보 칸) | `ui/FieldRow` (`<dl>` 안에 쌓는다) |
 | 빈 상태 · 오류 · 안내 | `ui/Callout` (empty · error · note) |
-| 화면 틀 · 작업 영역 · 하단 바 | `StepFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
+| 화면 틀 · 작업 영역 · 하단 바 | 단계 화면 `StepFrame`(진행 노선 메모 `note` · `notes`, 판정 도장 `badges`), 단계 밖 화면 `PageFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |
 | 선택 원 묶음(최종 판정, 상 · 중 · 하) | `ui/ChoiceGroup` (처음 비어 있음) |
 | 판정 요약(이유 · 출처) | `VerdictSummary` |
 | 백엔드 상태 → 도장 색조 · 아이콘, 출처 → 출처 칩 | `src/app/judgment.ts` (`STATUS_MARK`, `VERDICT_MARK`, `TOPIC_MARK`, `sourceRef`) |
-| 에이전트 처리 중 · 파일 업로드 | `AgentProgress`, `FileDrop` |
+| 에이전트 처리 중 · 파일 업로드 | `AgentProgress`(단계별 걸린 시간 `took` · 전체 `total`), `FileDrop` |
+| 걸린 시간 글자('1분 33초') | `app/format.ts` `took` |
 | 공고 목록(체크 · 한 건 고르기) | `NoticeLog` (`mode`: check · pick, `status`) |
 
 shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근거: DESIGN.md Components 절).

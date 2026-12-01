@@ -98,3 +98,20 @@ export const 에이전트_처리_중_막대_없음: Story = {
     />
   ),
 }
+
+/** 끝난 단계마다 오른쪽에 걸린 시간(took), 다 끝나면 머리에 전체 시간(total). 시각과 시간은 시안용 예시. */
+export const 에이전트_처리_끝_걸린_시간: Story = {
+  render: () => (
+    <AgentProgress
+      title="회사 자료 기초 정리"
+      finished
+      total="1분 33초"
+      steps={[
+        { time: '14:02', label: '파일 읽기', detail: '파일 42개 가운데 42개 읽음', took: '21초', state: 'done' },
+        { time: '14:02', label: '코드 정리', detail: '카드 286개', took: '4초', state: 'done' },
+        { time: '14:03', label: 'LLM 정리', detail: '요청 3개', took: '1분 7초', state: 'done' },
+        { time: '14:03', label: '카드 저장', detail: '카드 312개', took: '1초', state: 'done' },
+      ]}
+    />
+  ),
+}

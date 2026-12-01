@@ -42,7 +42,9 @@
   <a href="#appbar">AppBar</a>
   <a href="#waybill">WaybillHeader</a>
   <a href="#trackbar">TrackBar</a>
+  <a href="#vbanner">VerdictBanner</a>
   <a href="#log">JudgeLog</a>
+  <a href="#recordlog">RecordLog</a>
   <a href="#evpanel">ItemPanel</a>
   <a href="#decision">FinalDecisionBar</a>
   <a href="#vsummary">VerdictSummary</a>
@@ -51,6 +53,7 @@
   <h6>화면</h6>
   <a href="#screen">4단계 적합 판정</a>
   <a href="#steps">다른 단계와 시연</a>
+  <a href="#pages">단계 밖 화면</a>
 </aside>
 
 <main class="main"><div class="inner">
@@ -61,7 +64,7 @@
   <h2>등기 추적표</h2>
   <p class="lead">공고 한 건을 등기 우편처럼 추적한다. 화면은 흰 운송장 서식이다. 1px 괘선이 칸을 나누고, 칸마다 작은 라벨이 붙으며, 공고번호·R번호·금액·시각은 고정폭 숫자로 찍힌다. 에이전트가 내린 판정 하나하나는 시각·출처 위치·처리 내용이 남는 처리 기록이 된다.</p>
   <div class="canvas flush">
-    <div class="appbar"><nav><span class="brand"><svg class="i" data-i="building"></svg>러닝메이트랩 사업운영팀</span><span class="btn btn-ghost-dark">진행 중 공고</span><span class="btn btn-ghost-dark">회사 자료</span></nav><span class="user">서하늘 매니저</span></div>
+    <div class="appbar"><nav><span class="brand"><svg class="i" data-i="building"></svg>러닝메이트랩 사업운영팀</span><span class="btn btn-ghost-dark">회사 자료</span><span class="btn btn-ghost-dark">분석 기록</span><span class="btn btn-ghost-dark">설정</span></nav><span class="user">서하늘 매니저</span></div>
     <div style="background:var(--color-head)">
       <div class="waybill">
         <div class="wf"><div class="l">공고번호</div><div class="v"><span class="dim">단천산 제</span><span class="code">2026-93</span><span class="dim">호</span></div></div>
@@ -109,6 +112,7 @@ import { SourceChip } from '../components/SourceChip'
 
 &lt;div className="border border-rule bg-sheet px-4 py-2.5"&gt;
   &lt;StatusBadge verdict="check" size="sm" /&gt;
+&lt;StatusBadge size="lg" tone="check" label="조건부 권장" icon={CircleHelp} /&gt;   // 판정 띠 전용
   &lt;SourceChip source={{ format: 'PDF', file: '통신대기업B_실적증명서', at: '1쪽' }} /&gt;
 &lt;/div&gt;</pre>
 </section>
@@ -287,6 +291,11 @@ import { SourceChip } from '../components/SourceChip'
       <span class="badge missing"><svg class="i" data-i="missing"></svg>자료 없음</span>
       <span class="badge plain"><svg class="i" data-i="clipboard"></svg>제출 준비</span>
       <span class="badge plain"><svg class="i" data-i="slash"></svg>해당 없음</span>
+      <span class="cap">lg 40px</span>
+      <span class="badge lg ok"><svg class="i" data-i="ok"></svg>권장</span>
+      <span class="badge lg fail"><svg class="i" data-i="fail"></svg>비권장</span>
+      <span class="badge lg check"><svg class="i" data-i="check"></svg>조건부 권장</span>
+      <span></span><span></span><span></span>
       <span class="cap">sm 22px</span>
       <span class="badge sm ok"><svg class="i" data-i="ok"></svg>적합</span>
       <span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span>
@@ -299,6 +308,7 @@ import { SourceChip } from '../components/SourceChip'
   <table class="spec"><thead><tr><th>속성</th><th>값</th><th>비고</th></tr></thead><tbody>
     <tr><td>모양</td><td class="v">0px 모서리 · 1px 테두리</td><td>도장 칸. 버튼(4px, 36~40px)과 형태로 구분된다</td></tr>
     <tr><td>크기</td><td class="v">md 24px · sm 22px · 좌우 6px</td><td>목록 안은 sm</td></tr>
+    <tr><td>lg</td><td class="v">40px · 좌우 12px · 17px 700 · 아이콘 20px</td><td>4단계 판정 띠의 자동 판정 하나에만. 화면에서 가장 먼저 읽혀야 하는 도장</td></tr>
     <tr><td>글자 · 아이콘</td><td class="v">12px 600 · 14px</td><td>아이콘 선 굵기 2.25</td></tr>
     <tr><td>바탕</td><td class="v">sheet, 부적합만 fail-soft</td><td>자료 없음은 점선, 중립은 missing 실선</td></tr>
     <tr><td>글자 · 아이콘 지정</td><td class="v">tone · label · icon</td><td>백엔드가 주는 한글 상태를 그대로 찍을 때. 같은 색조끼리는 아이콘으로 구분</td></tr>
@@ -395,10 +405,14 @@ import { SourceChip } from '../components/SourceChip'
     <div class="tf"><label>값</label><div class="in mono">2022-11-01 ~ 2023-08-31</div><span class="cap">default · mono</span></div>
     <div class="tf"><label>사유</label><div class="in ph focus">예: 발주처에 전화로 확인</div><p>출처가 없는 값은 사유가 출처 대신 기록됩니다.</p><span class="cap">focus · 안내</span></div>
     <div class="tf"><label>사유</label><div class="in err"></div><p class="err">사유를 입력하세요. 출처 대신 기록됩니다.</p><span class="cap">error</span></div>
+  </div>
+  <div class="row top" style="margin-top:16px">
+    <div class="tf" style="width:520px"><label>자료 폴더</label><div style="display:flex;gap:8px"><div class="in mono" style="flex:1">C:\회사자료</div><span class="btn btn-secondary">폴더 고르기</span></div><p style="color:var(--color-ink-2)">✓ 폴더 있음</p><span class="cap">trailing · confirm (경로는 예시)</span></div>
   </div></div>
   <table class="spec"><tbody><tr><td>크기</td><td class="v">36px · 좌우 10px · 2px 모서리</td><td>오류는 fail 테두리 + 12px 600 문구. 문구에는 할 일을 적는다</td></tr></tbody></table>
 <pre class="code">&lt;TextField label="값" mono value={v} onChange={…} /&gt;
-&lt;TextField label="사유" error="사유를 입력하세요." /&gt;</pre>
+&lt;TextField label="사유" error="사유를 입력하세요." /&gt;
+&lt;TextField label="자료 폴더" mono trailing={&lt;Button&gt;폴더 고르기&lt;/Button&gt;} confirm="폴더 있음" /&gt;   // 설정 화면</pre>
 </section>
 
 <!-- ======================================================================== WaybillField -->
@@ -488,7 +502,7 @@ import { SourceChip } from '../components/SourceChip'
   <div class="kind">유기체 · src/components/AppBar.tsx</div>
   <h2>AppBar</h2>
   <p class="lead">화면에서 유일하게 어두운 띠. 회사·팀 이름과 링크, 오른쪽에 사용자. 제품 이름은 쓰지 않는다.</p>
-  <div class="canvas flush"><div class="appbar"><nav><span class="brand"><svg class="i" data-i="building"></svg>러닝메이트랩 사업운영팀</span><span class="btn btn-ghost-dark">진행 중 공고</span><span class="btn btn-ghost-dark">회사 자료</span><span class="btn btn-ghost-dark">지난 제안서</span></nav><span class="user">서하늘 매니저</span></div></div>
+  <div class="canvas flush"><div class="appbar"><nav><span class="brand"><svg class="i" data-i="building"></svg>러닝메이트랩 사업운영팀</span><span class="btn btn-ghost-dark">회사 자료</span><span class="btn btn-ghost-dark">지난 제안서</span><span class="btn btn-ghost-dark">분석 기록</span><span class="btn btn-ghost-dark">설정</span></nav><span class="user">서하늘 매니저</span></div></div>
   <table class="spec"><tbody><tr><td>크기</td><td class="v">높이 40px · 좌우 20px · 14px</td><td class="tw">h-10 bg-band px-5 text-band-ink</td></tr></tbody></table>
 </section>
 
@@ -516,11 +530,31 @@ import { SourceChip } from '../components/SourceChip'
     <div class="step"><div class="line"><span class="l"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>1</em><span>공고 탐색</span></div><div class="meta"><span class="mono">10-27 09:12</span></div></div>
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>2</em><span>공고 선택</span></div><div class="meta"><span class="mono">10-27 16:40</span></div></div>
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>3</em><span>파일 업로드</span></div><div class="meta"><span class="mono">10-28 14:02</span>파일 3개</div></div>
-    <div class="step current"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r off"></span></div><div class="name"><em>4</em><span>적합 판정</span></div><div class="meta"><span class="mono">10-28 14:05</span>근거 확인 중</div></div>
+    <div class="step current"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r off"></span></div><div class="name"><em>4</em><span>적합 판정</span><span class="badge sm check" style="margin-left:8px"><svg class="i" data-i="check"></svg>조건부 권장</span></div><div class="meta"><span class="mono">10-28 14:05</span>자동 판정</div></div>
     <div class="step waiting"><div class="line"><span class="l off"></span><span class="dot"></span><span class="r"></span></div><div class="name"><em>5</em><span>판단 보고서</span></div><div class="meta">대기</div></div>
   </div></div>
-<pre class="code">&lt;TrackBar steps={stepsAt('judge', stepStamps)} /&gt;  // app/steps.ts의 stepsAt이 단계 상태를 만든다
+  <p class="cap" style="margin-top:8px">판정이 난 단계는 이름 옆에 sm 판정 도장(StepFrame badges). 4단계 화면은 자동 판정, 5단계 화면은 최종 판정을 저장했으면 최종 판정. 노선의 주황과 판정 상태색은 섞지 않는다.</p>
+<pre class="code">&lt;StepFrame step="judge" note="자동 판정" badges={{ judge: &lt;StatusBadge size="sm" … /&gt; }}&gt;
+&lt;TrackBar steps={stepsAt('judge', stepStamps)} /&gt;  // app/steps.ts의 stepsAt이 단계 상태를 만든다
 &lt;TrackBar steps={mySteps} /&gt;  // { key, label, time, state: 'done' | 'current' | 'waiting', note? }[]</pre>
+</section>
+
+<!-- ======================================================================== VerdictBanner -->
+<section class="sec" id="vbanner">
+  <div class="kind">유기체 · src/screens/judge/VerdictBanner.tsx</div>
+  <h2>VerdictBanner</h2>
+  <p class="lead">4단계 작업 영역 맨 위, 두 칸에 걸친 판정 띠. 판정을 가장 먼저 크게 보여 주고, 아래 판정 기록 · 근거 칸에서 항목별 이유와 출처를 본다. 운송장 칸 문법(라벨 붙은 칸 + 세로 괘선). 아래 값은 예시 보고서(mock/judgment.ts)이고 걸린 시간은 예시.</p>
+  <div class="canvas"><div style="display:grid;grid-template-columns:auto 1fr auto auto;background:#fff;border:1px solid var(--color-rule)">
+    <div style="padding:12px 20px"><div class="cap" style="margin:0 0 6px">자동 판정 · 참고 의견</div><span class="badge lg fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
+    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">판정 이유 3</div><b>1 사업 영역 부적합 · 2 자격 요구 미충족 · 3 자격 요구 미충족</b><div class="cap" style="margin:4px 0 0">이유마다의 설명과 근거 출처는 아래 "결론" 탭에서 봅니다.</div></div>
+    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">최종 판정 · 사람</div><span class="badge missing"><svg class="i" data-i="missing"></svg>최종 판정 전</span></div>
+    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">분석에 걸린 시간</div><b class="mono" style="font-size:15px">5분 12초</b> <span class="cap">단계별 ▾</span></div>
+  </div></div>
+  <table class="spec"><tbody>
+    <tr><td>칸</td><td class="v">자동 판정(lg) · 판정 이유 · 최종 판정 · 걸린 시간</td><td>최종 판정을 정하는 곳은 여전히 하단 FinalDecisionBar 하나</td></tr>
+    <tr><td>단계별</td><td class="v">aria-expanded · field 면 한 줄</td><td>백엔드 report.timing 의 단계마다 걸린 시간, 다시 쓴 단계는 "저장된 결과"</td></tr>
+  </tbody></table>
+<pre class="code">&lt;VerdictBanner report={report} last={reviews.at(-1)} /&gt;   // split 격자에서 col-span-2</pre>
 </section>
 
 <!-- ======================================================================== JudgeLog -->
@@ -595,7 +629,7 @@ import { SourceChip } from '../components/SourceChip'
     <div class="ap-head"><svg class="i spin" data-i="loader"></svg><b>에이전트가 요건을 대조하는 중</b><span class="n">요건 <b class="mono" style="font-size:14px">5</b><span class="mono" style="color:var(--color-ink-3)"> / 9</span></span></div>
     <div class="ap-bar"><i style="width:56%"></i></div>
     <ol>
-      <li><span class="t">14:02</span><svg class="i" data-i="done"></svg><span>공고 파일 읽기<small>파일 3개</small></span></li>
+      <li><span class="t">14:02</span><svg class="i" data-i="done"></svg><span>공고 파일 읽기<small>파일 3개</small><small class="mono" style="float:right">21초</small></span></li>
       <li><span class="t">14:03</span><svg class="i" data-i="done"></svg><span>요건 추출<small>입찰공고문 · 제안요청서</small></span></li>
       <li class="cur"><span class="t">14:04</span><svg class="i" data-i="loader"></svg><span>회사 자료와 대조<small>회사 자료 34건</small></span></li>
       <li class="wait"><span class="t"></span><span></span><span>자료 간 충돌 확인<small>대기</small></span></li>
@@ -605,7 +639,21 @@ import { SourceChip } from '../components/SourceChip'
   <table class="spec"><tbody>
     <tr><td>진행 막대</td><td class="v">3px track · 남은 길 ink/20</td><td>셀 수 없는 단계에서는 막대를 그리지 않는다</td></tr>
     <tr><td>움직임</td><td class="v">회전 아이콘만</td><td>prefers-reduced-motion에서 멈춘다. 진행은 글자로도 전달된다</td></tr>
+    <tr><td>걸린 시간</td><td class="v">took · total (고정폭 12px ink-2)</td><td>끝난 단계는 줄 오른쪽 끝에, 다 끝나면 머리에 "전체 1분 33초". 진행 알림 시각으로 잰 값만(지어내지 않음)</td></tr>
   </tbody></table>
+</section>
+
+<!-- ======================================================================== RecordLog -->
+<section class="sec" id="recordlog">
+  <div class="kind">유기체 · src/screens/history/RecordLog.tsx</div>
+  <h2>RecordLog</h2>
+  <p class="lead">분석 기록 목록(#/history). 판정 기록 · 공고 목록과 같은 줄 문법. 상태는 백엔드 글자 그대로이고 실행 중만 주황 회전, 오류만 fail. 줄 높이 64px로 맞춘다. 줄을 누르면 그 기록이 와 있는 단계(처리 중 · 4단계 · 5단계)로 연다. 아래 시각 · 걸린 시간은 예시.</p>
+  <div class="canvas flush"><div class="log">
+    <div class="log-cols log-head" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span>넣은 시각</span><span>공고 · 파일</span><span>상태</span><span>자동 판정</span><span>최종 판정</span><span>걸린 시간</span></div>
+    <div class="log-cols log-row" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span class="mono">12-01 13:35</span><span class="t">2027년 직업교육훈련 시스템 운영 프로그램 관리용역</span><span>사람 판단 대기</span><span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></span><span>저장 전</span><span class="mono">3분 34초</span></div>
+    <div class="log-cols log-row" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span class="mono">12-01 11:20</span><span class="t">2027년 직업교육훈련 시스템 운영 프로그램 관리용역</span><span>검토 완료</span><span><span class="badge sm check"><svg class="i" data-i="check"></svg>조건부 권장</span></span><span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></span><span class="mono">1분 33초</span></div>
+  </div></div>
+<pre class="code">&lt;RecordLog list={newestFirst(await records())} onOpen={(s) =&gt; go(openTarget(s))} /&gt;</pre>
 </section>
 
 <!-- ======================================================================== FileDrop -->
@@ -651,6 +699,17 @@ import { SourceChip } from '../components/SourceChip'
   </tbody></table>
   <h3>시연 (데모데이 2026-12-05)</h3>
   <p style="margin:0;color:var(--color-ink-2);font-size:14px;line-height:1.7">1920px 화면에서 브라우저를 <b>125%</b>로 확대해 보여 준다(CSS 폭 1536px). 150%(CSS 1280×720)도 머리와 선택한 줄이 모두 보이지만 작업 영역이 좁다. 두 배율 모두 2026-11-29 실측.</p>
+</section>
+
+<!-- ======================================================================== 단계 밖 화면 -->
+<section class="sec" id="pages">
+  <div class="kind">화면 · 단계 밖 (PageFrame)</div>
+  <h2>단계 밖 화면</h2>
+  <p class="lead">공고 한 건의 단계가 아닌 화면은 PageFrame: 앱 바 → head 면(운송장 칸 · 진행 노선 대신 17px 제목 · 13px 설명, 오른쪽에 라벨 붙은 값 칸 하나) → 작업 영역 → 하단 바. 앱 바의 "분석 기록" · "설정"으로 연다.</p>
+  <table class="spec"><thead><tr><th>화면</th><th>작업 영역</th><th>규칙</th></tr></thead><tbody>
+    <tr><td>처음 실행 확인 · 설정 (#/setup)</td><td class="v">준비 순서(세로 노선) + 내 컴퓨터 설정</td><td>화면이 켜질 때 사람이 할 일(로그인 · 자료 폴더 · 팀 설정)이 남았으면 여기로. 준비 상태는 판정이 아니라 상태색 · 도장을 쓰지 않는다(✓ 됨 · ⓘ 할 일 · 대기). 기초 정리가 도는 동안만 주황 회전. 폴더 칸은 "폴더 고르기"와 입력 중 확인</td></tr>
+    <tr><td>분석 기록 (#/history)</td><td class="v">RecordLog</td><td>기록을 열면 운송장 칸은 기록 이름만, 나머지는 "공고문 확인 전". 진행 노선 시각은 분석 시작 때 저장해 둔 실제 시각, 없으면 비워 둔다(예시 시각 금지)</td></tr>
+  </tbody></table>
 </section>
 
 </div></main>
