@@ -139,6 +139,10 @@ def state():
 @app.post("/api/settings")
 def save_settings():
     data = request.get_json(silent=True) or {}
+    # 모르는 플랫폼이면 아무것도 바꾸기 전에 거절한다(SOURCES[...] 에서 KeyError 로 500 이 나지 않게)
+    source_id = data.get("source", "g2b")
+    if source_id not in SOURCES:
+        return _err(f"알 수 없는 플랫폼입니다: {source_id}")
     cfg = storage.load_config()
     old_key_dir = cfg["key_dir"]
     warning = None
@@ -159,7 +163,6 @@ def save_settings():
             return _err("플랫폼을 하나 이상은 보이게 해주세요.")
         cfg["hidden_sources"] = sorted(set(hidden))
 
-    source_id = data.get("source", "g2b")
     key = (data.get("api_key") or "").strip()
     if key:
         try:
