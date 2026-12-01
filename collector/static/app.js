@@ -232,8 +232,12 @@ function renderHistory(entries) {
 $("#history-list").addEventListener("click", async (e) => {
   const del = e.target.closest("button[data-del]");
   if (del) {
-    const data = await api("DELETE", "/api/keywords", { entry: state.history[+del.dataset.del] });
-    renderHistory(data.keywords);
+    try {
+      const data = await api("DELETE", "/api/keywords", { entry: state.history[+del.dataset.del] });
+      renderHistory(data.keywords);
+    } catch (err) {
+      toast(`검색 기록을 지우지 못했어요: ${err.message}`, true);
+    }
     return;
   }
   const kw = e.target.closest(".kw");
@@ -248,8 +252,12 @@ $("#history-list").addEventListener("click", async (e) => {
 
 $("#btn-clear-history").addEventListener("click", async () => {
   if (!confirm("최근 키워드를 모두 지울까요?")) return;
-  const data = await api("DELETE", "/api/keywords", { all: true });
-  renderHistory(data.keywords);
+  try {
+    const data = await api("DELETE", "/api/keywords", { all: true });
+    renderHistory(data.keywords);
+  } catch (err) {
+    toast(`검색 기록을 지우지 못했어요: ${err.message}`, true);
+  }
 });
 
 // ---------- 검색 ----------
@@ -535,6 +543,7 @@ $("#settings-dialog").addEventListener("close", () => {
   const g2b = state.sources.find((s) => s.id === "g2b");
   if (g2b && !g2b.has_key && $("#source").value === "g2b" && isEnabled("demo")) {
     $("#source").value = "demo";
+    switchView("demo");   // 코드로 값을 바꾸면 change 이벤트가 나지 않으므로 화면 상태도 직접 데모로 맞춘다
     toast("API 키가 없어서 데모(가상 공고)로 바꿨어요. 키가 생기면 ⚙ 설정에서 입력하세요.");
   }
 });
