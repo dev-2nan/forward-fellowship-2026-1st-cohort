@@ -14,6 +14,9 @@ const POLL_MS = 2000
 /** 분석 단계 수(back/README.md "분석 9단계"). 첫 진행 알림이 오기 전에도 이만큼 줄을 그려 두어 칸 높이가 늘어나지 않게 한다 */
 const EXPECTED_STAGES = 9
 
+/** 분석이 끝난 뒤 완료 문구를 보여 주고 판정 근거 화면으로 넘어가기까지 기다리는 시간 */
+const MOVE_DELAY_MS = 1200
+
 type Props = {
   /** 3단계에서 분석을 시작한 기록 */
   recordId?: string
@@ -59,8 +62,11 @@ export function JudgingScreen({ recordId, onNext, onBack }: Props) {
     next.current = onNext
   }, [onNext])
   const succeeded = view.done && !view.failed
+  // 끝나자마자 넘기면 분석이 짧을 때 중간 단계에서 화면이 갑자기 바뀐 것처럼 보인다. 완료 문구를 잠깐 보여 준 뒤 넘긴다
   useEffect(() => {
-    if (succeeded) next.current?.()
+    if (!succeeded) return
+    const timer = window.setTimeout(() => next.current?.(), MOVE_DELAY_MS)
+    return () => window.clearTimeout(timer)
   }, [succeeded])
 
   return <JudgingView recordId={recordId} events={events} error={error} onBack={onBack} />
@@ -96,6 +102,8 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
                 '분석을 시작한 기록이 없습니다'
               ) : view.failed ? (
                 '분석이 실패했습니다'
+              ) : view.done ? (
+                '분석을 마쳤습니다 · 잠시 후 판정 근거 화면으로 이동합니다'
               ) : view.steps.length === 0 ? (
                 '분석을 준비하는 중'
               ) : (
@@ -129,7 +137,7 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
           )}
           {recordId && (
             <AgentProgress
-              title={view.failed ? '분석을 멈췄습니다' : 'AI가 공고를 분석하는 중'}
+              title={view.failed ? '분석을 멈췄습니다' : view.done ? '분석을 마쳤습니다' : 'AI가 공고를 분석하는 중'}
               progress={view.bar}
               steps={view.steps.length > 0 ? view.steps : placeholderSteps}
               finished={view.done}
