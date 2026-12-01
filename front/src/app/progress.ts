@@ -3,9 +3,9 @@
    label = stage_name, detail = 그 단계 마지막 줄의 message, state = 마지막 줄의 state 가 '진행'이면 current,
    그 밖(완료 · 저장된 결과 사용 · LLM 미실행 …)이면 done, 줄이 아직 없는 단계는 waiting. 막대는 current / total(0이면 없음).
    단계 이름은 백엔드가 주는 한글을 그대로 쓰고, 아직 줄이 없는 단계는 번호만 보인다(이름 표를 front 에 두지 않는다). */
-import type { ProgressStep } from '../../components/AgentProgress'
-import { finished } from '../../data/back/api'
-import type { ProgressEvent } from '../../data/back/types'
+import type { ProgressStep } from '../components/AgentProgress'
+import { finished } from '../data/back/api'
+import type { ProgressEvent } from '../data/back/types'
 
 export type ProgressView = {
   steps: ProgressStep[]

@@ -3,15 +3,19 @@ import { CurrentContext } from './app/current'
 import { go, type Route, useRoute } from './app/route'
 import { useFlow } from './app/useFlow'
 import { keepCollectorAlive } from './data/api'
+import { startup } from './data/back/api'
 import type { Review } from './data/back/types'
 import { EligibilityCheck } from './screens/judge/EligibilityCheck'
 import { JudgingScreen } from './screens/judging/JudgingScreen'
 import { ReportScreen } from './screens/report/ReportScreen'
 import { SearchScreen } from './screens/search/SearchScreen'
 import { SelectScreen } from './screens/select/SelectScreen'
+import { needsPerson } from './screens/setup/setup'
+import { SetupScreen } from './screens/setup/SetupScreen'
 import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
+  setup: '처음 실행 확인 · 설정',
   search: '공고 탐색',
   select: '공고 선택',
   upload: '파일 업로드',
@@ -35,11 +39,20 @@ export default function App() {
   }, [route, number])
   // 수집기는 열린 화면이 없으면 5분 뒤 꺼진다. 앱이 열려 있는 동안 살아 있다고 알린다
   useEffect(() => keepCollectorAlive(), [])
+  // 화면이 켜질 때 한 번 처음 실행 확인(POST /startup). 기초 정리만 남았으면 백엔드가 스스로 시작하고,
+  // 로그인 · 자료 폴더 · 팀 설정처럼 사람이 할 일이 남았으면 설정 화면으로 보낸다. 백엔드가 꺼져 있으면 그대로 둔다(1·2단계는 수집기만 씀)
+  useEffect(() => {
+    startup()
+      .then((v) => needsPerson(v) && go('setup'))
+      .catch(() => {})
+  }, [])
 
   return <CurrentContext value={flow.current}>{screen()}</CurrentContext>
 
   function screen() {
     switch (route) {
+      case 'setup':
+        return <SetupScreen onNext={() => go('search')} />
       case 'search':
         return <SearchScreen result={flow.result} onResult={flow.setResult} shortlist={flow.shortlist} onToggle={flow.toggle} onNext={() => go('select')} />
       case 'select':

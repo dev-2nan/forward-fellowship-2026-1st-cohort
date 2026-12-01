@@ -2,7 +2,7 @@
    주소는 VITE_BACK_URL 로 바꿀 수 있고, 기본은 '/back' 이다(개발 서버가 127.0.0.1:8765 로 넘겨 준다. vite.config.ts).
    요청 목록과 칸의 뜻: back/handover/README.md 6절. 응답 모양: ./types.ts(스키마 생성물), ./models.ts.
    백엔드의 칸 이름(snake_case)과 한글 값은 바꾸지 않고 그대로 쓴다(handover README 8절 7). */
-import type { BuildRequest, EnvironmentView, LoginStatus, Message, ReviewRequest, StartRequest, StartupView } from './models'
+import type { BuildRequest, EnvironmentView, FolderDialogResult, LoginStatus, Message, ReviewRequest, StartRequest, StartupView } from './models'
 import type {
   HistoryRecord,
   JudgmentReport,
@@ -85,6 +85,12 @@ export const saveTeamSettings = (s: WorkspaceSettings) => call<TeamSettingsView>
 export const localSettings = () => call<LocalSettingsView>('GET', '/settings/local')
 export const checkLocalSettings = (s: LocalSettings) => call<SettingProblem[]>('POST', '/settings/local/check', json(s))
 export const saveLocalSettings = (s: LocalSettings) => call<LocalSettingsView>('PUT', '/settings/local', json(s))
+
+// ---------------------------------------------------------------- 이 컴퓨터
+
+/** 이 컴퓨터에 폴더 고르기 창을 띄운다. 브라우저는 폴더의 실제 경로를 주지 않으므로 같은 컴퓨터의 백엔드가 창을 연다.
+ *  사용자가 창을 닫을 때까지 기다린다. 닫았으면 path 가 빈 글자 */
+export const pickFolder = (title: string, initial = '') => call<FolderDialogResult>('POST', '/system/folder-dialog', json({ title, initial }))
 
 // ---------------------------------------------------------------- 기초 정리(환경세팅)
 

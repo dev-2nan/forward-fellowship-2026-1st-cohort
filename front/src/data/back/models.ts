@@ -39,6 +39,9 @@ export type StartupView = {
   started_build: boolean
 }
 
+/** 이 컴퓨터의 폴더 고르기 창에서 고른 폴더(POST /system/folder-dialog). 창을 닫았으면 빈 글자 */
+export type FolderDialogResult = { path: string }
+
 /** 기초 정리 시작 */
 export type BuildRequest = {
   llm?: boolean

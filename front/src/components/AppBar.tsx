@@ -1,4 +1,5 @@
-import { Building2 } from 'lucide-react'
+import { Building2, Settings } from 'lucide-react'
+import { go } from '../app/route'
 import { currentUser } from '../data/mock/user'
 import { buttonClass } from './ui/buttonClass'
 
@@ -19,6 +20,11 @@ export function AppBar() {
             {label}
           </button>
         ))}
+        {/* 처음 실행 확인 · 내 컴퓨터 설정(#/setup) */}
+        <button type="button" onClick={() => go('setup')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+          <Settings aria-hidden size={14} strokeWidth={2} />
+          설정
+        </button>
       </nav>
       <span className="text-band-ink-2">
         {currentUser.name} {currentUser.title}

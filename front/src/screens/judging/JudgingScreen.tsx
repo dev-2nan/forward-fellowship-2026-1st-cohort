@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { BackOffline, recordProgress } from '../../data/back/api'
 import type { ProgressEvent } from '../../data/back/types'
-import { progressView } from './progress'
+import { progressView } from '../../app/progress'
 
 /** 진행 알림을 다시 읽는 간격. 분석 하나는 보통 몇십 초~4분이다(back/handover/README.md 4절) */
 const POLL_MS = 2000
