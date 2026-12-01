@@ -401,6 +401,31 @@ def notice_files():
     return jsonify({"ok": True, "folder": str(folder), "files": files})
 
 
+@app.get("/api/notice-file")
+def notice_file():
+    """받아 둔 공고 한 건의 파일 하나의 내용 (front 3단계가 받아서 분석 백엔드에 올린다).
+    /api/notice-files 가 보여 주는 파일만 준다: 그 공고 폴더 바로 아래의 파일, 공고정보.txt · .part 제외.
+    이름에 경로가 섞여 있으면(../, 하위 폴더) 거절한다."""
+    notice_id = str(request.args.get("notice_id", "")).strip()
+    name = str(request.args.get("name", ""))
+    if not notice_id or not name:
+        return _err("notice_id 와 name 이 필요합니다.")
+    if name != Path(name).name or name in (".", "..") or name == INFO_FILE or name.endswith(".part"):
+        return _err("받을 수 없는 파일 이름입니다.")
+    found = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser()).get(notice_id)
+    if not found:
+        return _err("받아 둔 공고가 아닙니다.", 404)
+    folder = Path(found["folder"]).resolve()
+    target = (folder / name).resolve()
+    if target.parent != folder or not target.is_file():
+        return _err("받아 둔 파일이 아닙니다.", 404)
+    try:
+        body = target.read_bytes()
+    except OSError as e:
+        return _err(f"파일을 읽지 못했습니다: {e}", 500)
+    return Response(body, mimetype="application/octet-stream", headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/open-folder")
 def open_folder():
     data = request.get_json(silent=True) or {}

@@ -107,6 +107,25 @@ export async function receivedFiles(noticeId: string): Promise<ReceivedFile[]> {
   return d.files
 }
 
+/** 받아 둔 공고 파일 하나의 내용. 3단계가 받아서 분석 백엔드에 올린다(src/data/back/api.ts uploadRecord).
+ *  수집기는 그 공고 폴더 바로 아래의 파일만 준다(공고정보.txt · 받는 중인 .part 제외) */
+export async function receivedFileContent(noticeId: string, name: string): Promise<File> {
+  const query = `notice_id=${encodeURIComponent(noticeId)}&name=${encodeURIComponent(name)}`
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/api/notice-file?${query}`)
+  } catch {
+    throw new CollectorOffline('수집기에 연결하지 못했습니다.')
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new CollectorOffline('수집기에 연결하지 못했습니다.')
+  if (!res.ok) {
+    // 실패하면 다른 요청처럼 {ok: false, error} JSON 이 온다
+    const data = (await res.json().catch(() => null)) as { error?: string } | null
+    throw new Error(data?.error ?? `수집기에서 파일을 받지 못했습니다: ${name}`)
+  }
+  return new File([await res.blob()], name)
+}
+
 /** 공고 첨부(+ 제안요청정보 e발주 첨부)를 수집기 저장 폴더의 '공고명_마감일' 폴더에 받는다 */
 export async function downloadNotice(n: FoundNotice): Promise<DownloadResult> {
   const d = await call<Omit<DownloadResult, 'files'> & { warning?: string | null }>('/api/download', { notice: toRaw(n) })
