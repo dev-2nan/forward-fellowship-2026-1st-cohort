@@ -612,7 +612,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="vsummary">
   <div class="kind">유기체 · src/components/VerdictSummary.tsx</div>
   <h2>VerdictSummary</h2>
-  <p class="lead">판정 요약: 자동 판정을 만든 이유 목록과 조건부일 때 할 일. 이유마다 규칙 · 도장 · 판정 주체 · 대상 · 설명, 공고 원문 위치와 회사 근거 출처. 출처가 없으면 점선 칩에 이유를 적는다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. 아래 값은 실제 분석 보고서에서 가져왔고 회사 쪽 파일 이름은 예시다.</p>
+  <p class="lead">판정 요약: 자동 판정을 만든 이유 목록과 조건부일 때 할 일. 이유마다 규칙 · 도장 · 판정 주체 · 대상 · 설명, 공고 원문 위치와 회사 근거 출처. 출처가 없으면 점선 칩에 이유를 적는다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. 백엔드는 조건부 권장일 때 두 목록에 같은 항목을 주므로, 같으면 "판정 이유 · 확인할 것" 한 묶음으로 합쳐 두 번 보이지 않게 한다(`app/judgment.ts` reasonGroups, 2026-12-01). 아래 값은 실제 분석 보고서에서 가져왔고 회사 쪽 파일 이름은 예시다.</p>
   <div class="canvas sheet" style="max-width:680px"><div class="vs">
     <span class="lbl">판정 이유 2</span>
     <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>LLM 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>

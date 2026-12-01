@@ -1,15 +1,19 @@
 /* 4단계 왼쪽 판정 기록의 탭 · 묶음 · 줄. 판정 보고서(JudgmentReport)에서 화면 목록을 만든다.
    꼭 볼 것은 펼쳐 두고, 덜 중요한 것(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 둔다(개수는 묶음 머리에 보인다). */
-import { evalSide, evalTitle, type Mark, reasonTarget, STATUS_MARK } from '../../app/judgment'
-import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult } from '../../data/back/types'
+import { evalSide, evalTitle, type Mark, reasonGroups, reasonTarget, STATUS_MARK } from '../../app/judgment'
+import type { EvaluationItem, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult } from '../../data/back/types'
 
 export type Tab = 'conclusion' | 'qualification' | 'evaluation' | 'other'
 
-/** 오른쪽 근거 칸에 무엇을 보일지: 판정 요약, 요구 하나, 평가 항목 하나 */
-export type Selected = { kind: 'summary' } | { kind: 'requirement'; item: RequirementResult } | { kind: 'evaluation'; item: EvaluationItem }
+/** 오른쪽 근거 칸에 무엇을 보일지: 판정 요약, 요구 하나, 평가 항목 하나, 요구 번호가 없는 판정 이유 하나(사업 영역 · 유사 실적 등) */
+export type Selected =
+  | { kind: 'summary' }
+  | { kind: 'requirement'; item: RequirementResult }
+  | { kind: 'evaluation'; item: EvaluationItem }
+  | { kind: 'reason'; item: ReasonItem; group: string; n: number }
 
 export type LogRow = {
-  /** 고를 때 쓰는 키: 'summary' 또는 R번호 · E번호 */
+  /** 고를 때 쓰는 키. 화면 안에서 줄마다 달라야 한다(같으면 두 줄이 함께 선택돼 보인다): 'summary', R번호 · E번호, 결론 탭의 이유 줄은 reason-0 · condition-0 */
   key: string
   number: string
   text: string
@@ -19,7 +23,8 @@ export type LogRow = {
   /** 도장 대신 오른쪽에 찍는 글자(평가 점수 등) */
   side?: string
 }
-export type LogGroup = { name: string; rows: LogRow[]; folded: boolean }
+/** bare: 묶음 머리 없이 줄만 그린다(결론 탭 맨 위 "판정 요약 전체 보기" 줄처럼 아래 묶음 전체를 아우르는 줄) */
+export type LogGroup = { name: string; rows: LogRow[]; folded: boolean; bare?: boolean }
 
 const LOW_STATUS = new Set(['제출 준비', '해당 없음'])
 const LOW_EVAL = new Set(['가격', '기타', '안내'])
@@ -54,16 +59,23 @@ function byCategory(items: RequirementResult[], folded: (x: RequirementResult) =
 
 export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, QualitativeRating>): LogGroup[] {
   if (tab === 'conclusion') {
-    const rows: LogRow[] = [{ key: 'summary', number: '판정', text: `자동 판정 ${r.verdict} · 이유 ${r.verdict_reasons.length}개`, sub: r.topic?.fit ? `사업 영역 ${r.topic.fit}` : undefined }]
-    for (const item of r.verdict_reasons) {
+    // "전체" 줄은 판정 이유와 조건부일 때 할 일을 모두 보여 주므로, 어느 묶음에도 넣지 않고 맨 위에 따로 둔다.
+    // 자동 판정 결과는 바로 위 판정 띠에 크게 있으므로 여기서는 무엇을 모아 보는 줄인지만 적는다
+    const g = reasonGroups(r)
+    const todo = g.conditions.length ? ` · 조건부일 때 할 일 ${g.conditions.length}개` : ''
+    const summary: LogRow = { key: 'summary', number: '전체', text: '판정 요약 전체 보기', sub: `${g.title} ${g.reasons.length}개${todo}` }
+    // 같은 요구가 판정 이유와 조건부일 때 할 일에 함께 나올 수 있으므로, 키는 요구 번호가 아니라 묶음과 순서로 붙인다
+    const reasonRow = (item: ReasonItem, key: string): LogRow => {
       const t = reasonTarget(r, item)
-      rows.push({ key: t.requirement?.number ?? 'summary', number: t.requirement?.number ?? '영역', text: `${item.rule} · ${t.requirement?.text ?? t.explanation}`, mark: t.mark, markLabel: t.label })
+      return { key, number: t.requirement?.number ?? '영역', text: `${item.rule} · ${t.requirement?.text ?? t.explanation}`, mark: t.mark, markLabel: t.label }
     }
-    const conditions = (r.conditions ?? []).map((item) => {
-      const t = reasonTarget(r, item)
-      return { key: t.requirement?.number ?? 'summary', number: t.requirement?.number ?? '영역', text: `${item.rule} · ${t.requirement?.text ?? t.explanation}`, mark: t.mark, markLabel: t.label }
-    })
-    return [{ name: '판정 이유', rows, folded: false }, ...(conditions.length ? [{ name: '조건부일 때 할 일', rows: conditions, folded: false }] : [])]
+    const reasons = g.reasons.map((item, i) => reasonRow(item, `${REASON_KEY}${i}`))
+    const conditions = g.conditions.map((item, i) => reasonRow(item, `${CONDITION_KEY}${i}`))
+    return [
+      { name: '전체', rows: [summary], folded: false, bare: true },
+      { name: g.title, rows: reasons, folded: false },
+      ...(conditions.length ? [{ name: '조건부일 때 할 일', rows: conditions, folded: false }] : []),
+    ]
   }
   if (tab === 'qualification') return byCategory(qualification(r), (x) => LOW_STATUS.has(x.status))
   if (tab === 'other') return byCategory(others(r), () => false)
@@ -77,8 +89,23 @@ export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, Q
     .filter((g) => g.rows.length > 0)
 }
 
-/** 키로 오른쪽에 보일 것을 찾는다 */
+const REASON_KEY = 'reason-'
+const CONDITION_KEY = 'condition-'
+
+/** 키로 오른쪽에 보일 것을 찾는다. 결론 탭의 이유 줄은 요구가 있으면 그 요구를, 없으면 그 이유 하나를 보인다 */
 export function findSelected(r: JudgmentReport, key: string): Selected {
+  const g = reasonGroups(r)
+  for (const [prefix, group, items] of [
+    [REASON_KEY, g.title, g.reasons],
+    [CONDITION_KEY, '조건부일 때 할 일', g.conditions],
+  ] as const) {
+    if (!key.startsWith(prefix)) continue
+    const n = Number(key.slice(prefix.length))
+    const item = items[n]
+    if (!item) return { kind: 'summary' }
+    const requirement = reasonTarget(r, item).requirement
+    return requirement ? { kind: 'requirement', item: requirement } : { kind: 'reason', item, group, n: n + 1 }
+  }
   const req = r.requirements.find((x) => x.number === key)
   if (req) return { kind: 'requirement', item: req }
   const ev = evals(r).find((x) => x.number === key)

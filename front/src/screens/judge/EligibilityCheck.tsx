@@ -7,7 +7,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { saveReview } from '../../data/back/api'
 import type { JudgmentReport, QualitativeRating, Review, Verdict } from '../../data/back/types'
 import { FinalDecisionBar } from './FinalDecisionBar'
-import { EvaluationPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
+import { EvaluationPanel, ReasonPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
 import { findSelected, firstKey, groupsFor, type Tab, tabItems } from './items'
 import { JudgeLog } from './JudgeLog'
 import { VerdictBanner } from './VerdictBanner'
@@ -138,6 +138,8 @@ function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) 
             onRating={(r) => setRatings((prev) => ({ ...prev, [selected.item.number]: r }))}
             saving={saving}
           />
+        ) : selected.kind === 'reason' ? (
+          <ReasonPanel report={report} item={selected.item} group={selected.group} n={selected.n} />
         ) : (
           <SummaryPanel report={report} />
         )}

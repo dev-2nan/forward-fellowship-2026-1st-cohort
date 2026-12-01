@@ -41,7 +41,7 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Pr
           const shown = !g.folded || open.has(g.name)
           return (
             <div key={g.name} role="group" aria-label={g.name}>
-              {g.folded ? (
+              {g.bare ? null : g.folded ? (
                 <button
                   type="button"
                   aria-expanded={shown}
@@ -60,11 +60,11 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Pr
                 </div>
               )}
               {shown &&
-                g.rows.map((r, i) => {
-                  const on = r.key === selectedKey && (r.key !== 'summary' || i === 0)
+                g.rows.map((r) => {
+                  const on = r.key === selectedKey
                   return (
                     <button
-                      key={`${r.key}-${i}`}
+                      key={r.key}
                       type="button"
                       aria-pressed={on}
                       onClick={() => onSelect(r.key)}

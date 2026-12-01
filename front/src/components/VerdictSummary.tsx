@@ -1,4 +1,4 @@
-import { reasonTarget, sourceRef } from '../app/judgment'
+import { reasonGroups, reasonTarget, sourceRef } from '../app/judgment'
 import type { JudgmentReport, ReasonItem } from '../data/back/types'
 import { FieldLabel } from './ui/FieldLabel'
 import { SourceChip } from './ui/SourceChip'
@@ -13,32 +13,40 @@ type Props = {
 /** 판정 요약: 자동 판정을 만든 이유들과, 조건부일 때 할 일. 이유마다 규칙 · 도장(요구 상태나 사업 영역) · 판정 주체 · 대상 · 설명,
  *  그리고 공고 원문 위치와 회사 근거 출처를 칩으로 붙인다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. */
 export function VerdictSummary({ report, maxSources = 3 }: Props) {
-  const conditions = report.conditions ?? []
+  // 백엔드가 두 칸에 같은 목록을 주면 한 묶음으로 합친다(app/judgment.ts reasonGroups)
+  const { title, reasons, conditions, merged } = reasonGroups(report)
   return (
     <div className="flex flex-col">
-      <FieldLabel tone="dim">판정 이유 {report.verdict_reasons.length}</FieldLabel>
+      <FieldLabel tone="dim">
+        {title} {reasons.length}
+      </FieldLabel>
       <ol className="mt-1">
-        {report.verdict_reasons.map((item, i) => (
-          <Reason key={i} n={i + 1} report={report} item={item} maxSources={maxSources} />
+        {reasons.map((item, i) => (
+          <VerdictReason key={i} n={i + 1} report={report} item={item} maxSources={maxSources} />
         ))}
       </ol>
-      <FieldLabel tone="dim" className="mt-3">
-        조건부일 때 할 일 {conditions.length}
-      </FieldLabel>
-      {conditions.length > 0 ? (
-        <ol className="mt-1">
-          {conditions.map((item, i) => (
-            <Reason key={i} n={i + 1} report={report} item={item} maxSources={maxSources} />
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-1 text-body-sm text-ink-3">없음 · 자동 판정이 {report.verdict}입니다.</p>
+      {!merged && (
+        <>
+          <FieldLabel tone="dim" className="mt-3">
+            조건부일 때 할 일 {conditions.length}
+          </FieldLabel>
+          {conditions.length > 0 ? (
+            <ol className="mt-1">
+              {conditions.map((item, i) => (
+                <VerdictReason key={i} n={i + 1} report={report} item={item} maxSources={maxSources} />
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1 text-body-sm text-ink-3">없음 · 자동 판정이 {report.verdict}입니다.</p>
+          )}
+        </>
       )}
     </div>
   )
 }
 
-function Reason({ n, report, item, maxSources }: { n: number; report: JudgmentReport; item: ReasonItem; maxSources: number }) {
+/** 판정 이유 하나: 규칙 · 도장 · 판정 주체 · 대상 · 설명 · 출처. 판정 요약 목록과 4단계의 이유 하나 칸(ReasonPanel)이 같이 쓴다 */
+export function VerdictReason({ n, report, item, maxSources = 3 }: { n: number; report: JudgmentReport; item: ReasonItem; maxSources?: number }) {
   const t = reasonTarget(report, item)
   const notice = (item.notice_sources ?? []).slice(0, maxSources)
   const company = (item.company_sources ?? []).slice(0, maxSources)

@@ -4,8 +4,8 @@ import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { VerdictSummary } from '../../components/VerdictSummary'
-import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult, UsefulCard } from '../../data/back/types'
+import { VerdictReason, VerdictSummary } from '../../components/VerdictSummary'
+import type { EvaluationItem, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, UsefulCard } from '../../data/back/types'
 import { MyRating } from './MyRating'
 
 /** 근거 칸 틀: 제목 줄 + 스크롤하는 몸 + (있으면) 아래 줄. DESIGN.md 근거 칸 */
@@ -38,7 +38,7 @@ const Text = ({ children }: { children: string }) => (
   </p>
 )
 
-/** 판정 요약(결론 탭의 "판정" 줄) */
+/** 판정 요약(결론 탭 맨 위 "판정 요약 전체 보기" 줄) */
 export function SummaryPanel({ report }: { report: JudgmentReport }) {
   const v = VERDICT_MARK[report.verdict]
   const topicInReasons = report.verdict_reasons.some((x) => !reasonTarget(report, x).requirement)
@@ -59,6 +59,21 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
 }
 
 /** 회사 근거 카드 하나. 보고서에 내용이 없으면 ID 와 그 사실만 */
+/** 결론 탭에서 요구 번호가 없는 이유 줄(사업 영역 · 유사 실적 등)을 골랐을 때: 그 이유 하나 */
+export function ReasonPanel({ report, item, group, n }: { report: JudgmentReport; item: ReasonItem; group: string; n: number }) {
+  const v = VERDICT_MARK[report.verdict]
+  return (
+    <Panel label={`${group} ${n}`} title={item.rule} right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot={`자동 판정의 ${group} 가운데 ${n}번째입니다. 전체는 맨 위 "판정 요약 전체 보기"를 누르면 봅니다.`}>
+      <div className="px-5 py-2.5">
+        <FieldLabel tone="dim">{group}</FieldLabel>
+        <ol className="mt-1">
+          <VerdictReason n={n} report={report} item={item} />
+        </ol>
+      </div>
+    </Panel>
+  )
+}
+
 function Card({ id, card }: { id: string; card?: UsefulCard }) {
   if (!card)
     return (

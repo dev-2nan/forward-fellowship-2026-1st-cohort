@@ -80,3 +80,12 @@ export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
 }
 /** 평가 기준 원문에서 "평가항목:" 부분만 줄 제목으로 */
 export const evalTitle = (x: EvaluationItem) => x.text.split('평가항목: ')[1]?.split(' | ')[0] ?? x.text
+
+/** 판정 이유와 조건부일 때 할 일을 화면에 어떻게 나눌지.
+ *  백엔드는 조건부 권장일 때 두 칸에 같은 목록을 넣고(back/bidkit/judging/verdict.py decide_verdict), 그 밖의 판정에는 할 일을 비워 준다.
+ *  같으면 한 묶음("판정 이유 · 확인할 것")으로 합쳐 두 번 보이지 않게 한다. 백엔드가 다르게 주면 지금처럼 두 묶음으로 나눈다 */
+export function reasonGroups(report: JudgmentReport): { title: string; reasons: ReasonItem[]; conditions: ReasonItem[]; merged: boolean } {
+  const conditions = report.conditions ?? []
+  const merged = conditions.length > 0 && JSON.stringify(conditions) === JSON.stringify(report.verdict_reasons)
+  return { title: merged ? '판정 이유 · 확인할 것' : '판정 이유', reasons: report.verdict_reasons, conditions: merged ? [] : conditions, merged }
+}
