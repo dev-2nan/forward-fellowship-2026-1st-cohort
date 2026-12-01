@@ -385,7 +385,7 @@ components:
 
 ### Navigation
 - **App bar:** 높이 40px, band 바탕, 좌우 20px, 14px. 왼쪽에 회사·팀 이름(600, 건물 아이콘)과 링크(band-ink-2), 오른쪽에 사용자 이름. 링크 hover는 band-2 면과 band-ink 글자, 4px 모서리. 제품 이름은 정해지지 않았으므로 쓰지 않는다.
-- **Filter tabs:** 14px 600 글자 + 고정폭 건수. 활성은 ink 글자와 2px ink 밑줄, 비활성은 ink-3. 탭 사이 20px.
+- **Filter tabs:** 14px 600 글자 + 고정폭 건수. 건수가 둘이면 "꼭 볼 것 / 전체"(예: 자격 요구 `16 / 245`)를 둘 다 같은 고정폭으로 찍는다(`part`). 활성은 ink 글자와 2px ink 밑줄, 비활성은 ink-3. 탭 사이 20px.
 
 ### Waybill Header (signature)
 라벨 붙은 운송장 칸 한 줄. 각 칸은 11px 라벨(ink-2) 위에 15px 600 값, 칸 사이는 `ink/20` 세로 괘선. 공고번호는 접두·접미(ink-2)와 19px 고정폭 코드로 등기번호처럼 세운다. head 면 위에 놓인다.

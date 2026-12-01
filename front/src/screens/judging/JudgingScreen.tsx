@@ -125,7 +125,7 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
           )}
           {recordId && (
             <AgentProgress
-              title={view.failed ? '분석을 멈췄습니다' : '에이전트가 공고를 분석하는 중'}
+              title={view.failed ? '분석을 멈췄습니다' : 'AI가 공고를 분석하는 중'}
               progress={view.bar}
               steps={view.steps.length > 0 ? view.steps : [{ label: '분석 준비', state: 'current' }]}
               finished={view.done}

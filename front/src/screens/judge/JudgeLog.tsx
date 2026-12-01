@@ -1,11 +1,11 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { Tabs } from '../../components/ui/Tabs'
+import { type TabItem, Tabs } from '../../components/ui/Tabs'
 import type { LogGroup, Tab } from './items'
 
 type Props = {
-  tabs: { key: Tab; label: string; count?: number }[]
+  tabs: TabItem<Tab>[]
   tab: Tab
   onTab: (t: Tab) => void
   groups: LogGroup[]

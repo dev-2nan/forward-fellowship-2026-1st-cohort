@@ -33,8 +33,8 @@ export function tabItems(r: JudgmentReport) {
   const e = evals(r)
   return [
     { key: 'conclusion' as Tab, label: '결론', count: r.verdict_reasons.length },
-    { key: 'qualification' as Tab, label: `자격 요구 ${q.filter((x) => !LOW_STATUS.has(x.status)).length} /`, count: q.length },
-    { key: 'evaluation' as Tab, label: `평가 항목 ${e.filter((x) => !LOW_EVAL.has(x.type)).length} /`, count: e.length },
+    { key: 'qualification' as Tab, label: '자격 요구', part: q.filter((x) => !LOW_STATUS.has(x.status)).length, count: q.length },
+    { key: 'evaluation' as Tab, label: '평가 항목', part: e.filter((x) => !LOW_EVAL.has(x.type)).length, count: e.length },
     { key: 'other' as Tab, label: '기타 요구', count: others(r).length },
   ]
 }
