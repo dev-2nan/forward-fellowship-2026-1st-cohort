@@ -27,7 +27,8 @@ export default function App() {
   const route = useRoute()
   const flow = useFlow(route)
   // 4단계에서 저장한 최종 판정. 실제 기록이면 백엔드에도 저장돼 있고, 예시 보고서면 여기에만 있다
-  const [review, setReview] = useState<Review>()
+  // 어느 기록의 검토인지 함께 둔다. 다른 기록(다른 공고)의 보고서에 이 값이 섞이지 않게 5단계는 기록 번호가 같을 때만 쓴다
+  const [saved, setSaved] = useState<{ recordId?: string; review: Review }>()
   const number = flow.current.notice?.numberCode
   useEffect(() => {
     document.title = number ? `${TITLES[route]} · ${number}` : TITLES[route]
@@ -70,9 +71,9 @@ export default function App() {
       case 'judging':
         return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} />
       case 'judge':
-        return <EligibilityCheck recordId={flow.recordId} onSaved={setReview} onNext={() => go('report')} />
+        return <EligibilityCheck recordId={flow.recordId} onSaved={(review) => setSaved({ recordId: flow.recordId, review })} onNext={() => go('report')} />
       case 'report':
-        return <ReportScreen recordId={flow.recordId} review={review} onBack={() => go('judge')} />
+        return <ReportScreen recordId={flow.recordId} review={saved && saved.recordId === flow.recordId ? saved.review : undefined} onBack={() => go('judge')} />
     }
   }
 }

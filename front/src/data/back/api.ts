@@ -49,6 +49,8 @@ async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: Body
   if (res.status === 502 || res.status === 503 || res.status === 504) throw new BackOffline('분석 백엔드에 연결하지 못했습니다.')
   const data: unknown = await res.json().catch(() => null)
   if (!res.ok) throw new BackError(res.status, detail(data) ?? `분석 백엔드가 요청을 처리하지 못했습니다 (${res.status}).`)
+  // 백엔드는 늘 JSON 을 준다. 성공인데 JSON 이 아니면 다른 서버(주소 설정 오류로 받은 웹 페이지 등)의 응답이다
+  if (data === null) throw new BackError(res.status, '분석 백엔드의 응답이 아닙니다(JSON 이 아님). VITE_BACK_URL 과 개발 서버 프록시 설정을 확인하세요.')
   return data as T
 }
 

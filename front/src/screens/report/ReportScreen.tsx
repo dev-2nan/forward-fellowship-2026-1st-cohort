@@ -42,7 +42,8 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
   const auto = VERDICT_MARK[report.verdict]
   const qual = report.requirements.filter((x) => x.kind === '자격')
   const key = qual.filter((x) => KEY_STATUS.has(x.status))
-  const submit = qual.filter((x) => x.status === '제출 준비')
+  // 제출 준비는 자격 요구만이 아니라 요구 전체에서 모은다(백엔드 보고서 report_text.py 와 같다)
+  const submit = report.requirements.filter((x) => x.status === '제출 준비')
   const count = (s: string) => key.filter((x) => x.status === s).length
   const topicInReasons = report.verdict_reasons.some((x) => !report.requirements.some((r) => x.subject?.startsWith(`${r.number} `)))
 

@@ -54,10 +54,13 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
   const add = (picked: File[]) => {
     const next = picked.map((f) => entry(f.name, f.size, '직접 올림', f))
     setFiles((prev) => [...prev.filter((p) => !next.some((n) => n.name === p.name)), ...next])
+    // 목록이 바뀌면 앞서 올린 기록을 다시 쓰지 않는다(같은 이름의 다른 파일로 바꿨을 수 있다)
+    setUploaded(undefined)
     setError(undefined)
   }
   const remove = (name: string) => {
     setFiles((prev) => prev.filter((f) => f.name !== name))
+    setUploaded(undefined)
     setError(undefined)
   }
 
