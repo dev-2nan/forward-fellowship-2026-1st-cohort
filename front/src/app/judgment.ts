@@ -104,3 +104,20 @@ export function llmGaps(report: JudgmentReport): { pending: string[]; refused: s
   const refused = report.llm?.refused ?? []
   return { pending, refused, count: pending.length + refused.length }
 }
+
+/** 기초 정리가 분석 직전에 자동으로 돌았다는 알림의 머리말. 이것만 경고가 아니다(back/bidkit/workflows.py refresh_environment 의 문구) */
+const REFRESHED = '분석 전에 환경세팅을 자동으로 갱신함'
+
+/** 판정을 믿기 전에 확인할 것. 백엔드가 보고서에 남긴 문제(problems)와 기초 정리 메모(environment_notes)를 나눈다.
+ *  noCompany: 회사 자료 기초 정리 없이 분석됨(environment_built_at 이 비어 있음). 회사 자료와 비교하지 못한 판정이라 쓸 수 없다.
+ *  warnings: 판정 근거가 빈약할 수 있는 것(공고문으로 볼 문서 없음, 기초 정리 갱신 실패 등). notes: 단순 알림(자동 갱신함) */
+export function reportChecks(report: JudgmentReport): { noCompany: boolean; warnings: string[]; notes: string[] } {
+  const env = report.environment_notes ?? []
+  const noCompany = !report.environment_built_at
+  return {
+    noCompany,
+    // 회사 자료 없이 분석됐으면 기초 정리 메모("갱신하지 못해 저장된 카드로 분석함")는 같은 말을 되풀이하므로 뺀다
+    warnings: [...(report.problems ?? []), ...(noCompany ? [] : env.filter((n) => !n.startsWith(REFRESHED)))],
+    notes: env.filter((n) => n.startsWith(REFRESHED)),
+  }
+}
