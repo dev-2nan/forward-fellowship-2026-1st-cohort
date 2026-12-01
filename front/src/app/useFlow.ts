@@ -37,17 +37,17 @@ export function useFlow(route: Route) {
 
   const picked = shortlist.find((n) => n.noticeId === pickedId) ?? shortlist[0]
 
-  // 화면 머리: 2단계에서는 보고 있는 공고, 그 밖에는 3단계로 넘긴 공고. 1·2단계에서 없으면 빈 머리,
-  // 3단계 · 4단계 처리 중에서 없으면 "직접 올린 공고" 빈 머리(분석 백엔드에 붙어 있어 예시를 띄우면 안 된다).
-  // 4단계 판정 · 5단계 보고서는 아직 예시 데이터라 고른 공고가 없으면 예시 공고를 보인다
+  // 화면 머리: 2단계에서는 보고 있는 공고, 그 밖에는 3단계로 넘긴 공고. 고른 공고가 없으면 빈 머리에 안내를 적는다
+  // (1 · 2단계: 아직 고르지 않음, 3단계 이후: 직접 올린 공고, 4 · 5단계에 기록도 없으면: 예시 보고서). 앱에서는 예시 공고 머리를 띄우지 않는다
   const early = route === 'search' || route === 'select'
-  const direct = route === 'upload' || route === 'judging'
+  const late = route === 'judge' || route === 'report'
   const headerSource = route === 'select' ? (picked ?? chosen) : chosen
-  const current: Current = {
-    notice: headerSource ? toHeader(headerSource) : early || direct ? null : undefined,
-    emptyNote: !headerSource && direct ? '직접 올린 공고 · 공고 정보는 분석이 끝나면 공고 파일에서 읽은 값으로 보입니다' : undefined,
-    stamps,
-  }
+  const emptyNote = early
+    ? undefined
+    : late && !recordId
+      ? '예시 보고서 · 분석한 기록이 없어 예시 공고의 판정 보고서를 보여 줍니다'
+      : '직접 올린 공고 · 공고 정보는 분석이 끝나면 공고 파일에서 읽은 값으로 보입니다'
+  const current: Current = { notice: headerSource ? toHeader(headerSource) : null, emptyNote: headerSource ? undefined : emptyNote, stamps }
 
   return {
     current,

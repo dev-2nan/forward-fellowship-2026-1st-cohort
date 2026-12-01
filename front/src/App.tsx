@@ -3,6 +3,7 @@ import { CurrentContext } from './app/current'
 import { go, type Route, useRoute } from './app/route'
 import { useFlow } from './app/useFlow'
 import { keepCollectorAlive } from './data/api'
+import type { Review } from './data/back/types'
 import type { Approval } from './data/types'
 import { EligibilityCheck } from './screens/judge/EligibilityCheck'
 import { JudgingScreen } from './screens/judging/JudgingScreen'
@@ -25,7 +26,9 @@ const TITLES: Record<Route, string> = {
 export default function App() {
   const route = useRoute()
   const flow = useFlow(route)
-  const [approvals, setApprovals] = useState<Record<string, Approval | undefined>>({})
+  const [approvals] = useState<Record<string, Approval | undefined>>({})
+  // 4단계에서 저장한 최종 판정. 실제 기록이면 백엔드에도 저장돼 있고, 예시 보고서면 여기에만 있다
+  const [, setReview] = useState<Review>()
   const number = flow.current.notice?.numberCode
   useEffect(() => {
     document.title = number ? `${TITLES[route]} · ${number}` : TITLES[route]
@@ -68,7 +71,7 @@ export default function App() {
       case 'judging':
         return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} />
       case 'judge':
-        return <EligibilityCheck approvals={approvals} onApprove={(key, a) => setApprovals((prev) => ({ ...prev, [key]: a }))} onNext={() => go('report')} />
+        return <EligibilityCheck recordId={flow.recordId} onSaved={setReview} onNext={() => go('report')} />
       case 'report':
         return <ReportScreen approvals={approvals} onBack={() => go('judge')} />
     }

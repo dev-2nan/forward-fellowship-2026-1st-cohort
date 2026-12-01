@@ -3,7 +3,7 @@
    색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
 import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
 import type { BadgeTone } from '../components/ui/StatusBadge'
-import type { CardSource, Evidence, JudgmentReport, ReasonItem, RequirementResult, RequirementStatus, TopicFit, Verdict } from '../data/back/types'
+import type { CardSource, Evidence, JudgmentReport, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
 import type { SourceRef } from '../data/types'
 import { fileFormat } from './format'
 
@@ -58,3 +58,16 @@ export function reasonTarget(report: JudgmentReport, item: ReasonItem): { mark: 
   const fit = report.topic?.fit ?? '확인 필요'
   return { mark: TOPIC_MARK[fit], label: fit, explanation: item.explanation || report.topic?.reason || '', decidedBy: decidedBy(item.decided_by || report.topic?.decided_by) }
 }
+
+/** 보고서에 내용이 실린 회사 카드(활용 정보 · 유사 실적 · 결과 피드백). 요구 · 평가 항목은 카드 ID 만 갖고 있어 여기서 찾는다.
+ *  없으면 그 카드의 내용은 보고서에 없다(백엔드에 요구별 근거 추가를 요청해 둠) */
+export function cardsById(r: JudgmentReport): Map<string, UsefulCard> {
+  const all = [...Object.values(r.useful ?? {}).flat(), ...(r.similar_performance ?? []), ...(r.feedback_all ?? [])]
+  return new Map(all.map((c) => [c.card_id, c]))
+}
+
+/** 카드 한 줄 요약: 백엔드 label("실적 | 엑셀 정리 | …")을 화면 구분자로 */
+export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
+
+/** 카드 내용(card)에 담긴 출처들 */
+export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]

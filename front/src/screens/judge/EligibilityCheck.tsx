@@ -1,36 +1,140 @@
-import { useState } from 'react'
-import { StepFrame, WorkArea } from '../../components/StepFrame'
-import { requirements } from '../../data/mock/notice'
-import type { Approval } from '../../data/types'
-import { DecisionBar } from './DecisionBar'
-import { EvidencePanel } from './EvidencePanel'
-import { type Filter, RequirementLog } from './RequirementLog'
-
-type Approvals = Record<string, Approval | undefined>
+import { useMemo, useState } from 'react'
+import { cardsById } from '../../app/judgment'
+import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
+import { Callout } from '../../components/ui/Callout'
+import { saveReview } from '../../data/back/api'
+import type { JudgmentReport, QualitativeRating, Review, Verdict } from '../../data/back/types'
+import { FinalDecisionBar } from './FinalDecisionBar'
+import { EvaluationPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
+import { findSelected, firstKey, groupsFor, type Tab, tabItems } from './items'
+import { JudgeLog } from './JudgeLog'
+import { useJudgment } from './useJudgment'
 
 type Props = {
-  /** 값 승인 기록. 앱에서는 보고서와 공유하려고 밖에서 넘기고, 스토리에서는 비워 두면 화면 안에서 들고 있는다 */
-  approvals?: Approvals
-  onApprove?: (key: string, approval: Approval | undefined) => void
+  /** 3단계에서 분석을 시작한 기록. 없으면 예시 보고서 */
+  recordId?: string
+  /** 최종 판정을 저장했을 때(예시 보고서면 저장하지 않고 이 값만 넘긴다) */
+  onSaved?: (review: Review) => void
   onNext?: () => void
 }
 
-/** 4단계 적합/부적합 확인. 에이전트가 내린 요건별 판정의 근거와 출처를 보여 주고, 참여 판단 보고서로 넘긴다.
- *  자료끼리 값이 다르면 사람이 값을 승인한다. 판정 자체는 에이전트가 다시 내린다. */
-export function EligibilityCheck({ approvals: outer, onApprove: outerApprove, onNext }: Props) {
-  const [selectedId, setSelectedId] = useState('R-08')
-  const [filter, setFilter] = useState<Filter>('all')
-  const [local, setLocal] = useState<Approvals>({})
-  const approvals = outer ?? local
-  const onApprove = outerApprove ?? ((key: string, a: Approval | undefined) => setLocal((prev) => ({ ...prev, [key]: a })))
-  const selected = requirements.find((r) => r.id === selectedId) ?? requirements[0]
+/** 4단계 적합 판정. 분석 백엔드의 판정 보고서를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처를 보여 주고,
+ *  사람이 최종 판정 · 이유 · 정성 평가를 정해 저장한다(POST /records/{id}/reviews). 자동 판정은 참고 의견이다. */
+export function EligibilityCheck({ recordId, onSaved, onNext }: Props) {
+  const j = useJudgment(recordId)
+  if (j.state !== 'ready')
+    return (
+      <StepFrame step="judge" footer={<StepBar summary={<p role="status">{j.state === 'loading' ? '판정 보고서를 불러오는 중' : '판정 보고서를 불러오지 못했습니다'}</p>} />}>
+        <WorkArea layout="center">
+          {j.state === 'loading' ? (
+            <p className="text-body text-ink-3">판정 보고서를 불러오는 중</p>
+          ) : (
+            <Callout kind="error" title="판정 보고서를 불러오지 못했습니다" className="max-w-[640px]">
+              {j.message}
+            </Callout>
+          )}
+        </WorkArea>
+      </StepFrame>
+    )
+  // 보고서가 바뀌면(다른 기록) 고른 값과 입력을 처음부터 다시 잡는다
+  return <Judge key={j.report.group_id} report={j.report} last={j.reviews.at(-1)} sample={j.sample} recordId={recordId} onSaved={onSaved} onNext={onNext} />
+}
+
+type JudgeProps = Props & { report: JudgmentReport; last?: Review; sample: boolean }
+
+function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) {
+  const [tab, setTab] = useState<Tab>('conclusion')
+  const [selectedKey, setSelectedKey] = useState('summary')
+  // 이미 저장한 검토가 있으면 그 값으로 시작한다(사람이 정한 값). 없으면 비워 둔다(자동 판정을 미리 골라 두지 않는다)
+  const [final, setFinal] = useState<Verdict | undefined>(last?.final_verdict)
+  const [reason, setReason] = useState(last?.reason ?? '')
+  const [ratings, setRatings] = useState<Record<string, QualitativeRating>>(last?.ratings ?? {})
+  const [errors, setErrors] = useState<{ verdict?: string; reason?: string }>({})
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string>()
+
+  const cards = useMemo(() => cardsById(report), [report])
+  const groups = groupsFor(report, tab, ratings)
+  const selected = findSelected(report, selectedKey)
+
+  const changeTab = (t: Tab) => {
+    setTab(t)
+    setSelectedKey(firstKey(groupsFor(report, t, ratings)))
+  }
+
+  const save = async () => {
+    const next: typeof errors = {}
+    if (!final) next.verdict = '최종 판정을 고르세요.'
+    else if (final !== report.verdict && !reason.trim()) next.reason = `자동 판정(${report.verdict})과 다르게 골랐습니다. 이유를 적어 주세요.`
+    setErrors(next)
+    if (!final || next.reason) return
+    const kept = Object.fromEntries(Object.entries(ratings).filter(([, r]) => r.rating || r.memo?.trim()))
+    const body = { final_verdict: final, reason: reason.trim(), ratings: kept, memo: '' }
+    if (sample || !recordId) {
+      // 예시 보고서는 백엔드에 기록이 없어 저장하지 않는다. 보고서 화면에 보이도록 값만 넘긴다
+      onSaved?.({ reviewer: '예시', saved_at: new Date().toISOString(), automatic_verdict: report.verdict, ...body })
+      onNext?.()
+      return
+    }
+    setSaving(true)
+    setSaveError(undefined)
+    try {
+      onSaved?.(await saveReview(recordId, body))
+      onNext?.()
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <StepFrame step="judge" footer={<DecisionBar items={requirements} onNext={onNext} />}>
+    <StepFrame
+      step="judge"
+      footer={
+        <FinalDecisionBar
+          automatic={report.verdict}
+          value={final}
+          reason={reason}
+          onChange={(v) => {
+            setFinal(v)
+            setErrors({})
+          }}
+          onReason={setReason}
+          onSave={save}
+          saving={saving}
+          errors={errors}
+        />
+      }
+    >
       {/* 목록과 근거 칸이 각자 스크롤하므로 작업 영역 자체는 스크롤하지 않는다 */}
       <WorkArea layout="split" scroll={false}>
-        <RequirementLog items={requirements} selectedId={selected.id} filter={filter} onFilter={setFilter} onSelect={setSelectedId} />
-        <EvidencePanel req={selected} approvals={approvals} onApprove={onApprove} />
+        <div className="flex min-h-0 min-w-0 flex-col gap-3">
+          {sample && (
+            <Callout kind="note" title="예시 보고서입니다">
+              분석한 기록이 없어 예시 공고의 보고서를 보여 줍니다(회사 쪽 값은 예시). 최종 판정은 저장되지 않고 5단계 보고서에만 보입니다.
+            </Callout>
+          )}
+          {saveError && (
+            <Callout kind="error" title="최종 판정을 저장하지 못했습니다">
+              {saveError}
+            </Callout>
+          )}
+          <JudgeLog tabs={tabItems(report)} tab={tab} onTab={changeTab} groups={groups} selectedKey={selectedKey} onSelect={setSelectedKey} />
+        </div>
+        {selected.kind === 'requirement' ? (
+          <RequirementPanel report={report} item={selected.item} cards={cards} />
+        ) : selected.kind === 'evaluation' ? (
+          <EvaluationPanel
+            item={selected.item}
+            cards={cards}
+            rating={ratings[selected.item.number]}
+            onRating={(r) => setRatings((prev) => ({ ...prev, [selected.item.number]: r }))}
+            saving={saving}
+          />
+        ) : (
+          <SummaryPanel report={report} />
+        )}
       </WorkArea>
     </StepFrame>
   )

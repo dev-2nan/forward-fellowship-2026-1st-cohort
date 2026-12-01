@@ -2,8 +2,8 @@
 
 이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. **디자인 시스템과 1~5단계 화면**이 있다.
 1·2단계(공고 탐색·선택)는 **수집기**(`../collector/`, Flask, 127.0.0.1:8766)를 백엔드로 부른다(`src/data/api.ts`, 개발 서버 프록시 `/collector`).
-3단계(업로드)와 4단계 처리 중은 **분석 백엔드**(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부른다(`src/data/back/`, 개발 서버 프록시 `/back`).
-4단계 판정 근거와 5단계 보고서는 아직 `src/data/mock/`의 **더미 데이터**(예시 공고)다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
+3단계(업로드), 4단계(처리 중 · 판정 근거 · 최종 판정)는 **분석 백엔드**(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부른다(`src/data/back/`, 개발 서버 프록시 `/back`).
+분석한 기록이 없으면(스토리, 바로 연 화면) `src/data/mock/judgment.ts`의 예시 보고서를 "예시"라고 밝히고 쓴다. 5단계 보고서는 아직 옛 예시 데이터다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
 
 ## 화면과 경로
 
@@ -15,7 +15,7 @@
 | `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
 | `#/upload` | `UploadScreen`: 파일 목록(2단계에서 받은 파일로 시작, 직접 추가 · 빼기) + 분석할 공고. "적합 판정 시작"이 목록에 남은 파일을 분석 백엔드에 올리고(수집기 파일은 수집기에서 내용을 받아 옴) 분석을 시작한다(`upload/start.ts`) | 3 파일 업로드 |
 | `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계를 보여 준다(`judging/progress.ts`). 끝나면 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
-| `#/judge` | `EligibilityCheck`: 요건별 판정 근거, 값 승인 | 4 적합 판정 |
+| `#/judge` | `EligibilityCheck`: 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`) | 4 적합 판정 |
 | `#/report` | `ReportScreen`: 판단 보고서. 탭 4개(검증 · 비검증 · 지난 제안서 · 필수서류), PDF 내보내기 | 5 판단 보고서 |
 
 모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 값 승인 기록은 `App.tsx`가 들고 4·5단계에 넘긴다.
@@ -63,7 +63,7 @@ src/
 │                       TrackBar, CandidatePicker, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
 │  ├─ search/(SearchForm, query)  select/(NoticeDetail)
-│  ├─ upload/  judging/  judge/(RequirementLog, EvidencePanel, DecisionBar)  report/(ReportRows, approval)
+│  ├─ upload/(start, ChosenNotice)  judging/(progress)  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating, useJudgment)  report/(ReportRows, approval)
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
 │  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)
