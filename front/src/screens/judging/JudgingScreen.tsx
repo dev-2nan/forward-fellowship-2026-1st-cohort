@@ -11,6 +11,9 @@ import { progressView } from '../../app/progress'
 /** 진행 알림을 다시 읽는 간격. 분석 하나는 보통 몇십 초~4분이다(back/handover/README.md 4절) */
 const POLL_MS = 2000
 
+/** 분석 단계 수(back/README.md "분석 9단계"). 첫 진행 알림이 오기 전에도 이만큼 줄을 그려 두어 칸 높이가 늘어나지 않게 한다 */
+const EXPECTED_STAGES = 9
+
 type Props = {
   /** 3단계에서 분석을 시작한 기록 */
   recordId?: string
@@ -106,8 +109,9 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
         />
       }
     >
-      <WorkArea layout="center">
-        <div className="flex w-full max-w-[640px] flex-col gap-3">
+      {/* 3단계의 두 칸을 합친 폭으로 위에서부터 그린다. 가운데 좁은 상자로 줄어들면 3단계에서 넘어올 때 화면이 갑자기 작아 보인다 */}
+      <WorkArea layout="page">
+        <div className="flex w-full min-w-0 flex-col gap-3">
           {!recordId && (
             <Callout kind="empty" title="분석을 시작한 기록이 없습니다" action={back}>
               3단계에서 공고 파일을 올리고 "적합 판정 시작"을 누르면 여기에서 진행이 보입니다.
@@ -127,14 +131,19 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
             <AgentProgress
               title={view.failed ? '분석을 멈췄습니다' : 'AI가 공고를 분석하는 중'}
               progress={view.bar}
-              steps={view.steps.length > 0 ? view.steps : [{ label: '분석 준비', state: 'current' }]}
+              steps={view.steps.length > 0 ? view.steps : placeholderSteps}
               finished={view.done}
               total={view.total}
             />
           )}
-          {recordId && <p className="text-center text-caption text-ink-3">기록 {recordId} · 분석 하나는 보통 몇십 초에서 4분 걸립니다.</p>}
+          {recordId && <p className="text-caption text-ink-3">기록 {recordId} · 분석 하나는 보통 몇십 초에서 4분 걸립니다.</p>}
         </div>
       </WorkArea>
     </StepFrame>
   )
 }
+
+/** 첫 진행 알림이 오기 전의 줄. 단계 이름은 백엔드가 알려 주므로 번호만 둔다(progress.ts 와 같은 규칙) */
+const placeholderSteps = Array.from({ length: EXPECTED_STAGES }, (_, i) =>
+  i === 0 ? { label: '분석 준비', state: 'current' as const } : { label: `${i + 1}단계`, state: 'waiting' as const },
+)

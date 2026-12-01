@@ -92,10 +92,13 @@ export const 단계3_받지_않는_형식: Story = {
 }
 
 /** 1단계 "예시 결과"(수집기 미연결)에서 고른 공고: 파일을 실제로 받지 않았으므로 올릴 수 없다고 밝힌다. */
-export const 단계3_예시_공고: Story = { render: () => <UploadScreen notice={picked} received={sampleReceived[picked.noticeId]} /> }
+export const 단계3_예시_공고: Story = { render: () => <UploadScreen received={sampleReceived[picked.noticeId]} /> }
 
 /** 분석 중: 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 준다. 알림 문구는 back/README.md 의 실제 출력, 시각은 예시. */
 export const 단계4_처리_중: Story = { render: () => <JudgingView recordId="20261201-134049_e2b50e" events={progressRunning} /> }
+
+/** "적합 판정 시작"을 누른 직후: 진행 알림이 아직 하나도 오지 않은 상태. */
+export const 단계4_시작_직후: Story = { render: () => <JudgingView recordId="20261201-134049_e2b50e" events={[]} /> }
 
 /** 분석을 마친 순간. 앱에서는 곧바로 판정 근거 화면으로 넘어간다. */
 export const 단계4_처리_끝: Story = { render: () => <JudgingView recordId="20261201-134049_e2b50e" events={progressFinished} /> }
