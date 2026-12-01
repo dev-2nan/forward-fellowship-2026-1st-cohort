@@ -636,6 +636,11 @@ import { SourceChip } from '../components/SourceChip'
     <div class="fd-row"><span class="ftag solo">HWPX</span><span>제안요청서.hwpx</span><span class="sz">1.2MB</span><span class="st cur"><svg class="i" data-i="loader"></svg>텍스트 추출 중</span></div>
     <div class="fd-row"><span class="ftag solo">HWP</span><span>제출서식.hwp</span><span class="sz">96KB</span><span class="st err"><svg class="i" data-i="alert"></svg>암호가 걸린 파일 · 암호를 풀고 다시 올리세요</span></div>
   </div></div>
+  <p class="cap" style="margin-top:12px">분석 백엔드에 올리기 전(3단계): 파일은 아직 읽지 않은 "올릴 준비"이고, 줄 끝 "빼기"(밑줄 글자 버튼)로 목록에서 뺀다. 목록에 남은 파일만 올린다.</p>
+  <div class="canvas" style="margin-top:8px"><div class="fd">
+    <div class="fd-row" style="grid-template-columns:auto minmax(0,1fr) 72px minmax(0,1.2fr) auto"><span class="ftag solo">HWP</span><span>입찰공고문(유의서 포함).hwp</span><span class="sz">412KB</span><span class="st"><svg class="i" data-i="fileup"></svg>수집기에서 받음</span><button class="rm">빼기</button></div>
+    <div class="fd-row" style="grid-template-columns:auto minmax(0,1fr) 72px minmax(0,1.2fr) auto"><span class="ftag solo">HWPX</span><span>제안요청서.hwpx</span><span class="sz">1.2MB</span><span class="st"><svg class="i" data-i="fileup"></svg>직접 올림</span><button class="rm">빼기</button></div>
+  </div></div>
   <div class="canvas" style="margin-top:12px"><div class="fd" style="max-width:420px"><div class="fd-zone over"><svg class="i" data-i="upload" style="width:20px;height:20px;color:var(--color-track-ink)"></svg><b>끌어 오는 중</b></div></div></div>
   <p class="cap" style="margin-top:8px">파일 크기는 시안용 예시</p>
 </section>
@@ -656,7 +661,7 @@ import { SourceChip } from '../components/SourceChip'
   <table class="spec"><thead><tr><th>단계</th><th>작업 영역</th><th>규칙</th></tr></thead><tbody>
     <tr><td>1 공고 탐색</td><td class="v">NoticeLog(체크) + 검색 조건 칸</td><td>R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날(고정폭). 카드 타일 금지. 수집기가 꺼지면 Callout error + 예시 결과, 예시 · 데모는 Callout note로 밝힌다</td></tr>
     <tr><td>2 공고 선택</td><td class="v">NoticeLog(선택 원) + 고른 공고 칸</td><td>원문 열기 · 첨부파일 받기는 보조 버튼. 첨부를 받아야 "이 공고로 파일 업로드"가 켜진다</td></tr>
-    <tr><td>3 파일 업로드</td><td class="v">FileDrop + Callout error</td><td>읽지 못한 파일은 원인과 할 일을 적는다</td></tr>
+    <tr><td>3 파일 업로드</td><td class="v">FileDrop(빼기) + 분석할 공고(FieldRow) + Callout error</td><td>목록에 남은 파일만 분석 백엔드에 올린다. 공고문에서 읽은 값 · 요건 수는 4단계에서 보인다</td></tr>
     <tr><td>4 처리 중</td><td class="v">AgentProgress</td><td>판정이 나오기 전. 셀 수 있는 것만 센다</td></tr>
     <tr><td>4 적합 판정</td><td class="v">RequirementLog + EvidencePanel</td><td>값 충돌은 CandidatePicker</td></tr>
     <tr><td>5 판단 보고서</td><td class="v">문서 한 장 · 본문 최대 800px</td><td>종합 판정 → 부족한 자료 → 해야 할 일. 문장 속 숫자마다 출처 칩, 승인한 값에는 승인자·시각</td></tr>
@@ -676,6 +681,7 @@ var ICONS = {
   missing: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
   slash: '<circle cx="12" cy="12" r="10"/><line x1="9" x2="15" y1="15" y2="9"/>',
+  fileup: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/>',
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',

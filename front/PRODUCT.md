@@ -11,7 +11,7 @@ web
 ## Stack
 
 React + Vite + TypeScript, Tailwind CSS v4, Storybook. 기초 컴포넌트는 shadcn/ui 대신 자체로 둔다(근거는 DESIGN.md Components 절).
-분석 백엔드는 다른 팀원이 맡는 Python `bidkit` 패키지다(`../back/`). API 규약은 아직 정하지 않았고, 프론트는 API 주소를 환경변수로 받을 예정이다(아직 연결 없음, 3단계부터 더미 데이터로 동작).
+분석 백엔드는 다른 팀원이 맡는 Python `bidkit` 패키지다(`../back/`, 규약은 `../back/handover/README.md`). 주소는 `VITE_BACK_URL`(기본 `/back`, 개발 서버가 127.0.0.1:8765로 넘김). 3단계 업로드와 4단계 처리 중이 연결돼 있고, 4단계 판정 근거와 5단계 보고서는 아직 예시 데이터다.
 1·2단계(공고 탐색·선택)는 수집기(`../collector/`, Flask)를 백엔드로 부른다. 주소는 `VITE_COLLECTOR_URL`(기본 `/collector`, 개발 서버가 127.0.0.1:8766로 넘김).
 
 ## Users

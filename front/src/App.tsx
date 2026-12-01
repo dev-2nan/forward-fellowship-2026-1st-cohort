@@ -55,9 +55,18 @@ export default function App() {
           />
         )
       case 'upload':
-        return <UploadScreen received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files} onNext={() => go('judging')} />
+        return (
+          <UploadScreen
+            // 공고가 바뀌면 3단계 목록을 새로 시작한다
+            key={flow.chosen?.noticeId ?? 'direct'}
+            notice={flow.chosen}
+            received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files}
+            onStarted={flow.setRecordId}
+            onNext={() => go('judging')}
+          />
+        )
       case 'judging':
-        return <JudgingScreen onNext={() => go('judge')} />
+        return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} />
       case 'judge':
         return <EligibilityCheck approvals={approvals} onApprove={(key, a) => setApprovals((prev) => ({ ...prev, [key]: a }))} onNext={() => go('report')} />
       case 'report':

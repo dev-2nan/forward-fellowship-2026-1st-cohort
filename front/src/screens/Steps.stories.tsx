@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CurrentContext } from '../app/current'
+import { progressFinished, progressRunning } from '../data/mock/progress'
 import { defaultQuery, sampleNotices, sampleReceived } from '../data/mock/search'
-import { JudgingScreen } from './judging/JudgingScreen'
+import { JudgingView } from './judging/JudgingScreen'
 import { ReportScreen } from './report/ReportScreen'
 import { SearchScreen } from './search/SearchScreen'
 import { SelectScreen } from './select/SelectScreen'
@@ -74,18 +75,40 @@ export const 단계2_빈_상태: Story = {
   ),
 }
 
-export const 단계3_파일_업로드: Story = { render: () => <UploadScreen /> }
+/** 2단계를 거치지 않고 바로 연 상태: 빈 목록에서 시작하고, 오른쪽은 "직접 올린 공고" 안내다. */
+export const 단계3_빈_상태: Story = { render: () => <UploadScreen /> }
 
-/** 2단계에서 받은 파일로 시작한 상태. */
-export const 단계3_받은_파일로_시작: Story = { render: () => <UploadScreen received={sampleReceived[sampleNotices[1].noticeId]} /> }
-
-/** 받은 파일 중 받지 않는 형식(zip)이 있을 때: 완료가 아니라 오류로 보이고 "읽지 못했습니다" 안내가 나온다. zip 이름과 크기는 예시. */
-export const 단계3_받지_않는_형식: Story = {
-  render: () => <UploadScreen received={[...sampleReceived[sampleNotices[1].noticeId], { name: '제출서식 모음(예시).zip', size: 52000 }]} />,
+/** 2단계에서 받은 파일로 시작한 상태. 파일은 "올릴 준비"이고 줄마다 뺄 수 있다.
+ *  "적합 판정 시작"을 누르면 실제로 수집기와 분석 백엔드를 부른다(꺼져 있으면 오류 안내가 뜬다). */
+export const 단계3_받은_파일로_시작: Story = {
+  render: () => <UploadScreen notice={sampleNotices[1]} received={sampleReceived[sampleNotices[1].noticeId]} />,
 }
 
-/** 시간 경과로 처리 과정을 흉내 낸다(약 6초). 끝나면 곧바로 근거 화면으로 넘어간다(스토리에서는 이동할 곳이 없어 마지막 상태로 머문다). */
-export const 단계4_처리_중: Story = { render: () => <JudgingScreen /> }
+/** 받은 파일 중 받지 않는 형식(zip)이 있을 때: 오류로 남고 올리지 않는다. zip 이름과 크기는 예시. */
+export const 단계3_받지_않는_형식: Story = {
+  render: () => (
+    <UploadScreen notice={sampleNotices[1]} received={[...sampleReceived[sampleNotices[1].noticeId], { name: '제출서식 모음(예시).zip', size: 52000 }]} />
+  ),
+}
+
+/** 1단계 "예시 결과"(수집기 미연결)에서 고른 공고: 파일을 실제로 받지 않았으므로 올릴 수 없다고 밝힌다. */
+export const 단계3_예시_공고: Story = { render: () => <UploadScreen notice={picked} received={sampleReceived[picked.noticeId]} /> }
+
+/** 분석 중: 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 준다. 알림 문구는 back/README.md 의 실제 출력, 시각은 예시. */
+export const 단계4_처리_중: Story = { render: () => <JudgingView recordId="20261201-134049_e2b50e" events={progressRunning} /> }
+
+/** 분석을 마친 순간. 앱에서는 곧바로 판정 근거 화면으로 넘어간다. */
+export const 단계4_처리_끝: Story = { render: () => <JudgingView recordId="20261201-134049_e2b50e" events={progressFinished} /> }
+
+/** 3단계를 거치지 않고 바로 연 상태: 분석한 기록이 없다고 알리고 3단계로 돌려보낸다. */
+export const 단계4_기록_없음: Story = { render: () => <JudgingView events={[]} onBack={() => {}} /> }
+
+/** 분석 백엔드에 닿지 못할 때: 읽은 데까지 두고, 다시 연결되면 이어서 보여 준다. */
+export const 단계4_백엔드_꺼짐: Story = {
+  render: () => (
+    <JudgingView recordId="20261201-134049_e2b50e" events={progressRunning} error="분석 백엔드에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다." />
+  ),
+}
 
 /** 값 승인 전: 값 충돌 2건이 "값 승인 대기"로 남는다. */
 export const 단계5_보고서_승인_전: Story = { render: () => <ReportScreen /> }

@@ -39,6 +39,35 @@ export const 업로드_진행: Story = {
   ),
 }
 
+/** 분석 백엔드에 올리기 전: 파일은 아직 읽지 않았고(올릴 준비), 줄마다 "빼기"로 목록에서 뺄 수 있다.
+ *  받지 않는 형식은 오류로 남고 올리지 않는다. 크기는 시안용 예시다. */
+export const 업로드_올릴_준비: Story = {
+  render: () => (
+    <FileDrop
+      onRemove={() => {}}
+      files={[
+        { name: '입찰공고문(유의서 포함).hwp', format: 'HWP', size: '412KB', state: 'ready', note: '수집기에서 받음' },
+        { name: '제안요청서.hwpx', format: 'HWPX', size: '1.2MB', state: 'ready', note: '직접 올림' },
+        { name: '제출서식 모음.zip', size: '52KB', state: 'error', note: '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만' },
+      ]}
+    />
+  ),
+}
+
+/** 분석 백엔드에 올리는 동안: 파일을 더하거나 뺄 수 없다. */
+export const 업로드_올리는_중: Story = {
+  render: () => (
+    <FileDrop
+      disabled
+      onRemove={() => {}}
+      files={[
+        { name: '입찰공고문(유의서 포함).hwp', format: 'HWP', size: '412KB', state: 'ready', note: '수집기에서 받음' },
+        { name: '제안요청서.hwpx', format: 'HWPX', size: '1.2MB', state: 'ready', note: '직접 올림' },
+      ]}
+    />
+  ),
+}
+
 /** 에이전트가 판정하는 동안. 셀 수 있는 것(요건 수)만 세고, 지어낸 퍼센트나 남은 시간은 보여 주지 않는다. */
 export const 에이전트_처리_중: Story = {
   render: () => (

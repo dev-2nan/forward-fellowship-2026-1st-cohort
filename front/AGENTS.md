@@ -2,9 +2,8 @@
 
 이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. **디자인 시스템과 1~5단계 화면**이 있다.
 1·2단계(공고 탐색·선택)는 **수집기**(`../collector/`, Flask, 127.0.0.1:8766)를 백엔드로 부른다(`src/data/api.ts`, 개발 서버 프록시 `/collector`).
-3단계부터 데이터는 `src/data/mock/`의 **더미 데이터**다. 처리 중 진행과 파일 읽기는 **더미 동작**(타이머)이다.
-분석 백엔드(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부르는 타입과 함수는 `src/data/back/`에 있다(개발 서버 프록시 `/back`).
-아직 화면은 이것을 쓰지 않는다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
+3단계(업로드)와 4단계 처리 중은 **분석 백엔드**(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부른다(`src/data/back/`, 개발 서버 프록시 `/back`).
+4단계 판정 근거와 5단계 보고서는 아직 `src/data/mock/`의 **더미 데이터**(예시 공고)다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
 
 ## 화면과 경로
 
@@ -14,13 +13,13 @@
 |---|---|---|
 | `#/search` (기본) | `SearchScreen`: 검색 조건(SearchForm) + 찾은 공고 목록(NoticeLog, 체크). 수집기가 꺼져 있으면 Callout error + 예시 결과 | 1 공고 탐색 |
 | `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
-| `#/upload` | `UploadScreen`: 파일 업로드(2단계에서 받은 파일로 시작), 읽어 낸 공고 정보 | 3 파일 업로드 |
-| `#/judging` | `JudgingScreen`: 에이전트 처리 중(시간 경과로 흉내, 끝나면 `#/judge`로 자동 이동) | 4 적합 판정 · 처리 중 |
+| `#/upload` | `UploadScreen`: 파일 목록(2단계에서 받은 파일로 시작, 직접 추가 · 빼기) + 분석할 공고. "적합 판정 시작"이 목록에 남은 파일을 분석 백엔드에 올리고(수집기 파일은 수집기에서 내용을 받아 옴) 분석을 시작한다(`upload/start.ts`) | 3 파일 업로드 |
+| `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계를 보여 준다(`judging/progress.ts`). 끝나면 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
 | `#/judge` | `EligibilityCheck`: 요건별 판정 근거, 값 승인 | 4 적합 판정 |
 | `#/report` | `ReportScreen`: 판단 보고서. 탭 4개(검증 · 비검증 · 지난 제안서 · 필수서류), PDF 내보내기 | 5 판단 보고서 |
 
 모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 값 승인 기록은 `App.tsx`가 들고 4·5단계에 넘긴다.
-1→3단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고(sessionStorage에 같이 저장해 새로고침해도 남는다, `src/app/stored.ts`),
+1→4단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 분석을 시작한 기록 번호, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고(sessionStorage에 같이 저장해 새로고침해도 남는다, `src/app/stored.ts`),
 지금 다루는 공고와 시각은 `CurrentContext`(`src/app/current.ts`)로 화면 머리(`WaybillHeader`)와 진행 노선(`StepFrame`)에 내려 준다.
 컨텍스트가 없으면(스토리, 3~5단계를 바로 연 경우) 예시 공고와 예시 시각을 쓴다. 단계 이름과 순서는 `src/app/steps.ts`.
 
@@ -72,7 +71,7 @@ src/
 │  │  ├─ types.ts       응답 모양. 생성물이라 손으로 고치지 않는다(`npm run types:back`, 정본 ../back/handover/schemas/)
 │  │  ├─ models.ts      스키마 파일에 없는 요청 · 응답 모양(정본 ../back/bidkit/api.py). 손으로 맞춘다
 │  │  └─ api.ts         호출 함수. 칸 이름(snake_case)과 한글 값은 백엔드 그대로 쓴다
-│  └─ mock/             더미 데이터(notice · report · user · search). API가 붙으면 이 폴더만 API 호출로 바뀐다
+│  └─ mock/             더미 데이터(notice · report · user · search · progress). API가 붙으면 이 폴더만 API 호출로 바뀐다
 └─ foundations/         토큰 확인용 스토리
 design-system/          사람용 문서 페이지(index.html, ds.css)와 기준 화면 캡처
 scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 규칙 위반 검사), back-types.mjs(백엔드 응답 타입 생성)
