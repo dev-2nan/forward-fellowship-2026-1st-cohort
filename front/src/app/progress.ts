@@ -5,10 +5,13 @@
    단계 이름은 백엔드가 주는 한글을 그대로 쓰고, 아직 줄이 없는 단계는 번호만 보인다(이름 표를 front 에 두지 않는다). */
 import type { ProgressStep } from '../components/AgentProgress'
 import { finished } from '../data/back/api'
+import { secondsBetween, took } from './format'
 import type { ProgressEvent } from '../data/back/types'
 
 export type ProgressView = {
   steps: ProgressStep[]
+  /** 끝났으면 처음 알림부터 마지막 알림까지 걸린 시간('1분 33초') */
+  total?: string
   /** 지금 단계의 셀 수 있는 진행. 백엔드가 total 을 주지 않으면 없다 */
   bar?: { done: number; total: number; unit: string }
   done: boolean
@@ -24,6 +27,8 @@ export function progressView(events: ProgressEvent[]): ProgressView {
   const count = events.reduce((n, e) => Math.max(n, e.stage_count), 0)
   const steps: ProgressStep[] = []
   let bar: ProgressView['bar']
+  // 단계가 걸린 시간 = 앞 단계의 마지막 알림부터 이 단계의 마지막 알림까지(백엔드 timing.stages 와 같은 계산)
+  let start = events[0]?.time
   for (let number = 1; number <= count; number++) {
     const last = events.filter((e) => e.stage_number === number).at(-1)
     if (!last) {
@@ -31,8 +36,11 @@ export function progressView(events: ProgressEvent[]): ProgressView {
       continue
     }
     const current = last.state === '진행' && !end.done
-    steps.push({ label: last.stage_name, detail: last.message, time: clock(last.time), state: current ? 'current' : 'done' })
+    const spent = !current && start ? took(secondsBetween(start, last.time)) : undefined
+    steps.push({ label: last.stage_name, detail: last.message, time: clock(last.time), took: spent, state: current ? 'current' : 'done' })
+    start = last.time
     if (current && last.total) bar = { done: last.current ?? 0, total: last.total, unit: last.stage_name }
   }
-  return { steps, bar, done: end.done, failed: end.failed }
+  const total = end.done && events.length > 0 ? took(secondsBetween(events[0].time, events[events.length - 1].time)) : undefined
+  return { steps, bar, total, done: end.done, failed: end.failed }
 }

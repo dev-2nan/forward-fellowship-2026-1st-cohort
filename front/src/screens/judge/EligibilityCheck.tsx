@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
-import { cardsById } from '../../app/judgment'
+import { cardsById, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Callout } from '../../components/ui/Callout'
+import { StatusBadge } from '../../components/ui/StatusBadge'
 import { saveReview } from '../../data/back/api'
 import type { JudgmentReport, QualitativeRating, Review, Verdict } from '../../data/back/types'
 import { FinalDecisionBar } from './FinalDecisionBar'
 import { EvaluationPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
 import { findSelected, firstKey, groupsFor, type Tab, tabItems } from './items'
 import { JudgeLog } from './JudgeLog'
+import { VerdictBanner } from './VerdictBanner'
 
 type Props = {
   /** 3단계에서 분석을 시작한 기록. 없으면 예시 보고서 */
@@ -91,6 +93,9 @@ function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) 
   return (
     <StepFrame
       step="judge"
+      // 진행 노선의 4단계 이름 옆에 자동 판정 도장, 아래 메모에 "자동 판정"
+      note="자동 판정"
+      badges={{ judge: <StatusBadge size="sm" tone={VERDICT_MARK[report.verdict].tone} icon={VERDICT_MARK[report.verdict].icon} label={report.verdict} /> }}
       footer={
         <FinalDecisionBar
           automatic={report.verdict}
@@ -107,8 +112,9 @@ function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) 
         />
       }
     >
-      {/* 목록과 근거 칸이 각자 스크롤하므로 작업 영역 자체는 스크롤하지 않는다 */}
-      <WorkArea layout="split" scroll={false}>
+      {/* 목록과 근거 칸이 각자 스크롤하므로 작업 영역 자체는 스크롤하지 않는다. 맨 위 판정 띠는 두 칸에 걸친다 */}
+      <WorkArea layout="split" scroll={false} className="grid-rows-[auto_minmax(0,1fr)]">
+        <VerdictBanner report={report} last={last} />
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           {sample && (
             <Callout kind="note" title="예시 보고서입니다">

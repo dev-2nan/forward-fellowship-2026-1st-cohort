@@ -1,10 +1,9 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
 import { AgentProgress } from '../../components/AgentProgress'
-import { AppBar } from '../../components/AppBar'
+import { PageFrame } from '../../components/PageFrame'
 import { BarNum, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
-import { FieldLabel } from '../../components/ui/FieldLabel'
 import { progressView } from '../../app/progress'
 import { LocalSettingsForm } from './LocalSettingsForm'
 import { StartupChecks } from './StartupChecks'
@@ -28,23 +27,49 @@ export function SetupScreen({ onNext }: Props) {
   const build = progressView(s.events)
 
   return (
-    <div className="flex h-screen min-w-[1280px] flex-col">
-      <AppBar />
-      <header className="flex items-end justify-between gap-5 border-b border-ink/20 bg-head px-5 py-3">
-        <div className="min-w-0">
-          <h1 className="text-headline font-bold text-ink">준비 확인 · 내 컴퓨터 설정</h1>
-          <p className="mt-0.5 text-body-sm text-ink-2">네 가지가 준비되면 공고를 분석할 수 있습니다. 회사 자료 기초 정리는 앞의 셋이 끝나면 자동으로 시작됩니다.</p>
-        </div>
-        {s.view && (
-          <div className="shrink-0 border-l border-ink/20 pl-5 text-right">
-            <FieldLabel>준비</FieldLabel>
-            <p className="text-title font-semibold text-ink">
+    <PageFrame
+      title="준비 확인 · 내 컴퓨터 설정"
+      description="네 가지가 준비되면 공고를 분석할 수 있습니다. 회사 자료 기초 정리는 앞의 셋이 끝나면 자동으로 시작됩니다."
+      figure={
+        s.view && {
+          label: '준비',
+          value: (
+            <>
               <span className="font-mono">{okCount}</span>
               <span className="font-mono text-ink-2"> / {checks.length}</span>
+            </>
+          ),
+        }
+      }
+      footer={
+        <StepBar
+          summary={
+            <p role="status">
+              {!s.view ? (
+                s.offline ? '분석 백엔드에 연결하지 못했습니다' : '확인하는 중'
+              ) : ready ? (
+                '준비 완료 · 공고를 찾아 분석할 수 있습니다'
+              ) : (
+                <>
+                  준비 <BarNum>{okCount}</BarNum>
+                  <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {s.view.status.next_step}
+                </>
+              )}
             </p>
-          </div>
-        )}
-      </header>
+          }
+          actions={
+            <>
+              <Button onClick={() => void s.check()} icon={<RotateCw aria-hidden size={15} />}>
+                다시 확인
+              </Button>
+              <Button variant="primary" disabled={!ready} onClick={onNext} trailingIcon={<ArrowRight aria-hidden size={17} />}>
+                공고 탐색 시작
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       <WorkArea layout="split" className="items-start">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
@@ -69,38 +94,13 @@ export function SetupScreen({ onNext }: Props) {
               steps={build.steps}
               progress={build.bar}
               finished={job.state !== 'running'}
+              total={build.total}
             />
           )}
           {job?.state === 'running' && <p className="text-center text-caption text-ink-3">처음 한 번은 몇 분 걸립니다. 그다음부터는 바뀐 파일만 다시 읽어 몇 초면 끝납니다.</p>}
         </div>
         {s.view && <LocalSettingsForm onSaved={() => void s.check()} />}
       </WorkArea>
-      <StepBar
-        summary={
-          <p role="status">
-            {!s.view ? (
-              s.offline ? '분석 백엔드에 연결하지 못했습니다' : '확인하는 중'
-            ) : ready ? (
-              '준비 완료 · 공고를 찾아 분석할 수 있습니다'
-            ) : (
-              <>
-                준비 <BarNum>{okCount}</BarNum>
-                <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {s.view.status.next_step}
-              </>
-            )}
-          </p>
-        }
-        actions={
-          <>
-            <Button onClick={() => void s.check()} icon={<RotateCw aria-hidden size={15} />}>
-              다시 확인
-            </Button>
-            <Button variant="primary" disabled={!ready} onClick={onNext} trailingIcon={<ArrowRight aria-hidden size={17} />}>
-              공고 탐색 시작
-            </Button>
-          </>
-        }
-      />
-    </div>
+    </PageFrame>
   )
 }

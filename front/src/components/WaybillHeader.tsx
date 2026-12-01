@@ -33,9 +33,16 @@ export function WaybillHeader() {
   return (
     <section aria-label="공고 정보" className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] border-b border-ink/20">
       <Field label="공고번호">
-        {notice.numberPrefix && <span className="text-ink-2">{notice.numberPrefix}</span>}
-        <span className="font-mono text-code">{notice.numberCode}</span>
-        {notice.numberSuffix && <span className="text-ink-2">{notice.numberSuffix}</span>}
+        {/* 분석 기록에서 연 공고처럼 공고번호를 모르면 비어 있다고 드러낸다 */}
+        {notice.numberCode ? (
+          <>
+            {notice.numberPrefix && <span className="text-ink-2">{notice.numberPrefix}</span>}
+            <span className="font-mono text-code">{notice.numberCode}</span>
+            {notice.numberSuffix && <span className="text-ink-2">{notice.numberSuffix}</span>}
+          </>
+        ) : (
+          <Unknown />
+        )}
       </Field>
       <Field label="공고명">
         <h1 className="truncate text-headline font-bold" title={notice.title}>

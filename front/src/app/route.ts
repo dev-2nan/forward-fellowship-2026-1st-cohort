@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 
 /* 화면 경로. 라이브러리 없이 주소의 # 뒤를 쓴다(새로고침해도 같은 화면, 주소를 공유할 수 있음).
    1 search(공고 탐색) → 2 select(공고 선택) → 3 upload → 4 judging · judge → 5 report. 처음 열면 1단계부터 시작한다.
-   setup(처음 실행 확인 · 설정)은 단계 밖의 화면이다. 로그인 · 자료 폴더 · 팀 설정이 안 됐으면 App 이 여기로 보낸다. */
-export const ROUTES = ['setup', 'search', 'select', 'upload', 'judging', 'judge', 'report'] as const
+   setup(처음 실행 확인 · 설정)과 history(분석 기록)는 단계 밖의 화면이다. 로그인 · 자료 폴더 · 팀 설정이 안 됐으면 App 이 여기로 보낸다. */
+export const ROUTES = ['setup', 'history', 'search', 'select', 'upload', 'judging', 'judge', 'report'] as const
 export type Route = (typeof ROUTES)[number]
 
 const DEFAULT: Route = 'search'

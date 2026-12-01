@@ -129,6 +129,7 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
               progress={view.bar}
               steps={view.steps.length > 0 ? view.steps : [{ label: '분석 준비', state: 'current' }]}
               finished={view.done}
+              total={view.total}
             />
           )}
           {recordId && <p className="text-center text-caption text-ink-3">기록 {recordId} · 분석 하나는 보통 몇십 초에서 4분 걸립니다.</p>}

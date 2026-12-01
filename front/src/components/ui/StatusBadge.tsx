@@ -21,7 +21,8 @@ const ICON: Record<Verdict, LucideIcon> = {
   missing: CircleMinus,
 }
 
-type Props = { size?: 'md' | 'sm' } & (
+/* lg: 4단계 맨 위 판정 띠의 자동 판정처럼 화면에서 가장 먼저 읽혀야 하는 도장 한 개. 글자는 headline(17px, 서식의 최대 크기) */
+type Props = { size?: 'lg' | 'md' | 'sm' } & (
   | {
       /** front 판정 코드. 색조 · 아이콘 · 글자가 정해져 있다 */
       verdict: Verdict
@@ -44,12 +45,16 @@ export function StatusBadge({ size = 'md', ...p }: Props) {
   const tone: BadgeTone = p.verdict ?? p.tone
   const Icon = p.verdict ? ICON[p.verdict] : p.icon
   const label = p.verdict ? VERDICT_LABEL[p.verdict] : p.label
-  const sizing = size === 'sm' ? 'h-[22px] px-1.5 text-caption gap-1' : 'h-6 px-1.5 text-caption gap-1'
+  const sizing = {
+    lg: 'h-10 px-3 text-headline gap-2',
+    md: 'h-6 px-1.5 text-caption gap-1',
+    sm: 'h-[22px] px-1.5 text-caption gap-1',
+  }[size]
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-none border bg-sheet font-semibold ${sizing} ${STYLE[tone]}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-none border bg-sheet ${size === 'lg' ? 'font-bold' : 'font-semibold'} ${sizing} ${STYLE[tone]}`}
     >
-      <Icon aria-hidden size={14} strokeWidth={2.25} />
+      <Icon aria-hidden size={size === 'lg' ? 20 : 14} strokeWidth={2.25} />
       {label}
     </span>
   )

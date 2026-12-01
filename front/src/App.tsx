@@ -9,6 +9,8 @@ import { EligibilityCheck } from './screens/judge/EligibilityCheck'
 import { JudgingScreen } from './screens/judging/JudgingScreen'
 import { ReportScreen } from './screens/report/ReportScreen'
 import { SearchScreen } from './screens/search/SearchScreen'
+import { HistoryScreen } from './screens/history/HistoryScreen'
+import { openTarget } from './screens/history/records'
 import { SelectScreen } from './screens/select/SelectScreen'
 import { needsPerson } from './screens/setup/setup'
 import { SetupScreen } from './screens/setup/SetupScreen'
@@ -16,6 +18,7 @@ import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
   setup: '처음 실행 확인 · 설정',
+  history: '분석 기록',
   search: '공고 탐색',
   select: '공고 선택',
   upload: '파일 업로드',
@@ -53,6 +56,18 @@ export default function App() {
     switch (route) {
       case 'setup':
         return <SetupScreen onNext={() => go('search')} />
+      case 'history':
+        return (
+          <HistoryScreen
+            onSearch={() => go('search')}
+            onOpen={(s) => {
+              const target = openTarget(s)
+              if (!target) return
+              flow.openRecord(s)
+              go(target)
+            }}
+          />
+        )
       case 'search':
         return <SearchScreen result={flow.result} onResult={flow.setResult} shortlist={flow.shortlist} onToggle={flow.toggle} onNext={() => go('select')} />
       case 'select':
