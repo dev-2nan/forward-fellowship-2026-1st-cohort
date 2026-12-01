@@ -15,6 +15,8 @@ import { REQUIREMENT_GROUPS, type ReceivedFile } from '../../data/types'
 /** 더미 동작: 새로 끌어 놓은 파일을 읽는 척하는 시간. API가 붙으면 실제 업로드·추출로 바뀐다 */
 const FAKE_READ_MS = 1200
 
+const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만'
+
 type Props = {
   /** 2단계에서 수집기가 받아 둔 공고 파일. 있으면 예시 파일 대신 이 파일로 시작한다 */
   received?: ReceivedFile[]
@@ -26,7 +28,13 @@ type Props = {
 export function UploadScreen({ received, onNext }: Props) {
   const [files, setFiles] = useState<UploadFile[]>(() =>
     received
-      ? received.map((f) => ({ name: f.name, format: fileFormat(f.name), size: kb(f.size), state: 'done', note: '수집기에서 받음 · 추출은 백엔드 연결 후(더미)' }))
+      ? received.map((f): UploadFile => {
+          // 직접 끌어 놓은 파일(add)과 같은 규칙: 받지 않는 형식(zip, pptx 등)은 완료가 아니라 오류로 둔다
+          const format = fileFormat(f.name)
+          return format
+            ? { name: f.name, format, size: kb(f.size), state: 'done', note: '수집기에서 받음 · 추출은 백엔드 연결 후(더미)' }
+            : { name: f.name, size: kb(f.size), state: 'error', note: UNSUPPORTED }
+        })
       : noticeFiles.map((f) => ({ ...f })),
   )
   const timers = useRef<number[]>([])
@@ -37,7 +45,7 @@ export function UploadScreen({ received, onNext }: Props) {
       const format = fileFormat(f.name)
       return format
         ? { name: f.name, format, size: kb(f.size), state: 'reading' }
-        : { name: f.name, size: kb(f.size), state: 'error', note: '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만' }
+        : { name: f.name, size: kb(f.size), state: 'error', note: UNSUPPORTED }
     })
     setFiles((prev) => [...prev.filter((p) => !next.some((n) => n.name === p.name)), ...next])
     for (const f of next.filter((x) => x.state === 'reading')) {
