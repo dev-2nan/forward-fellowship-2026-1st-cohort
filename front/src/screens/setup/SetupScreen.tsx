@@ -85,7 +85,7 @@ export function SetupScreen({ onNext }: Props) {
               {s.error}
             </Callout>
           )}
-          {s.view && <StartupChecks view={s.view} waitingLogin={s.waitingLogin} onLogin={() => void s.login()} onCheck={() => void s.check()} onTeam={() => go('team')} />}
+          {s.view && <StartupChecks view={s.view} waitingLogin={s.waitingLogin} onLogin={() => void s.login()} onCheck={() => void s.check()} onTeam={() => go('team')} onRebuild={() => void s.rebuild()} />}
           {job?.state === 'failed' && (
             <Callout kind="error" title="회사 자료 기초 정리가 실패했습니다" action={<Button onClick={() => void s.check()}>다시 시도</Button>}>
               {job.message}

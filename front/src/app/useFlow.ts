@@ -94,6 +94,14 @@ export function useFlow(route: Route) {
       // 이 기록을 나중에 분석 기록 화면에서 다시 열 때 1~3단계 시각을 보여 주려고 저장해 둔다
       if (id) saveRecordStamps(id, stamps)
     },
+    /** 다시 분석으로 만든 새 기록으로 바꾼다. 같은 공고이므로 머리(고른 공고 · 연 기록의 이름)와 1~3단계 시각은 두고, 4 · 5단계 시각만 지운다 */
+    againRecord: (id: string) => {
+      setOpened((prev) => (prev ? { ...prev, recordId: id } : prev))
+      setRecordId(id)
+      const kept = { search: stamps.search, select: stamps.select, upload: stamps.upload }
+      setStamps(kept)
+      saveRecordStamps(id, kept)
+    },
     /** 분석 기록 화면에서 지난 기록을 연다. 그 기록은 지금 고른 공고와 상관없으므로 고른 공고와 단계 시각을 비운다 */
     openRecord: (s: RecordSummary) => {
       const o: Opened = { recordId: s.record.record_id, name: s.record.name, addedAt: s.record.added_at, files: s.record.files.length }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BackOffline, environmentProgress, llmLogin, startup, startupStatus } from '../../data/back/api'
+import { BackOffline, buildEnvironment, environmentProgress, llmLogin, startup, startupStatus } from '../../data/back/api'
 import type { StartupView } from '../../data/back/models'
 import type { ProgressEvent } from '../../data/back/types'
 
@@ -18,6 +18,8 @@ export type Setup = {
   /** 확인하고, 기초 정리만 남았으면 백엔드가 시작한다(POST /startup) */
   check: () => Promise<void>
   login: () => Promise<void>
+  /** 회사 자료 기초 정리를 지금 다시 한다(POST /environment/build). 바뀐 파일만 다시 읽으므로 대개 몇 초면 끝난다 */
+  rebuild: () => Promise<void>
 }
 
 /** 처음 실행 확인(POST · GET /startup)과 로그인 · 기초 정리 기다리기. 흐름은 back/handover/README.md 2절 */
@@ -103,5 +105,17 @@ export function useSetup(): Setup {
     }
   }, [])
 
-  return { view, events, offline, error, waitingLogin, check, login }
+  const rebuild = useCallback(async () => {
+    try {
+      await buildEnvironment()
+      setError(undefined)
+      // 시작했으면 job 이 running 이 되어 위의 폴링이 진행을 읽는다
+      setView(await startupStatus())
+      setEvents(await environmentProgress())
+    } catch (e) {
+      fail(e)
+    }
+  }, [])
+
+  return { view, events, offline, error, waitingLogin, check, login, rebuild }
 }

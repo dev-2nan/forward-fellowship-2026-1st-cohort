@@ -89,3 +89,11 @@ export function reasonGroups(report: JudgmentReport): { title: string; reasons: 
   const merged = conditions.length > 0 && JSON.stringify(conditions) === JSON.stringify(report.verdict_reasons)
   return { title: merged ? '판정 이유 · 확인할 것' : '판정 이유', reasons: report.verdict_reasons, conditions: merged ? [] : conditions, merged }
 }
+
+/** LLM 을 부르지 못했거나(로그인 만료 등으로 미실행) 거절된 작업. 있으면 그 부분은 LLM 없이 정해져 판정이 불완전하다.
+ *  백엔드는 로그인이 끊기면 남은 LLM 요청을 보내지 않고 pending 에 남긴다(back/README.md 준비 2) */
+export function llmGaps(report: JudgmentReport): { pending: string[]; refused: string[]; count: number } {
+  const pending = report.llm?.pending ?? []
+  const refused = report.llm?.refused ?? []
+  return { pending, refused, count: pending.length + refused.length }
+}

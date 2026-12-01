@@ -1,5 +1,6 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { analyzeAgain } from '../../app/again'
 import { AgentProgress } from '../../components/AgentProgress'
 import { BarNum, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -22,11 +23,13 @@ type Props = {
   recordId?: string
   onNext?: () => void
   onBack?: () => void
+  /** 실패한 기록을 같은 파일로 다시 분석했을 때(새 기록 번호) */
+  onAgain?: (recordId: string) => void
 }
 
 /** 4단계 처리 중. 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 주고, 끝나면 곧바로 판정 근거 화면으로 넘어간다
  *  (사용자 결정 2026-11-29: 요약 칸과 버튼 없음). 실패하면 백엔드가 준 이유를 보여 준다. */
-export function JudgingScreen({ recordId, onNext, onBack }: Props) {
+export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
   const [events, setEvents] = useState<ProgressEvent[]>([])
   const [error, setError] = useState<string>()
 
@@ -69,7 +72,18 @@ export function JudgingScreen({ recordId, onNext, onBack }: Props) {
     return () => window.clearTimeout(timer)
   }, [succeeded])
 
-  return <JudgingView recordId={recordId} events={events} error={error} onBack={onBack} />
+  const again =
+    recordId && onAgain
+      ? async () => {
+          try {
+            onAgain(await analyzeAgain(recordId))
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e))
+          }
+        }
+      : undefined
+
+  return <JudgingView recordId={recordId} events={events} error={error} onBack={onBack} onAgain={again && (() => void again())} />
 }
 
 type ViewProps = {
@@ -78,10 +92,11 @@ type ViewProps = {
   /** 진행 알림을 읽지 못한 이유(백엔드 꺼짐 등) */
   error?: string
   onBack?: () => void
+  onAgain?: () => void
 }
 
 /** 처리 중 화면의 모양. 진행 알림 목록만 받아 그린다(스토리가 예시 알림으로 쓴다) */
-export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
+export function JudgingView({ recordId, events, error, onBack, onAgain }: ViewProps) {
   const view = progressView(events)
   const doneCount = view.steps.filter((s) => s.state === 'done').length
   const back = onBack && (
@@ -126,7 +141,19 @@ export function JudgingView({ recordId, events, error, onBack }: ViewProps) {
             </Callout>
           )}
           {view.failed && (
-            <Callout kind="error" title="분석이 실패했습니다" action={back}>
+            <Callout
+              kind="error"
+              title="분석이 실패했습니다"
+              action={
+                onAgain ? (
+                  <Button onClick={onAgain} icon={<RotateCw aria-hidden size={15} />}>
+                    같은 파일로 다시 분석
+                  </Button>
+                ) : (
+                  back
+                )
+              }
+            >
               {view.failed}
             </Callout>
           )}

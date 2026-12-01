@@ -17,8 +17,8 @@
 | `#/search` (기본) | `SearchScreen`: 검색 조건(SearchForm) + 찾은 공고 목록(NoticeLog, 체크). 수집기가 꺼져 있으면 Callout error + 예시 결과 | 1 공고 탐색 |
 | `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
 | `#/upload` | `UploadScreen`: 파일 목록(2단계에서 받은 파일로 시작, 직접 추가 · 빼기) + 분석할 공고. "적합 판정 시작"이 목록에 남은 파일을 분석 백엔드에 올리고(수집기 파일은 수집기에서 내용을 받아 옴) 분석을 시작한다(`upload/start.ts`) | 3 파일 업로드 |
-| `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계와 끝난 단계마다 걸린 시간을 보여 준다(`app/progress.ts`). 끝나면 완료 문구를 1.2초 보여 주고 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
-| `#/judge` | `EligibilityCheck`: 맨 위 판정 띠(`VerdictBanner`: 자동 판정 큰 도장 · 이유 · 최종 판정 · 걸린 시간) 아래에 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`) | 4 적합 판정 |
+| `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계와 끝난 단계마다 걸린 시간을 보여 준다(`app/progress.ts`). 끝나면 완료 문구를 1.2초 보여 주고 `#/judge`로 자동 이동, 실패하면 이유와 "같은 파일로 다시 분석"(`app/again.ts`) | 4 적합 판정 · 처리 중 |
+| `#/judge` | `EligibilityCheck`: 맨 위 판정 띠(`VerdictBanner`: 자동 판정 큰 도장 · 이유 · 최종 판정 · 걸린 시간) 아래에 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`). LLM 미실행 · 거절(`report.llm`)이 있으면 맨 위 Callout error, 판정 띠의 "다시 분석"(POST …/again → start, `app/again.ts`)은 새 기록을 만들어 처리 중으로 간다 | 4 적합 판정 |
 | `#/report` | `ReportScreen`: 판단 보고서. 1 판정 → 2 자격에서 걸린 것 → 3 평가 예상 → 4 제출 준비 → 5 활용 정보(백엔드 5분류) → 6 확인할 것. 자동 · 최종 판정을 나란히. PDF는 이 화면을 인쇄 | 5 판단 보고서 |
 
 단계 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 진행 노선의 4단계 이름 옆 판정 도장은 `StepFrame badges`로 넘긴다. 단계 밖 화면(setup · history)은 `PageFrame`(앱 바 + 제목 head + 하단 바)을 쓴다. 4단계에서 방금 저장한 최종 판정은 `App.tsx`가 들고 5단계에 넘긴다(예시 보고서는 백엔드에 저장되지 않으므로). 4 · 5단계의 보고서는 `src/app/useJudgment.ts`가 불러온다.

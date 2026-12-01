@@ -54,6 +54,12 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
       <div className="px-5 py-2.5">
         <VerdictSummary report={report} />
       </div>
+      {report.judgment_memo && (
+        <Cell label="판단 기준 메모 · 팀 설정" field>
+          <Text>{report.judgment_memo}</Text>
+          <p className="mt-1 text-caption text-ink-3">LLM이 이 메모를 참고해 판정했어요.</p>
+        </Cell>
+      )}
     </Panel>
   )
 }

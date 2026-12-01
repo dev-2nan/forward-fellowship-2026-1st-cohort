@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
 import { dateTime } from '../../app/format'
-import { TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { llmGaps, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -45,6 +45,14 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
   // 제출 준비는 자격 요구만이 아니라 요구 전체에서 모은다(백엔드 보고서 report_text.py 와 같다)
   const submit = report.requirements.filter((x) => x.status === '제출 준비')
   const count = (s: string) => key.filter((x) => x.status === s).length
+  // 6 확인할 것: 백엔드가 남긴 문제 · 기초 정리 갱신, 그리고 LLM 을 부르지 못했거나 거절된 작업(그 부분은 LLM 없이 정해짐)
+  const gaps = llmGaps(report)
+  const checks = [
+    ...(report.problems ?? []),
+    ...(report.environment_notes ?? []),
+    ...gaps.pending.map((x) => `LLM 판정을 하지 못함(로그인 만료 등): ${x}`),
+    ...gaps.refused.map((x) => `LLM이 거절함: ${x}`),
+  ]
   const topicInReasons = report.verdict_reasons.some((x) => !report.requirements.some((r) => x.subject?.startsWith(`${r.number} `)))
 
   return (
@@ -125,6 +133,12 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
               </p>
             )}
             <VerdictSummary report={report} maxSources={1} />
+            {report.judgment_memo && (
+              <p className="mt-2 border-l-2 border-rule pl-3 text-body-sm text-ink">
+                <span className="text-ink-2">LLM이 참고한 판단 기준 메모(팀 설정): </span>
+                {report.judgment_memo}
+              </p>
+            )}
           </Section>
           <Section no={2} title="자격에서 걸린 것" sub={`미충족 ${count('미충족')} · 확인 필요 ${count('확인 필요')} · 충족·미증명 ${count('충족·미증명')}`}>
             <QualificationTable items={key} />
@@ -139,9 +153,9 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
             <UsefulSection useful={report.useful ?? {}} />
           </Section>
           <Section no={6} title="확인할 것">
-            {[...(report.problems ?? []), ...(report.environment_notes ?? [])].length > 0 ? (
+            {checks.length > 0 ? (
               <ul className="flex flex-col gap-1">
-                {[...(report.problems ?? []), ...(report.environment_notes ?? [])].map((p, i) => (
+                {checks.map((p, i) => (
                   <li key={i} className="text-body-sm text-ink">
                     · {p}
                   </li>

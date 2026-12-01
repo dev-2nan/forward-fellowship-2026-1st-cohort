@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, CircleMinus } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { took } from '../../app/format'
 import { VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
@@ -10,12 +10,14 @@ type Props = {
   report: JudgmentReport
   /** 이미 저장한 최종 판정(마지막 검토). 없으면 "최종 판정 전" */
   last?: Review
+  /** 걸린 시간 칸 아래의 "다시 분석" 버튼(실제 기록일 때만) */
+  again?: ReactNode
 }
 
 /** 4단계 맨 위 판정 띠. 자동 판정을 화면에서 가장 큰 도장으로 먼저 보여 주고, 그 이유의 규칙 이름, 사람의 최종 판정, 분석에 걸린 시간을
  *  운송장 칸 문법(라벨 붙은 칸 + 세로 괘선)으로 한 줄에 둔다. 이유마다의 설명과 근거 출처는 아래 판정 기록 · 근거 칸에서 본다.
  *  걸린 시간은 백엔드 report.timing(단계별 시각으로 잰 값)을 그대로 쓰고, "단계별"을 펼치면 단계마다 걸린 시간을 보인다. */
-export function VerdictBanner({ report, last }: Props) {
+export function VerdictBanner({ report, last, again }: Props) {
   const [open, setOpen] = useState(false)
   const timing = report.timing
   const stages = timing?.stages ?? []
@@ -83,6 +85,7 @@ export function VerdictBanner({ report, last }: Props) {
           ) : (
             <p className="mt-1.5 text-body-sm text-ink-3">기록 없음</p>
           )}
+          {again && <div className="mt-2">{again}</div>}
         </div>
       </div>
       {open && (

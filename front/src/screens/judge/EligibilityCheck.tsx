@@ -1,7 +1,10 @@
+import { RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cardsById, VERDICT_MARK } from '../../app/judgment'
+import { analyzeAgain } from '../../app/again'
+import { cardsById, llmGaps, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
+import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { saveReview } from '../../data/back/api'
@@ -18,11 +21,13 @@ type Props = {
   /** 최종 판정을 저장했을 때(예시 보고서면 저장하지 않고 이 값만 넘긴다) */
   onSaved?: (review: Review) => void
   onNext?: () => void
+  /** 다시 분석을 시작했을 때(새 기록 번호). 4단계 처리 중으로 간다 */
+  onAgain?: (recordId: string) => void
 }
 
 /** 4단계 적합 판정. 분석 백엔드의 판정 보고서를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처를 보여 주고,
  *  사람이 최종 판정 · 이유 · 정성 평가를 정해 저장한다(POST /records/{id}/reviews). 자동 판정은 참고 의견이다. */
-export function EligibilityCheck({ recordId, onSaved, onNext }: Props) {
+export function EligibilityCheck({ recordId, onSaved, onNext, onAgain }: Props) {
   const j = useJudgment(recordId)
   if (j.state !== 'ready')
     return (
@@ -39,12 +44,12 @@ export function EligibilityCheck({ recordId, onSaved, onNext }: Props) {
       </StepFrame>
     )
   // 보고서가 바뀌면(다른 기록) 고른 값과 입력을 처음부터 다시 잡는다
-  return <Judge key={j.report.group_id} report={j.report} last={j.reviews.at(-1)} sample={j.sample} recordId={recordId} onSaved={onSaved} onNext={onNext} />
+  return <Judge key={j.report.group_id} report={j.report} last={j.reviews.at(-1)} sample={j.sample} recordId={recordId} onSaved={onSaved} onNext={onNext} onAgain={onAgain} />
 }
 
 type JudgeProps = Props & { report: JudgmentReport; last?: Review; sample: boolean }
 
-function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) {
+function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: JudgeProps) {
   const [tab, setTab] = useState<Tab>('conclusion')
   const [selectedKey, setSelectedKey] = useState('summary')
   // 이미 저장한 검토가 있으면 그 값으로 시작한다(사람이 정한 값). 없으면 비워 둔다(자동 판정을 미리 골라 두지 않는다)
@@ -54,6 +59,28 @@ function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) 
   const [errors, setErrors] = useState<{ verdict?: string; reason?: string }>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string>()
+  const [againing, setAgaining] = useState(false)
+  const gaps = llmGaps(report)
+
+  // 같은 공고 파일로 새 기록을 만들어 다시 분석한다(예시 보고서는 백엔드에 기록이 없어 못 한다)
+  const again =
+    recordId && !sample && onAgain
+      ? async () => {
+          setAgaining(true)
+          setSaveError(undefined)
+          try {
+            onAgain(await analyzeAgain(recordId))
+          } catch (e) {
+            setSaveError(e instanceof Error ? e.message : String(e))
+            setAgaining(false)
+          }
+        }
+      : undefined
+  const againButton = again && (
+    <Button onClick={() => void again()} disabled={againing} icon={<RotateCw aria-hidden size={15} />}>
+      {againing ? '다시 분석을 시작하는 중' : '다시 분석'}
+    </Button>
+  )
 
   const cards = useMemo(() => cardsById(report), [report])
   const groups = groupsFor(report, tab, ratings)
@@ -114,15 +141,22 @@ function Judge({ report, last, sample, recordId, onSaved, onNext }: JudgeProps) 
     >
       {/* 목록과 근거 칸이 각자 스크롤하므로 작업 영역 자체는 스크롤하지 않는다. 맨 위 판정 띠는 두 칸에 걸친다 */}
       <WorkArea layout="split" scroll={false} className="grid-rows-[auto_minmax(0,1fr)]">
-        <VerdictBanner report={report} last={last} />
+        <VerdictBanner report={report} last={last} again={againButton} />
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           {sample && (
             <Callout kind="note" title="예시 보고서입니다">
               분석한 기록이 없어 예시 공고의 보고서를 보여 줍니다(회사 쪽 값은 예시). 최종 판정은 저장되지 않고 5단계 보고서에만 보입니다.
             </Callout>
           )}
+          {gaps.count > 0 && (
+            <Callout kind="error" title={`판정이 불완전합니다 · LLM 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
+              {gaps.pending.length > 0 && `실행하지 못함 ${gaps.pending.length}건(로그인 만료 등): ${gaps.pending.slice(0, 3).join(', ')}${gaps.pending.length > 3 ? ' …' : ''}. `}
+              {gaps.refused.length > 0 && `거절됨 ${gaps.refused.length}건: ${gaps.refused.slice(0, 3).join(', ')}${gaps.refused.length > 3 ? ' …' : ''}. `}
+              이 부분은 LLM 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
+            </Callout>
+          )}
           {saveError && (
-            <Callout kind="error" title="최종 판정을 저장하지 못했습니다">
+            <Callout kind="error" title="요청을 처리하지 못했습니다">
               {saveError}
             </Callout>
           )}

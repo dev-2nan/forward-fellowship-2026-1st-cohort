@@ -52,6 +52,12 @@ export default function App() {
       .catch(() => {})
   }, [])
 
+  // 다시 분석: 같은 공고의 새 기록으로 바꾸고 처리 중 화면에서 진행을 본다
+  const again = (id: string) => {
+    flow.againRecord(id)
+    go('judging')
+  }
+
   return <CurrentContext value={flow.current}>{screen()}</CurrentContext>
 
   function screen() {
@@ -101,9 +107,9 @@ export default function App() {
           />
         )
       case 'judging':
-        return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} />
+        return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} onAgain={again} />
       case 'judge':
-        return <EligibilityCheck recordId={flow.recordId} onSaved={(review) => setSaved({ recordId: flow.recordId, review })} onNext={() => go('report')} />
+        return <EligibilityCheck recordId={flow.recordId} onSaved={(review) => setSaved({ recordId: flow.recordId, review })} onNext={() => go('report')} onAgain={again} />
       case 'report':
         return <ReportScreen recordId={flow.recordId} review={saved && saved.recordId === flow.recordId ? saved.review : undefined} onBack={() => go('judge')} />
     }
