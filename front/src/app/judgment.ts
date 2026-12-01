@@ -1,0 +1,60 @@
+/* 분석 백엔드 판정 보고서의 값을 화면 부품에 맞추는 규칙.
+   글자는 백엔드가 주는 한글을 그대로 쓰고(back/handover/README.md 8절 7), 여기서는 도장의 색조와 아이콘만 정한다.
+   색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
+import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
+import type { BadgeTone } from '../components/ui/StatusBadge'
+import type { CardSource, Evidence, JudgmentReport, ReasonItem, RequirementResult, RequirementStatus, TopicFit, Verdict } from '../data/back/types'
+import type { SourceRef } from '../data/types'
+import { fileFormat } from './format'
+
+export type Mark = { tone: BadgeTone; icon: LucideIcon }
+
+/** 요구 하나의 상태 6종 */
+export const STATUS_MARK: Record<RequirementStatus, Mark> = {
+  '충족·증명': { tone: 'ok', icon: CircleCheck },
+  '충족·미증명': { tone: 'check', icon: CircleAlert },
+  미충족: { tone: 'fail', icon: CircleX },
+  '확인 필요': { tone: 'check', icon: CircleHelp },
+  '제출 준비': { tone: 'plain', icon: ClipboardList },
+  '해당 없음': { tone: 'plain', icon: CircleSlash },
+}
+
+/** 공고 전체의 자동 · 최종 판정 */
+export const VERDICT_MARK: Record<Verdict, Mark> = {
+  권장: { tone: 'ok', icon: CircleCheck },
+  '조건부 권장': { tone: 'check', icon: CircleHelp },
+  비권장: { tone: 'fail', icon: CircleX },
+}
+
+/** 사업 영역 적합성 */
+export const TOPIC_MARK: Record<TopicFit, Mark> = {
+  적합: { tone: 'ok', icon: CircleCheck },
+  '일부 적합': { tone: 'check', icon: CircleAlert },
+  부적합: { tone: 'fail', icon: CircleX },
+  '확인 필요': { tone: 'check', icon: CircleHelp },
+}
+
+export const VERDICTS: Verdict[] = ['권장', '조건부 권장', '비권장']
+
+/** 백엔드 출처의 파일 이름. original_name 은 "기록 이름/파일 이름"(공고) 또는 "역할 폴더/…/파일 이름"(회사 자료)이라 마지막 조각만 쓴다 */
+export const fileName = (originalName: string) => originalName.split('/').at(-1) ?? originalName
+
+/** 백엔드 출처(공고 원문 Evidence · 회사 카드 CardSource) → 출처 칩. 위치 글자(location.text)는 백엔드가 만든 그대로 쓴다 */
+export function sourceRef(src: Evidence | CardSource): SourceRef {
+  const name = fileName(src.original_name)
+  return { format: fileFormat(name), file: name.replace(/\.[^.]+$/, ''), at: src.location?.text ?? '' }
+}
+
+/** 판정 주체 표시: "코드" 또는 "LLM:<모델>" → "코드" · "LLM" */
+export const decidedBy = (by?: string) => (by ? (by.startsWith('LLM') ? 'LLM' : by) : '')
+
+/** 판정 이유 하나가 가리키는 것: 요구(subject 가 "R20 …")면 그 요구, 아니면 사업 영역 판단.
+ *  도장 · 설명 · 판정 주체를 여기서 정한다. explanation 이 비면 요구의 이유나 사업 영역 이유를 쓴다 */
+export function reasonTarget(report: JudgmentReport, item: ReasonItem): { mark: Mark; label: string; explanation: string; decidedBy: string; requirement?: RequirementResult } {
+  const number = item.subject?.split(' ')[0] ?? ''
+  const requirement = report.requirements.find((r) => r.number === number)
+  if (requirement)
+    return { mark: STATUS_MARK[requirement.status], label: requirement.status, explanation: item.explanation || requirement.reason || '', decidedBy: decidedBy(item.decided_by || requirement.decided_by), requirement }
+  const fit = report.topic?.fit ?? '확인 필요'
+  return { mark: TOPIC_MARK[fit], label: fit, explanation: item.explanation || report.topic?.reason || '', decidedBy: decidedBy(item.decided_by || report.topic?.decided_by) }
+}

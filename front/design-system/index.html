@@ -30,6 +30,7 @@
   <a href="#tabs">FilterTabs</a>
   <a href="#dot">TrackDot</a>
   <a href="#textfield">TextField</a>
+  <a href="#choice">ChoiceGroup</a>
   <h6>분자</h6>
   <a href="#wfield">WaybillField</a>
   <a href="#step">TrackStep</a>
@@ -44,7 +45,8 @@
   <a href="#trackbar">TrackBar</a>
   <a href="#log">RequirementLog</a>
   <a href="#evpanel">EvidencePanel</a>
-  <a href="#decision">DecisionBar</a>
+  <a href="#decision">FinalDecisionBar</a>
+  <a href="#vsummary">VerdictSummary</a>
   <a href="#progress">AgentProgress</a>
   <a href="#filedrop">FileDrop</a>
   <h6>화면</h6>
@@ -370,6 +372,21 @@ import { SourceChip } from '../components/SourceChip'
   <table class="spec"><tbody><tr><td>크기</td><td class="v">14px · 테두리 2px</td><td>채움 track / 윤곽 ink/45</td></tr></tbody></table>
 </section>
 
+<!-- ======================================================================== ChoiceGroup -->
+<section class="sec" id="choice">
+  <div class="kind">원자 · src/components/ui/ChoiceGroup.tsx</div>
+  <h2>ChoiceGroup</h2>
+  <p class="lead">가로 선택 원 묶음. 처음에는 아무것도 고르지 않는다(미리 골라 두지 않는다). 고른 글자만 ink 600. 판정 상태색을 쓰지 않는다. 4단계 최종 판정과 정성 평가 상 · 중 · 하가 쓴다.</p>
+  <div class="canvas sheet"><div class="cg-demo">
+    <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span></div>
+    <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o on"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span></div>
+    <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span><p class="err">최종 판정을 고르세요.</p></div>
+    <div class="cg"><span class="lbl">내 평가</span><span class="cg-opts"><label class="cg-o"><i></i>상</label><label class="cg-o"><i></i>중</label><label class="cg-o on"><i></i>하</label></span></div>
+  </div></div>
+  <p class="cap" style="margin-top:8px">처음 · 고름 · 오류 · 상 중 하</p>
+<pre class="code">&lt;ChoiceGroup legend="최종 판정" options={[{ value: '권장', label: '권장' }, …]} value={v} onChange={setV} error={err} /&gt;</pre>
+</section>
+
 <!-- ======================================================================== TextField -->
 <section class="sec" id="textfield">
   <div class="kind">원자 · src/components/ui/TextField.tsx</div>
@@ -595,12 +612,30 @@ import { SourceChip } from '../components/SourceChip'
   </div></div>
 </section>
 
-<!-- ======================================================================== DecisionBar -->
+<!-- ======================================================================== FinalDecisionBar -->
 <section class="sec" id="decision">
-  <div class="kind">유기체 · src/screens/judge/DecisionBar.tsx</div>
-  <h2>DecisionBar</h2>
-  <p class="lead">화면 맨 아래 고정. 에이전트 판정 요약과 유일한 주요 버튼.</p>
-  <div class="canvas flush"><div class="decision"><p>에이전트 판정 <span class="mono" style="color:var(--color-ink-3)">10-28 14:05</span> &nbsp;|&nbsp; 요건 <b>9</b>건 중 부적합 <b>1</b> · 자료 없음 <b>3</b> · 확인 필요 <b>3</b></p><button class="btn btn-primary">참여 판단 보고서로<svg class="i" data-i="arrow"></svg></button></div></div>
+  <div class="kind">유기체 · src/screens/judge/FinalDecisionBar.tsx</div>
+  <h2>FinalDecisionBar</h2>
+  <p class="lead">4단계 맨 아래. 자동 판정(참고 의견) · 사람의 최종 판정(처음 비어 있음) · 이유 · 저장. 자동 판정과 다르게 고르면 이유가 꼭 있어야 하고, 빠지면 저장하지 않고 그 칸에 오류를 적는다. 사람이 판정하는 유일한 자리다.</p>
+  <div class="canvas flush"><div class="decision fdb">
+    <div class="cg"><span class="lbl">자동 판정 · 참고 의견</span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
+    <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o on"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span></div>
+    <div class="tf"><label>이유 · 자동 판정과 달라 꼭 적습니다</label><div class="in err ph">왜 다르게 정했는지</div><p class="err">자동 판정(비권장)과 다르게 골랐습니다. 이유를 적어 주세요.</p></div>
+    <button class="btn btn-primary">저장하고 보고서로<svg class="i" data-i="arrow"></svg></button>
+  </div></div>
+  <p class="cap" style="margin-top:8px">자동과 다르게 고르고 이유 없이 저장을 누른 상태</p>
+</section>
+
+<!-- ======================================================================== VerdictSummary -->
+<section class="sec" id="vsummary">
+  <div class="kind">유기체 · src/components/VerdictSummary.tsx</div>
+  <h2>VerdictSummary</h2>
+  <p class="lead">판정 요약: 자동 판정을 만든 이유 목록과 조건부일 때 할 일. 이유마다 규칙 · 도장 · 판정 주체 · 대상 · 설명, 공고 원문 위치와 회사 근거 출처. 출처가 없으면 점선 칩에 이유를 적는다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. 아래 값은 실제 분석 보고서에서 가져왔고 회사 쪽 파일 이름은 예시다.</p>
+  <div class="canvas sheet" style="max-width:680px"><div class="vs">
+    <span class="lbl">판정 이유 2</span>
+    <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>LLM 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>
+    <div class="vs-i"><div class="vs-h"><span class="n">2</span><b>자격 요구 미충족</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span><small>LLM 판정</small></div><p class="sub">R20 ④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</p><p>최근 3년 안에 정보시스템 또는 유지보수 단일 실적 2.5억 원 이상은 없습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">2쪽 7줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip"><span class="ftag">XLSX</span><span class="file">실적정리(예시)</span><span class="at">시트 공공 C3</span></span></div></div>
+  </div></div>
 </section>
 
 <!-- ======================================================================== AgentProgress -->

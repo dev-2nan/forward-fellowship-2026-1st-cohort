@@ -95,6 +95,9 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 화면 틀 · 작업 영역 · 하단 바 | `StepFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |
 | 자료끼리 값이 다를 때 사람이 값 고르기 | `CandidatePicker` |
+| 선택 원 묶음(최종 판정, 상 · 중 · 하) | `ui/ChoiceGroup` (처음 비어 있음) |
+| 판정 요약(이유 · 출처) | `VerdictSummary` |
+| 백엔드 상태 → 도장 색조 · 아이콘, 출처 → 출처 칩 | `src/app/judgment.ts` (`STATUS_MARK`, `VERDICT_MARK`, `TOPIC_MARK`, `sourceRef`) |
 | 에이전트 처리 중 · 파일 업로드 | `AgentProgress`, `FileDrop` |
 | 공고 목록(체크 · 한 건 고르기) | `NoticeLog` (`mode`: check · pick, `status`) |
 
@@ -110,7 +113,7 @@ shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근�
 4. 모서리는 0 · 2px(`rounded-xs`) · 4px(`rounded-sm`) 뿐이다. 원은 진행 노선 점과 선택 원만.
 5. 조작 요소(보조 버튼, 입력칸)의 테두리는 `border-control` 이다. `border-rule-strong` 은 대비가 모자라 경계로 쓰지 않는다.
 6. 주황(`track*`)은 진행 단계 · 현재 위치 · 선택 · 포커스 · 처리 진행에만 쓴다. 판정 상태나 강조에 쓰지 않는다.
-7. **판정(적합·부적합 등)을 사람이 확정하는 버튼을 만들지 않는다.** 사람이 승인하는 것은 자료끼리 다른 *값* 뿐이고, 그것은 `CandidatePicker` 안에서만 한다.
+7. **에이전트의 판정은 자동 판정(참고 의견)이고, 최종 판정은 사람이 4단계 `FinalDecisionBar`에서만 정한다.** 처음에는 비워 두고(미리 골라 두지 않는다), 자동 판정과 다르게 고르면 이유를 꼭 받는다. 요구별 판정을 사람이 바꾸는 버튼은 만들지 않는다(2026-12-01, 분석 백엔드 결정에 맞춤: back/handover/README.md 8절).
 8. 상태를 색만으로 구분하지 않는다. 아이콘과 글자를 함께 쓴다.
 9. 점선은 "없음"(자료 없음, 출처 없음, 빈 상태)에만 쓴다.
 10. 화면에 넣는 숫자·실적·이름은 과제 자료의 실제 값만 쓴다. 없는 데이터를 지어내지 않는다. 시안용 시각·크기는 화면이나 스토리에 "예시"라고 밝힌다.
