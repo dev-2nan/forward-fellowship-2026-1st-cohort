@@ -83,6 +83,12 @@ templates/, static/  화면(HTML·CSS·JS)
 
 이 수집기는 팀 저장소의 `front/` 화면(1단계 공고 탐색 · 2단계 공고 선택)의 백엔드로도 쓰입니다.
 
+**한 번에 켜기(윈도우)**: 이 폴더의 `run_with_front_windows.bat` 을 더블클릭하면 수집기를 자체 화면 없이 켜고,
+팀 화면 개발 서버(`npm run dev`)를 새 창에서 켠 뒤 `http://localhost:5173` 을 엽니다.
+팀 화면을 끄려면 그 새 창을 닫고, 수집기는 팀 화면을 닫으면 5분 뒤 저절로 꺼집니다.
+처음 쓰는 PC라 API 키가 없으면 먼저 `run_windows.bat` 으로 수집기 화면을 열어 ⚙ 설정에서 키를 넣어 주세요(키 없이는 데모만 됩니다).
+
+따로 켜기:
 1. 이 폴더의 `run_windows.bat`(맥은 `run_mac.command`)으로 수집기를 켭니다. 처음이면 API 키를 넣습니다.
 2. `front/` 폴더에서 `npm run dev` 를 실행하고 `http://localhost:5173` 을 엽니다.
 
