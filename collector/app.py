@@ -692,14 +692,20 @@ def json_app_id(raw: bytes) -> str:
         return ""
 
 
+def _open_browser_wanted() -> bool:
+    """수집기 자체 화면을 브라우저로 열지. 화면은 팀 화면(front/)만 쓰므로 기본은 열지 않는다.
+    수집기 화면이 필요하면 COLLECTOR_OPEN_BROWSER=1 로 실행한다(NO_BROWSER 가 있으면 여전히 열지 않음)."""
+    return bool(os.environ.get("COLLECTOR_OPEN_BROWSER")) and not os.environ.get("NO_BROWSER")
+
+
 def main():
     sys._no_console = sys.stdout is None   # pythonw 로 실행됐는지 (오류를 메시지 창으로 보여줄지)
     _use_log_file_if_no_console()
     url = f"http://{HOST}:{PORT}"
     state = _already_running(url)
-    if state is True:   # 이미 켜져 있으면 새로 띄우지 않고 화면만 연다
-        print(f"[시작] 수집기가 이미 켜져 있어 브라우저만 엽니다: {url}", flush=True)
-        if not os.environ.get("NO_BROWSER"):
+    if state is True:   # 이미 켜져 있으면 새로 띄우지 않는다
+        print(f"[시작] 수집기가 이미 켜져 있습니다: {url}", flush=True)
+        if _open_browser_wanted():
             webbrowser.open(url)
         return
     if state is None:
@@ -709,7 +715,7 @@ def main():
     print(f"[시작] {datetime.now():%Y-%m-%d %H:%M:%S} 나라장터 공고 수집기: {url}", flush=True)
     if not sys._no_console:
         print("  (끝내려면 화면의 '프로그램 종료' 버튼 또는 이 창에서 Ctrl+C)\n", flush=True)
-    if not os.environ.get("NO_BROWSER"):
+    if _open_browser_wanted():
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     threading.Thread(target=_idle_watchdog, daemon=True).start()
     app.run(host=HOST, port=PORT, debug=False, threaded=True)
