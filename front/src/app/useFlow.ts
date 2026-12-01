@@ -4,6 +4,7 @@ import type { Current } from './current'
 import { dateTime, stampNow } from './format'
 import type { Route } from './route'
 import type { StepKey } from './steps'
+import { useStoredState } from './stored'
 
 const STEP_OF: Record<Route, StepKey> = { search: 'search', select: 'select', upload: 'upload', judging: 'judge', judge: 'judge', report: 'result' }
 
@@ -11,14 +12,15 @@ const toHeader = (n: FoundNotice): HeaderNotice => ({ numberCode: n.noticeId, ti
 
 /** 1 → 2 → 3단계를 지나며 화면 사이에 넘기는 상태.
  *  result: 1단계 검색 결과(다시 돌아와도 남는다) · shortlist: 1단계에서 고른 공고 · picked: 2단계에서 보고 있는 공고
- *  downloads: 공고별로 받은 파일 · chosen: 3단계로 넘긴 공고 · stamps: 실제로 지나간 단계의 시각 */
+ *  downloads: 공고별로 받은 파일 · chosen: 3단계로 넘긴 공고 · stamps: 실제로 지나간 단계의 시각
+ *  모두 sessionStorage 에 같이 저장한다. 3~5단계에서 새로고침해도 고른 공고가 예시 공고로 바뀌지 않는다. */
 export function useFlow(route: Route) {
-  const [result, setResult] = useState<SearchResult>()
-  const [shortlist, setShortlist] = useState<FoundNotice[]>([])
-  const [pickedId, setPickedId] = useState<string>()
-  const [downloads, setDownloads] = useState<Record<string, DownloadResult>>({})
-  const [chosen, setChosen] = useState<FoundNotice>()
-  const [stamps, setStamps] = useState<Current['stamps']>({})
+  const [result, setResult] = useStoredState<SearchResult | undefined>('result', undefined)
+  const [shortlist, setShortlist] = useStoredState<FoundNotice[]>('shortlist', [])
+  const [pickedId, setPickedId] = useStoredState<string | undefined>('picked', undefined)
+  const [downloads, setDownloads] = useStoredState<Record<string, DownloadResult>>('downloads', {})
+  const [chosen, setChosen] = useStoredState<FoundNotice | undefined>('chosen', undefined)
+  const [stamps, setStamps] = useStoredState<Current['stamps']>('stamps', {})
 
   // 단계에 처음 들어온 시각을 남긴다. 경로가 바뀐 렌더에서 바로 고친다(효과 안에서 상태를 바꾸지 않는다)
   const [seen, setSeen] = useState<Route>()

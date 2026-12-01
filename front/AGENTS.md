@@ -19,7 +19,7 @@
 | `#/report` | `ReportScreen`: 판단 보고서. 탭 4개(검증 · 비검증 · 지난 제안서 · 필수서류), PDF 내보내기 | 5 판단 보고서 |
 
 모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 값 승인 기록은 `App.tsx`가 들고 4·5단계에 넘긴다.
-1→3단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고,
+1→3단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고(sessionStorage에 같이 저장해 새로고침해도 남는다, `src/app/stored.ts`),
 지금 다루는 공고와 시각은 `CurrentContext`(`src/app/current.ts`)로 화면 머리(`WaybillHeader`)와 진행 노선(`StepFrame`)에 내려 준다.
 컨텍스트가 없으면(스토리, 3~5단계를 바로 연 경우) 예시 공고와 예시 시각을 쓴다. 단계 이름과 순서는 `src/app/steps.ts`.
 
