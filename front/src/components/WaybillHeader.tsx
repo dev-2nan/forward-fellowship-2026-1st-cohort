@@ -19,14 +19,14 @@ function Unknown() {
 }
 
 /** 공고를 운송장처럼 라벨 붙은 칸으로 나눠 보여 주는 머리. 공고번호는 등기번호처럼 고정폭 숫자로 세운다.
- *  지금 다루는 공고는 App 이 정한다(useCurrent). 정하지 않았으면 예시 공고, 1·2단계에서 아직 고르지 않았으면 빈 머리. */
+ *  지금 다루는 공고는 App 이 정한다(useCurrent). 정하지 않았으면 예시 공고, 고른 공고가 없으면 빈 머리(안내는 emptyNote). */
 export function WaybillHeader() {
-  const current = useCurrent().notice
+  const { notice: current, emptyNote } = useCurrent()
   if (current === null)
     return (
       <section aria-label="공고 정보" className="border-b border-ink/20 px-5 py-2.5">
         <FieldLabel>공고</FieldLabel>
-        <p className="mt-0.5 text-title font-semibold text-ink-3">아직 고른 공고가 없습니다 · 1단계에서 찾고 2단계에서 한 건을 고릅니다</p>
+        <p className="mt-0.5 text-title font-semibold text-ink-3">{emptyNote ?? '아직 고른 공고가 없습니다 · 1단계에서 찾고 2단계에서 한 건을 고릅니다'}</p>
       </section>
     )
   const notice = current ?? sampleNotice

@@ -37,10 +37,17 @@ export function useFlow(route: Route) {
 
   const picked = shortlist.find((n) => n.noticeId === pickedId) ?? shortlist[0]
 
-  // 화면 머리: 2단계에서는 보고 있는 공고, 그 밖에는 3단계로 넘긴 공고. 1·2단계에서 없으면 빈 머리, 3~5단계를 바로 열면 예시 공고
+  // 화면 머리: 2단계에서는 보고 있는 공고, 그 밖에는 3단계로 넘긴 공고. 1·2단계에서 없으면 빈 머리,
+  // 3단계 · 4단계 처리 중에서 없으면 "직접 올린 공고" 빈 머리(분석 백엔드에 붙어 있어 예시를 띄우면 안 된다).
+  // 4단계 판정 · 5단계 보고서는 아직 예시 데이터라 고른 공고가 없으면 예시 공고를 보인다
   const early = route === 'search' || route === 'select'
+  const direct = route === 'upload' || route === 'judging'
   const headerSource = route === 'select' ? (picked ?? chosen) : chosen
-  const current: Current = { notice: headerSource ? toHeader(headerSource) : early ? null : undefined, stamps }
+  const current: Current = {
+    notice: headerSource ? toHeader(headerSource) : early || direct ? null : undefined,
+    emptyNote: !headerSource && direct ? '직접 올린 공고 · 공고 정보는 분석이 끝나면 공고 파일에서 읽은 값으로 보입니다' : undefined,
+    stamps,
+  }
 
   return {
     current,
