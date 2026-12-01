@@ -23,7 +23,6 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .config import (
@@ -59,7 +58,6 @@ from .judging.records import (
     record_dir,
     save_review,
 )
-from .judging.report_export import export_record
 from .llm_client import login_status, make_provider
 from .schemas import (
     ENVIRONMENT_PROGRESS_FILE,
@@ -470,16 +468,6 @@ def create_app(
                                request.ratings, request.memo)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
-
-    @app.get("/records/{record_id}/export", tags=["사람의 검토"])
-    def export(record_id: str, format: Literal["pdf", "hwpx"] = "pdf") -> FileResponse:
-        """보고서를 PDF나 HWP(hwpx) 파일로 내려받는다 (사람의 최종 판정까지 들어감)."""
-        record_folder(record_id)
-        try:
-            [path] = export_record(workspace(), record_id, {format}, rules())
-        except ValueError as error:
-            raise HTTPException(404, str(error)) from error
-        return FileResponse(path, filename=path.name)
 
     return app
 
