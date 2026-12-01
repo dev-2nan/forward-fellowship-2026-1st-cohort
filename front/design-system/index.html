@@ -308,8 +308,20 @@ import { SourceChip } from '../components/SourceChip'
   <div class="kind">원자 · src/components/ui/FormatTag.tsx</div>
   <h2>FormatTag</h2>
   <p class="lead">원본 파일 형식. 출처 칩의 맨 앞 칸으로 쓰고, 파일 업로드에서는 테두리를 두른 단독 태그(<code>standalone</code>)로 쓴다.</p>
-  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span></div></div>
-  <table class="spec"><tbody><tr><td>글자</td><td class="v">Mono 11px 600 · 자간 0.025em</td><td>field 바탕, 오른쪽 1px rule</td></tr></tbody></table>
+  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span><span class="ftag solo" style="border-style:dashed;border-color:var(--color-missing);color:var(--color-missing);background:transparent">?</span></div></div>
+  <table class="spec"><tbody><tr><td>글자</td><td class="v">Mono 11px 600 · 자간 0.025em</td><td>field 바탕, 오른쪽 1px rule</td></tr>
+    <tr><td>모르는 형식</td><td class="v">format 없음 → 점선 "?"</td><td>zip · pptx처럼 받지 않는 형식. 형식을 지어 붙이지 않는다(점선은 "없음"에만). 2단계 첨부 목록과 3단계 파일 줄이 같은 부품을 쓴다</td></tr></tbody></table>
+</section>
+
+<!-- ======================================================================== FieldRow -->
+<section class="sec" id="fieldrow">
+  <div class="kind">분자 · src/components/ui/FieldRow.tsx</div>
+  <h2>FieldRow</h2>
+  <p class="lead">라벨 · 값 한 줄. 왼쪽 88px 칸에 11px 라벨, 오른쪽에 값과 덧붙임(출처 칩 등). 값이 없으면 "공고일 없음"처럼 글자로 비어 있다고 적는다. 3단계 "읽어 낸 공고 정보"와 2단계 "고른 공고" 칸이 함께 쓴다.</p>
+<pre class="code">&lt;dl&gt;
+  &lt;FieldRow label="공고번호"&gt;&lt;span className="font-mono font-semibold"&gt;R26BK01865066-000&lt;/span&gt;&lt;/FieldRow&gt;
+  &lt;FieldRow label="공고일시"&gt;&lt;span className="text-ink-3"&gt;공고일 없음&lt;/span&gt;&lt;/FieldRow&gt;
+&lt;/dl&gt;</pre>
 </section>
 
 <!-- ======================================================================== SourceChip -->
@@ -540,6 +552,19 @@ import { SourceChip } from '../components/SourceChip'
   onFilter={setFilter} onSelect={setId} /&gt;</pre>
 </section>
 
+<!-- ======================================================================== NoticeLog -->
+<section class="sec" id="noticelog">
+  <div class="kind">유기체 · src/components/NoticeLog.tsx</div>
+  <h2>NoticeLog</h2>
+  <p class="lead">1·2단계 공고 목록. 판정 기록과 같은 줄 문법으로, R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날. 1단계는 체크 칸(여러 건), 2단계는 선택 원(한 건). 고른 줄은 track-soft 바탕 + 1px 안쪽 주황 윤곽. 아래 공고는 2026-11-30 나라장터에서 찾은 실제 공고(예시)다.</p>
+  <div class="canvas flush"><div class="log">
+    <div class="log-cols log-head" style="grid-template-columns:20px 176px minmax(0,1fr) 112px"><span></span><span>공고번호</span><span>공고명 · 공고기관</span><span>입찰 마감</span></div>
+    <div class="log-cols log-row sel" style="grid-template-columns:20px 176px minmax(0,1fr) 112px"><span>☑</span><span class="id">R26BK01865066-000</span><span class="t">【2026년 AID지원사업】AI전공 공통 교육과정 개발 입찰공고<br><small>유한대학 산학협력단 · 용역 · 키워드 AI 교육</small></span><span class="mono">D-15<br><small>2026-12-15 13:00</small></span></div>
+  </div></div>
+<pre class="code">&lt;NoticeLog label="찾은 공고" items={notices} mode="check" selected={ids}
+  onPress={toggle} status={(n) =&gt; &lt;StateText tone="ok"&gt;받음&lt;/StateText&gt;} /&gt;</pre>
+</section>
+
 <!-- ======================================================================== EvidencePanel -->
 <section class="sec" id="evpanel">
   <div class="kind">유기체 · src/screens/judge/EvidencePanel.tsx</div>
@@ -619,9 +644,10 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="steps">
   <div class="kind">화면 · 4단계 밖</div>
   <h2>다른 단계와 시연</h2>
-  <p class="lead">앱 바와 공고 머리(운송장 칸 + 진행 노선)는 모든 단계에서 같고, 작업 영역만 바뀐다. 1·2·5단계는 아직 화면 시안이 없어 규칙만 정해 둔다.</p>
+  <p class="lead">앱 바와 공고 머리(운송장 칸 + 진행 노선)는 모든 단계에서 같고, 작업 영역만 바뀐다. 아직 고른 공고가 없으면(1·2단계) 운송장 칸 대신 한 줄 안내, 목록 API에 없는 값은 "공고문 확인 전"으로 비워 둔다.</p>
   <table class="spec"><thead><tr><th>단계</th><th>작업 영역</th><th>규칙</th></tr></thead><tbody>
-    <tr><td>1·2 공고 탐색·선택</td><td class="v">판정 기록과 같은 줄 문법</td><td>R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날(고정폭). 카드 타일 금지. 실제 공고 목록 데이터가 생기면 만든다(지어내지 않는다)</td></tr>
+    <tr><td>1 공고 탐색</td><td class="v">NoticeLog(체크) + 검색 조건 칸</td><td>R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날(고정폭). 카드 타일 금지. 수집기가 꺼지면 Callout error + 예시 결과, 예시 · 데모는 Callout note로 밝힌다</td></tr>
+    <tr><td>2 공고 선택</td><td class="v">NoticeLog(선택 원) + 고른 공고 칸</td><td>원문 열기 · 첨부파일 받기는 보조 버튼. 첨부를 받아야 "이 공고로 파일 업로드"가 켜진다</td></tr>
     <tr><td>3 파일 업로드</td><td class="v">FileDrop + Callout error</td><td>읽지 못한 파일은 원인과 할 일을 적는다</td></tr>
     <tr><td>4 처리 중</td><td class="v">AgentProgress</td><td>판정이 나오기 전. 셀 수 있는 것만 센다</td></tr>
     <tr><td>4 적합 판정</td><td class="v">RequirementLog + EvidencePanel</td><td>값 충돌은 CandidatePicker</td></tr>

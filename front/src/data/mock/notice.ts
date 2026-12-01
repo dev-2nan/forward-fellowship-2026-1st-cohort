@@ -9,6 +9,8 @@ export const notice = {
   numberCode: '2026-93',
   numberSuffix: '호',
   number: '단천산 제2026-93호',
+  /** 예시라고 밝힐 때 쓰는 이름 */
+  sampleLabel: '예시 공고(단천산 제2026-93호)',
   title: '시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영',
   owner: '단국대학교 천안캠퍼스 산학협력단',
   amount: '47,200,000',

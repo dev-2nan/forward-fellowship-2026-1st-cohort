@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useCurrent } from '../app/current'
 import { type StepKey, stepsAt } from '../app/steps'
 import { stepStamps } from '../data/mock/notice'
 import { AppBar } from './AppBar'
@@ -18,13 +19,15 @@ type Props = {
 /** 모든 단계가 공유하는 화면 틀: 앱 바 → 공고 머리(운송장 칸 + 진행 노선) → 작업 영역 → 하단 바.
  *  작업 영역(children)만 단계마다 바뀐다. 인쇄할 때는 작업 영역만 남는다. */
 export function StepFrame({ step, note, children, footer }: Props) {
+  // 이번에 실제로 지나간 단계는 그 시각을, 나머지는 예시 시각을 쓴다
+  const stamps = { ...stepStamps, ...useCurrent().stamps }
   return (
     <div className="flex h-screen min-w-[1280px] flex-col print:block print:h-auto print:min-w-0">
       <div className="print:hidden">
         <AppBar />
         <header className="bg-head text-ink">
           <WaybillHeader />
-          <TrackBar steps={stepsAt(step, stepStamps, note)} />
+          <TrackBar steps={stepsAt(step, stamps, note)} />
         </header>
       </div>
       {children}

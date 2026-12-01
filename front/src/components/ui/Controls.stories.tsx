@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from './Button'
 import { Callout } from './Callout'
 import { FieldLabel } from './FieldLabel'
+import { FieldRow } from './FieldRow'
 import { FormatTag } from './FormatTag'
 import { NumText } from './NumText'
 import { StateText } from './StateText'
@@ -125,6 +126,30 @@ export const 형식_태그: Story = {
         <FormatTag key={f} format={f} standalone />
       ))}
     </div>
+  ),
+}
+
+/** 받지 않는 형식(zip, pptx 등). 형식을 지어 붙이지 않고 점선 "?"(없음)로 그린다. */
+export const 형식_태그_모르는_형식: Story = {
+  render: () => (
+    <div className="flex h-5 gap-2">
+      <FormatTag standalone />
+    </div>
+  ),
+}
+
+/** 라벨 · 값 줄. 3단계 "읽어 낸 공고 정보"와 2단계 "고른 공고" 칸이 함께 쓴다. 값은 과제 자료의 예시 공고. */
+export const 라벨_값_줄: Story = {
+  render: () => (
+    <dl className="w-[460px] border border-rule bg-sheet">
+      <FieldRow label="공고번호">
+        <span className="font-mono font-semibold">R26BK01865066-000</span>
+      </FieldRow>
+      <FieldRow label="공고기관">유한대학 산학협력단</FieldRow>
+      <FieldRow label="공고일시">
+        <span className="text-ink-3">공고일 없음</span>
+      </FieldRow>
+    </dl>
   ),
 }
 

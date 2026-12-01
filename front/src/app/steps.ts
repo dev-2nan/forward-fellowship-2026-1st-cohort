@@ -1,5 +1,5 @@
 /* 공고 한 건이 지나가는 5단계. 진행 노선(TrackBar)과 화면 틀(StepFrame)이 쓴다.
-   1·2단계(search, select)는 다른 팀원이 만든다. 이 앱에서는 완료된 단계로만 보인다. */
+   1·2단계(search, select)는 수집기(collector/)로 나라장터 공고를 찾고 첨부파일을 받는다. */
 
 export const STEPS = [
   { key: 'search', label: '공고 탐색' },

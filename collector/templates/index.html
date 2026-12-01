@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>나라장터 공고 수집기</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>나라장터 공고 수집기</h1>
+  <div class="header-right">
+    <span id="api-usage" class="api-usage" data-tip="이 PC의 이 앱에서 쓴 호출만 세요. 같은 키를 다른 곳에서도 쓰면 실제 사용량은 더 많을 수 있어요. 정확한 사용량은 공공데이터포털 마이페이지에서 확인할 수 있어요."></span>
+    <span id="dir-label" class="muted"></span>
+    <button id="btn-open-root" class="ghost">저장 폴더 열기</button>
+    <button id="btn-settings" class="ghost">⚙ 설정</button>
+    <button id="btn-quit" class="ghost quit" data-tip="수집기 프로그램을 끝내요. 다시 쓰려면 run_windows.bat 을 실행하세요.">⏻ 프로그램 종료</button>
+  </div>
+</header>
+<!-- API 키 만료 알림 (만료 7일 전부터, 만료 후, 만료일 미등록일 때) -->
+<div id="expiry-banner" class="hidden">
+  <span id="expiry-banner-text"></span>
+  <button type="button" id="expiry-banner-settings">설정 열기</button>
+</div>
+
+<main>
+  <!-- 왼쪽: 검색 조건 + 키워드 기록 -->
+  <aside>
+    <form id="search-form">
+      <label class="tip-host"><span data-tip="공고를 가져올 사이트예요. 목록에 보일 플랫폼은 ⚙ 설정 > 플랫폼 관리에서 고를 수 있고, 새 사이트는 개발로 추가해요.">플랫폼 ⓘ</span>
+        <select id="source"></select>
+      </label>
+      <label class="tip-host"><span data-tip="공고명에 이 중 하나라도 들어가면 찾아요. 쉼표로 여러 개 넣어요. 띄어쓰기로 나눈 단어가 모두 들어간 공고를 찾아요(예: AI 교육 → AI교육, AI 역량 교육 모두). AX·AI 같은 영문은 TAX·FAX처럼 다른 단어 안에 든 경우는 빼요.">포함 키워드 ⓘ</span>
+        <textarea id="include" class="kw-box" rows="1" placeholder="예: AI 교육, AI 컨설팅, AX, 인공지능" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+      <label class="tip-host"><span data-tip="공고명에 이 중 하나라도 들어가면 결과에서 빼요. 쉼표로 여러 개 넣어요. 예: AI로 찾으면 조류인플루엔자(AI) 공고도 걸리니 '조류, 가축, 방역'을 넣어 두세요. 뺀 공고는 검색 공고 수에 세지 않아요.">제외 키워드 ⓘ</span>
+        <textarea id="exclude" class="kw-box" rows="1" placeholder="예: 조류, 가축, 방역" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <label class="tip-host"><span data-tip="조건에 맞는 진행중 공고를 최근에 올라온 것부터 이 개수만큼 찾아요. 다 찾으면 조회 기간 끝까지 가지 않고 멈춰요.">검색 공고 수 ⓘ</span>
+          <input id="max-count" type="number" min="1" max="500" value="20">
+        </label>
+        <label class="tip-host"><span data-tip="공고일 기준으로 오늘부터 며칠 전까지 찾을지예요. 이 기간에 올라온 공고 중 마감 전인 것만 보여 줘요. 마감이 남은 공고는 대부분 최근 한두 달 안에 올라와서 60일이면 충분하고, 늘리면 API 호출이 늘어요.">조회 기간(일) ⓘ</span>
+          <input id="lookback" type="number" min="1" max="365" value="60">
+        </label>
+      </div>
+      <fieldset id="kinds">
+        <legend data-tip="나라장터는 공고를 계약 종류(업무구분)별로 나눠서 조회해요. 여러 개를 고르면 고른 종류를 모두 검색해요.">업무구분 ⓘ</legend>
+        <label data-tip="사람이 일을 해 주는 계약이에요. 교육 운영, 컨설팅, 콘텐츠 개발, 시스템 구축 등. 러닝메이트랩 공고는 대부분 여기에 있어요."><input type="checkbox" value="용역" checked> 용역</label>
+        <label data-tip="물건을 사는 계약이에요. 노트북·실습장비·소프트웨어 라이선스 구매 등."><input type="checkbox" value="물품"> 물품</label>
+        <label data-tip="건물이나 시설을 짓거나 고치는 계약이에요. 실습실 환경개선, 리모델링 등."><input type="checkbox" value="공사"> 공사</label>
+        <label data-tip="조달청이 해외에서 들여오는 물품·용역을 사는 계약(국외 조달)이에요."><input type="checkbox" value="외자"> 외자</label>
+        <label data-tip="대학 산학협력단, 병원, 재단 등 국가계약법 밖 기관의 공고예요. 교육 위탁용역이 꽤 있어요."><input type="checkbox" value="기타" checked> 기타</label>
+      </fieldset>
+      <p class="muted small">진행중(마감 전) 공고만 보여줍니다.</p>
+      <div class="search-buttons">
+        <button type="submit" id="btn-search" class="primary">검색</button>
+        <button type="button" id="btn-save-default" class="link" data-tip="지금 포함·제외 키워드, 검색 공고 수, 조회 기간, 업무구분을 기본 조건으로 저장해요. 앱을 열면 이 조건이 자동으로 채워져서 검색만 누르면 돼요.">기본 조건으로 저장</button>
+      </div>
+    </form>
+
+    <section class="history">
+      <div class="history-head">
+        <h2>최근 검색 조건</h2>
+        <button id="btn-clear-history" class="link">전체 삭제</button>
+      </div>
+      <ul id="history-list"></ul>
+    </section>
+  </aside>
+
+  <!-- 오른쪽: 결과 리스트 -->
+  <section class="results">
+    <div class="toolbar">
+      <span id="result-summary" class="muted">키워드를 입력하고 검색하세요.</span>
+      <div class="toolbar-buttons">
+        <button id="btn-remove-selected" disabled>선택 항목 리스트에서 삭제</button>
+        <button id="btn-download" class="primary" disabled>선택 공고 첨부파일 다운로드</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-check"><input type="checkbox" id="check-all" title="전체 선택"></th>
+            <th class="col-no" title="화면에 보이는 순서 번호">No.</th>
+            <th class="sortable" data-sort="title" title="누르면 정렬">공고명</th>
+            <th class="col-org sortable" data-sort="org" title="누르면 정렬">공고기관</th>
+            <th class="col-date sortable" data-sort="posted" title="누르면 정렬">공고일</th>
+            <th class="col-date sortable" data-sort="close" title="누르면 정렬">마감일</th>
+            <th class="col-num sortable" data-sort="files" title="누르면 정렬">첨부</th>
+            <th class="col-dl sortable" data-sort="dl" title="첨부파일을 이미 받은 공고인지 (누르면 정렬)">받음</th>
+          </tr>
+        </thead>
+        <tbody id="result-body"></tbody>
+      </table>
+    </div>
+    <div id="progress" class="progress hidden"></div>
+  </section>
+</main>
+
+<!-- 설정 / 최초 API 키 입력 -->
+<dialog id="settings-dialog">
+  <form method="dialog" id="settings-form">
+    <h2 id="settings-title">설정</h2>
+    <p id="settings-intro" class="small hidden">
+      처음 사용하시네요. 나라장터 공고를 검색하려면 공공데이터포털 API 키가 필요합니다.<br>
+      <a href="https://www.data.go.kr/data/15129394/openapi.do" target="_blank" rel="noopener">공공데이터포털 ‘조달청_나라장터 입찰공고정보서비스’</a>
+      에서 <b>활용신청</b>을 누르면 무료로 바로 발급됩니다. 마이페이지의 <b>일반 인증키(Decoding)</b>를 붙여넣으세요.
+    </p>
+    <label>나라장터 API 키
+      <input id="api-key" type="password" placeholder="저장된 키가 있으면 비워두세요" autocomplete="new-password" data-lpignore="true" data-1p-ignore spellcheck="false">
+    </label>
+    <label class="small"><input type="checkbox" id="show-key"> 키 보이기</label>
+    <label>API 키 만료일
+      <input id="key-expiry" type="date">
+    </label>
+    <p class="muted small">공공데이터포털 마이페이지 &gt; 활용신청 현황의 만료예정일을 넣어주세요. 만료 7일 전부터 앱 상단에 알림이 뜹니다.</p>
+    <label>하루 API 호출 한도
+      <input id="api-limit" type="number" min="1" step="1" value="1000">
+    </label>
+    <p class="muted small">개발계정은 하루 1,000번이에요. 운영계정으로 바꿔 한도가 늘었으면 그 숫자로 바꿔 주세요. 화면 위 "오늘 API 사용" 표시의 기준이 됩니다.</p>
+    <div class="platform-manage">
+      <h3>플랫폼 관리</h3>
+      <p class="muted small">목록에 보일 플랫폼을 고르세요. 새 플랫폼은 개발로 추가됩니다.</p>
+      <div id="platform-list"></div>
+    </div>
+    <label>API 키 저장 폴더
+      <span class="pick-row"><input id="key-dir" type="text"><button type="button" class="pick" data-target="key-dir" data-title="API 키를 저장할 폴더 선택">찾아보기</button></span>
+    </label>
+    <p class="muted small">이 폴더에 api_keys.json 파일로 저장됩니다. 위치를 바꾸면 예전 위치의 키 파일은 지워집니다.</p>
+    <label>첨부파일 저장 폴더
+      <span class="pick-row"><input id="download-dir" type="text"><button type="button" class="pick" data-target="download-dir" data-title="첨부파일을 저장할 폴더 선택">찾아보기</button></span>
+    </label>
+    <p id="settings-error" class="error hidden"></p>
+    <div class="dialog-buttons">
+      <button type="button" id="btn-settings-cancel">닫기</button>
+      <button type="button" id="btn-settings-save" class="primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+<!-- 프로그램 종료 확인 -->
+<dialog id="quit-dialog">
+  <form method="dialog">
+    <h2>프로그램 종료</h2>
+    <p id="quit-busy" class="error hidden">다운로드(또는 검색)가 진행 중이에요. 지금 끝내면 받던 파일이 중간에 멈춰요.</p>
+    <p>수집기를 종료할까요? 다시 쓰려면 <b>run_windows.bat</b> 을 실행하세요.</p>
+    <div class="dialog-buttons">
+      <button type="button" id="btn-quit-cancel">취소</button>
+      <button type="button" id="btn-quit-ok" class="primary danger">종료</button>
+    </div>
+  </form>
+</dialog>
+<div id="quit-screen" class="hidden">
+  <div class="quit-box">
+    <h2>수집기를 종료했어요</h2>
+    <p>이 탭은 닫아도 돼요.</p>
+    <p class="muted">다시 쓰려면 <b>run_windows.bat</b> 을 실행하세요.</p>
+  </div>
+</div>
+<div id="tip" class="hidden" role="tooltip"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
