@@ -166,13 +166,6 @@ class JudgmentRules(Settings):
     evaluation_links: dict[str, list[str]]   # 근거 카드 묶음 → 키워드
 
 
-class ExportRules(Settings):
-    """내보내기 (PDF·HWP)."""
-    font_paths: list[str]            # PDF 글꼴 (처음 있는 것)
-    bold_font_paths: list[str] = []  # PDF 굵은 글꼴 (없으면 보통 글꼴)
-    hwpx_font: str                   # HWP 문서에 적을 글꼴 이름
-
-
 class BidResultLabels(Settings):
     """결과 통보·평가의견의 "항목: 값" 줄 항목 이름들."""
     notice_date: list[str] = []
@@ -342,7 +335,6 @@ class Rules(Settings):
     staff: StaffRules
     llm: LLMRules
     judgment: JudgmentRules
-    export: ExportRules
     outline: OutlineRules
     tables: TableRules
     notice_groups: NoticeGroupRules

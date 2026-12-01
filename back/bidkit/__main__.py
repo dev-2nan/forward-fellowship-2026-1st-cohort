@@ -18,7 +18,6 @@
   python -m bidkit run start [ID…] [--waiting] [--llm] [--refresh labels|judgment|all]   기록들을 동시에 분석
   python -m bidkit run list | report <ID> | again <ID>
   python -m bidkit run review <ID> --final 권장|조건부 권장|비권장 [--reason …] [--rate E3=상:메모] [--memo …]
-  python -m bidkit run export <ID> [--format pdf|hwpx]
   프론트 연결
   python -m bidkit serve [--port 8765]               프론트가 부르는 API 서버 (이 컴퓨터 안에서만)
   python -m bidkit schema [폴더]                     프론트에 넘길 데이터 모양과 값 표
@@ -84,12 +83,11 @@ from .judging.records import (
     list_records,
     save_review,
 )
-from .judging.report_export import (
+from .judging.report_text import (
     HEADING,
     ITEM,
     TITLE,
     duration_text,
-    export_record,
     report_document,
     timing_text,
 )
@@ -813,21 +811,6 @@ def run_review_command(context: Context, record_id: str, final_verdict: str, rea
     except ValueError as error:
         raise click.ClickException(str(error)) from error
     click.echo(f"저장: {review.reviewer} {review.saved_at} 최종 {review.final_verdict} (자동 {review.automatic_verdict})")
-
-
-@run_group.command("export")
-@click.argument("record_id")
-@click.option("--format", "formats", multiple=True, type=click.Choice(["pdf", "hwpx"]), default=("pdf", "hwpx"),
-              show_default=True)
-@click.pass_obj
-def run_export_command(context: Context, record_id: str, formats: tuple[str, ...]) -> None:
-    """기록 하나를 PDF·HWP(hwpx)로 내보낸다 (같은 내용, 기록 폴더의 export에 저장)."""
-    try:
-        paths = export_record(context.store, record_id, set(formats), context.rules)
-    except ValueError as error:
-        raise click.ClickException(str(error)) from error
-    for path in paths:
-        click.echo(f"내보냄: {path}")
 
 
 # ================================================================ schema: 프론트에 넘길 데이터 모양

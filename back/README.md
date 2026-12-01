@@ -3,7 +3,7 @@
 공고 진입 판단 도구의 백엔드(Python 패키지 `bidkit`).
 
 - 사용자가 **분석할 공고를 올리면**, 회사 자료와 비교해 **진입 판정**(권장 / 조건부 권장 / 비권장)과 **이유·근거 출처**를 낸다.
-- 판정과 별도로, 그 공고에 들어갈 때 쓸 **회사 정보를 5개 분류로 정리**해 둔다 (사용자가 원할 때 보고, PDF·HWP로 내보냄).
+- 판정과 별도로, 그 공고에 들어갈 때 쓸 **회사 정보를 5개 분류로 정리**해 둔다 (사용자가 원할 때 본다). 보고서는 화면에서 보고, PDF가 필요하면 프론트가 그 화면을 인쇄한다 (백엔드는 파일로 내보내지 않음).
 - 판정은 참고 의견이고, **참여 여부의 최종 결정은 사람**이 한다 (자동과 다르게 정하면 이유 필수).
 
 화면(프론트)은 로컬 API 서버(`python -m bidkit serve`)로 붙는다. 프론트 담당자용 안내는 [handover/README.md](handover/README.md).
@@ -28,7 +28,7 @@ flowchart TD
     analyze --> report["판정 보고서<br/>자동 판정 + 이유마다 공고·회사 자료 출처<br/>자격 요구, 평가 항목(정량 예상 점수·정성 강점/부족한 점)"]
     report --> useful["활용 정보 (원할 때 보기)<br/>검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보"]
     report --> human["사람의 최종 판정 (자동과 다르면 이유 필수)"]
-    human --> export["PDF·HWP 내보내기"]
+    human --> export["PDF: 보고서 화면 인쇄 (프론트)"]
 ```
 
 - ①~④는 **처음 실행 확인**이다. 화면이 켜질 때(`POST /startup`) 또는 명령 `python -m bidkit check`로 한다.
@@ -81,7 +81,7 @@ flowchart TD
 
     subgraph after["④ 결과"]
         a1["judging/records<br/>기록 목록 list_records, 사람의 최종 판정 save_review"]
-        a2["judging/report_export<br/>보고서 줄 report_document, PDF·HWP export_record"]
+        a2["judging/report_text<br/>터미널 확인용 보고서 글자 report_document"]
     end
 
     entry --> check
@@ -110,7 +110,7 @@ flowchart TD
 | 8 활용 정보 | 이 공고에 쓸 카드를 5개 분류로 | `judging/verdict.useful_info` (분류는 `CompanyCards.bucket`) |
 | 9 완료 | 보고서 저장 | `workflows.run_record` → `history/<기록 ID>/report.json` |
 | ④ 결과 | 기록 목록, 사람의 최종 판정 | `judging/records.list_records`, `save_review` |
-| | 보고서 줄, PDF·HWP | `judging/report_export.report_document`, `export_record` |
+| | 터미널 확인용 보고서 글자 (`run report`. 화면·PDF는 프론트) | `judging/report_text.report_document` |
 
 모든 단계의 진행 알림은 `workflows.Progress`가 보낸다 (명령줄에는 줄로, 파일에는 `progress.jsonl`·`environment_progress.jsonl`로).
 LLM은 `llm_client` 하나로만 부르고, 같은 내용의 요청은 저장된 결과를 다시 쓴다.
@@ -240,15 +240,14 @@ python -m bidkit run report <기록 ID>
   기본 필수 문서 / 기타 정보. 카드마다 원래 분류(① 원본 증빙 …)와 고른 이유
 - 결과 피드백 전체(참고), 확인할 것, LLM 사용 내역, 걸린 시간
 
-사람의 최종 판정 (자동과 다르면 이유 필수)과 내보내기:
+사람의 최종 판정 (자동과 다르면 이유 필수):
 
 ```powershell
 python -m bidkit run review <기록 ID> --final "조건부 권장" --reason "<이유>" --rate E3=중:메모
 ```
 
-```powershell
-python -m bidkit run export <기록 ID>
-```
+`run report`는 터미널에서 확인하는 용도다. 보기 좋게 정돈된 보고서는 화면(프론트)이고, PDF도 프론트가 그 화면을 인쇄해 만든다.
+백엔드는 파일로 내보내지 않는다.
 
 ## 확인·개발용 명령
 
@@ -275,7 +274,6 @@ python -m bidkit run export <기록 ID>
     progress.jsonl                 진행 알림 (9단계)
     report.json                    판정 보고서 (활용 정보 카드 내용 포함)
     reviews/                       사람의 검토 (저장할 때마다 새 파일)
-    export/                        PDF·HWP
 ```
 
 ## 폴더 구성 (`bidkit/`)
@@ -304,5 +302,5 @@ bidkit/
   judging/                 3. 공고 판정과 결과
     verdict.py             판정: 코드 판정, LLM 판정, 판정 규칙, 평가 항목, 활용 정보
     records.py             분석 기록과 사람의 검토 (작업 폴더의 history/)
-    report_export.py       보고서 줄, PDF·HWP 내보내기
+    report_text.py         터미널 확인용 보고서 글자 (run report). 화면·PDF는 프론트
 ```

@@ -8,7 +8,6 @@
 - progress.jsonl: 진행 알림 (실행하는 사람만 덧붙임)
 - report.json: 자동 판정 (실행이 끝날 때 한 번 씀. 다시 분석하면 새 기록을 만든다)
 - reviews/<시각>_<이름>.json: 사람의 최종 판정·정성평가 판단·메모 (저장할 때마다 새 파일, 화면에는 가장 최근 것)
-- export/: 내보낸 PDF·HWP (report_export)
 상태는 파일로 정한다 (상태 파일을 따로 고치지 않음): 대기 → 실행 중 → 사람 판단 대기 → 검토 완료 (또는 오류).
 """
 from __future__ import annotations
@@ -46,7 +45,6 @@ REPORT_FILE = "report.json"
 UPLOAD_DIR = "upload"
 INPUT_STORE_DIR = "store"
 REVIEWS_DIR = "reviews"
-EXPORT_DIR = "export"
 
 WAITING = "대기"
 RUNNING = "실행 중"
