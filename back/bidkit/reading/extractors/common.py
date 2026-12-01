@@ -4,14 +4,14 @@
 Block과 위치(Location)는 make_document_blocks()가 한곳에서 만든다.
 그래서 docx, hwpx, hwp, pdf가 같은 위치 규칙을 쓰고, 새 형식도 구조만 만들면 같은 규칙을 따른다.
 
-이 구조들은 추출기 안에서만 잠깐 쓰고 저장하지 않으므로 records.py가 아니라 여기에 둔다.
+이 구조들은 추출기 안에서만 잠깐 쓰고 저장하지 않으므로 schemas.py가 아니라 여기에 둔다.
 """
 from __future__ import annotations
 
 import unicodedata
 from typing import Literal, NamedTuple
 
-from ..records import Block, Location
+from ...schemas import Block, Location
 
 # 글자 덩어리의 단위. 문단 정보가 있는 형식(docx, hwp, hwpx)은 문단, 없는 형식(txt, pdf)은 줄이다.
 TextUnit = Literal["paragraph", "line"]

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "팀 설정 (작업 폴더의 settings.json). 비어 있는 항목은 config.toml의 기본값을 쓴다 (바꾼 항목만 저장).",
+  "additionalProperties": false,
+  "properties": {
+    "input_folders": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "역할 키 → 자료 폴더 기준 경로. 준 역할만 바뀜",
+      "title": "Input Folders",
+      "type": "object"
+    },
+    "proof_folders": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "회사 자료 기준 경로 → 원본 증빙 종류. 주면 목록 전체가 바뀜",
+      "title": "Proof Folders",
+      "type": "object"
+    },
+    "business_domains": {
+      "default": [],
+      "description": "회사의 사업 영역 키워드. 주면 목록 전체가 바뀜",
+      "items": {
+        "type": "string"
+      },
+      "title": "Business Domains",
+      "type": "array"
+    },
+    "judgment_memo": {
+      "default": "",
+      "description": "팀 판단 기준 메모. LLM 판정에 참고로 붙음 (비면 쓰지 않음)",
+      "title": "Judgment Memo",
+      "type": "string"
+    },
+    "company_name": {
+      "default": "",
+      "description": "회사 이름 (원본 증빙의 보유자 확인). 비면 기본값",
+      "title": "Company Name",
+      "type": "string"
+    },
+    "confidential_keywords": {
+      "default": [],
+      "description": "대외비 말. 주면 목록 전체가 바뀜",
+      "items": {
+        "type": "string"
+      },
+      "title": "Confidential Keywords",
+      "type": "array"
+    },
+    "similar_performance_years": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "유사 실적으로 보는 햇수 (1 이상). 비면 기본값",
+      "title": "Similar Performance Years"
+    },
+    "evaluation_links": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "default": {},
+      "description": "카드 묶음 → 평가 항목 키워드. 준 묶음만 바뀜",
+      "title": "Evaluation Links",
+      "type": "object"
+    }
+  },
+  "title": "WorkspaceSettings",
+  "type": "object"
+}

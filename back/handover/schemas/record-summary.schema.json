@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "기록 목록의 한 줄.",
+  "$defs": {
+    "HistoryRecord": {
+      "additionalProperties": false,
+      "description": "분석 기록 하나 (넣은 공고 묶음).",
+      "properties": {
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "added_by": {
+          "default": "",
+          "title": "Added By",
+          "type": "string"
+        },
+        "added_at": {
+          "title": "Added At",
+          "type": "string"
+        },
+        "source_record": {
+          "default": "",
+          "title": "Source Record",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "name",
+        "files",
+        "added_at"
+      ],
+      "title": "HistoryRecord",
+      "type": "object"
+    },
+    "Verdict": {
+      "description": "진입 판정.",
+      "enum": [
+        "권장",
+        "조건부 권장",
+        "비권장"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "record": {
+      "$ref": "#/$defs/HistoryRecord"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "progress": {
+      "default": "",
+      "title": "Progress",
+      "type": "string"
+    },
+    "automatic_verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "final_verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reviewed_by": {
+      "default": "",
+      "title": "Reviewed By",
+      "type": "string"
+    },
+    "seconds": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seconds"
+    }
+  },
+  "required": [
+    "record",
+    "status"
+  ],
+  "title": "RecordSummary",
+  "type": "object"
+}

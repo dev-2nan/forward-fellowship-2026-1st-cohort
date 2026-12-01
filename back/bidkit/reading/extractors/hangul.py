@@ -21,9 +21,8 @@ from xml.etree import ElementTree
 
 import olefile
 
-from ..records import Block
-from .common import TextItem, Table, TableCell, make_document_blocks
-
+from ...schemas import Block
+from .common import Table, TableCell, TextItem, make_document_blocks
 
 # ---------------------------------------------------------------- hwpx (ZIP + XML)
 

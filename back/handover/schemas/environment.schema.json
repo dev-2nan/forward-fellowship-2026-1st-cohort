@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "저장한 카드를 무엇으로 언제 만들었는지.",
+  "$defs": {
+    "LLMUsage": {
+      "additionalProperties": false,
+      "description": "LLM을 어떻게 썼는지 (환경세팅, 분석 기록 하나).",
+      "properties": {
+        "pending": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending",
+          "type": "array"
+        },
+        "refused": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Refused",
+          "type": "array"
+        },
+        "calls": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calls",
+          "type": "array"
+        }
+      },
+      "title": "LLMUsage",
+      "type": "object"
+    },
+    "StageTiming": {
+      "additionalProperties": false,
+      "description": "흐름의 단계 하나에 걸린 시간 (진행 알림의 시각으로 잰다).",
+      "properties": {
+        "stage": {
+          "title": "Stage",
+          "type": "string"
+        },
+        "stage_name": {
+          "title": "Stage Name",
+          "type": "string"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "integer"
+        },
+        "reused": {
+          "default": false,
+          "title": "Reused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "stage_name",
+        "started_at",
+        "finished_at",
+        "seconds"
+      ],
+      "title": "StageTiming",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "description": "흐름 하나(환경세팅, 분석 기록 하나)에 걸린 시간.",
+      "properties": {
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "integer"
+        },
+        "stages": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StageTiming"
+          },
+          "title": "Stages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "started_at",
+        "finished_at",
+        "seconds"
+      ],
+      "title": "Timing",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "built_at": {
+      "title": "Built At",
+      "type": "string"
+    },
+    "built_by": {
+      "default": "",
+      "title": "Built By",
+      "type": "string"
+    },
+    "source_dir": {
+      "title": "Source Dir",
+      "type": "string"
+    },
+    "source_fingerprint": {
+      "title": "Source Fingerprint",
+      "type": "string"
+    },
+    "rules_fingerprint": {
+      "title": "Rules Fingerprint",
+      "type": "string"
+    },
+    "card_counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Card Counts",
+      "type": "object"
+    },
+    "llm": {
+      "$ref": "#/$defs/LLMUsage",
+      "default": {
+        "pending": [],
+        "refused": [],
+        "calls": []
+      }
+    },
+    "timing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Timing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "built_at",
+    "source_dir",
+    "source_fingerprint",
+    "rules_fingerprint",
+    "card_counts"
+  ],
+  "title": "EnvironmentInfo",
+  "type": "object"
+}
