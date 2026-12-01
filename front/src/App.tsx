@@ -14,10 +14,12 @@ import { openTarget } from './screens/history/records'
 import { SelectScreen } from './screens/select/SelectScreen'
 import { needsPerson } from './screens/setup/setup'
 import { SetupScreen } from './screens/setup/SetupScreen'
+import { TeamSettingsScreen } from './screens/team/TeamSettingsScreen'
 import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
   setup: '처음 실행 확인 · 설정',
+  team: '팀 설정',
   history: '분석 기록',
   search: '공고 탐색',
   select: '공고 선택',
@@ -56,6 +58,8 @@ export default function App() {
     switch (route) {
       case 'setup':
         return <SetupScreen onNext={() => go('search')} />
+      case 'team':
+        return <TeamSettingsScreen />
       case 'history':
         return (
           <HistoryScreen

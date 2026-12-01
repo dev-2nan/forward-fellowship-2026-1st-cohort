@@ -1,10 +1,12 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
 import { AgentProgress } from '../../components/AgentProgress'
 import { PageFrame } from '../../components/PageFrame'
+import { SettingsTabs } from '../../components/SettingsTabs'
 import { BarNum, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { progressView } from '../../app/progress'
+import { go } from '../../app/route'
 import { LocalSettingsForm } from './LocalSettingsForm'
 import { StartupChecks } from './StartupChecks'
 import { useSetup } from './useSetup'
@@ -28,7 +30,7 @@ export function SetupScreen({ onNext }: Props) {
 
   return (
     <PageFrame
-      title="준비 확인 · 내 컴퓨터 설정"
+      title="설정"
       description="네 가지가 준비되면 공고를 분석할 수 있습니다. 회사 자료 기초 정리는 앞의 셋이 끝나면 자동으로 시작됩니다."
       figure={
         s.view && {
@@ -70,6 +72,7 @@ export function SetupScreen({ onNext }: Props) {
         />
       }
     >
+      <SettingsTabs current="setup" />
       <WorkArea layout="split" className="items-start">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
@@ -82,7 +85,7 @@ export function SetupScreen({ onNext }: Props) {
               {s.error}
             </Callout>
           )}
-          {s.view && <StartupChecks view={s.view} waitingLogin={s.waitingLogin} onLogin={() => void s.login()} onCheck={() => void s.check()} />}
+          {s.view && <StartupChecks view={s.view} waitingLogin={s.waitingLogin} onLogin={() => void s.login()} onCheck={() => void s.check()} onTeam={() => go('team')} />}
           {job?.state === 'failed' && (
             <Callout kind="error" title="회사 자료 기초 정리가 실패했습니다" action={<Button onClick={() => void s.check()}>다시 시도</Button>}>
               {job.message}

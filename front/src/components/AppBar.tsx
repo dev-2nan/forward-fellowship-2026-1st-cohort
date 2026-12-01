@@ -20,7 +20,7 @@ export function AppBar() {
             {label}
           </button>
         ))}
-        {/* 이동할 수 있는 메뉴: 분석 기록(#/history), 처음 실행 확인 · 내 컴퓨터 설정(#/setup) */}
+        {/* 이동할 수 있는 메뉴: 분석 기록(#/history), 설정(#/setup 준비 확인 · 내 컴퓨터 설정, 안의 탭으로 #/team 팀 설정) */}
         <button type="button" onClick={() => go('history')} className={buttonClass('ghost-dark', 'gap-1.5')}>
           <History aria-hidden size={14} strokeWidth={2} />
           분석 기록

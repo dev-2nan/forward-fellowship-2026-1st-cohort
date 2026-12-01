@@ -11,7 +11,8 @@
 
 | 경로 | 화면 | 진행 노선 |
 |---|---|---|
-| `#/setup` | `SetupScreen`: 처음 실행 확인(준비 순서: LLM 로그인 → 자료 폴더 → 팀 설정 → 기초 정리, `StartupChecks`) + 내 컴퓨터 설정(`LocalSettingsForm`, 폴더 고르기 · 입력 중 확인). 화면이 켜질 때 `POST /startup`에서 사람이 할 일이 남았으면 App 이 여기로 보낸다(`setup/setup.ts` needsPerson). 앱 바 "설정" | 단계 밖 |
+| `#/setup` | `SetupScreen`: 처음 실행 확인(준비 순서: LLM 로그인 → 자료 폴더 → 팀 설정 → 기초 정리, `StartupChecks`) + 내 컴퓨터 설정(`LocalSettingsForm`, 폴더 고르기 · 입력 중 확인). 화면이 켜질 때 `POST /startup`에서 사람이 할 일이 남았으면 App 이 여기로 보낸다(`setup/setup.ts` needsPerson). 앱 바 "설정", 설정 화면의 첫 번째 탭(`SettingsTabs`) | 단계 밖 |
+| `#/team` | `TeamSettingsScreen`: 팀 설정(GET · PUT /settings, 입력 중 POST /settings/check). 작업 폴더의 settings.json 에 저장돼 팀이 같이 쓰는 판정 기준. 묶음 셋(판정 기준 · 자료 읽기 · 평가 연결 키워드, 바꿨을 때 생기는 일로 나눔, `team/team.ts` SECTIONS), 칸은 백엔드 `fields`의 input 종류마다 TextField · ChoiceGroup(`team/TeamFields.tsx`). 기본값과 다른 항목만 저장한다. 설정 화면의 두 번째 탭(`SettingsTabs`), 준비 순서 3번 "팀 설정 열기" | 단계 밖 |
 | `#/history` | `HistoryScreen`: 분석 기록(GET /records, `RecordLog`). 누르면 그 기록이 와 있는 단계로(`history/records.ts` openTarget), 머리는 기록 이름 · 저장해 둔 단계 시각(`useFlow` openRecord, `app/recordStamps.ts`). 앱 바 "분석 기록" | 단계 밖 |
 | `#/search` (기본) | `SearchScreen`: 검색 조건(SearchForm) + 찾은 공고 목록(NoticeLog, 체크). 수집기가 꺼져 있으면 Callout error + 예시 결과 | 1 공고 탐색 |
 | `#/select` | `SelectScreen`: 체크한 공고 중 한 건(NoticeLog, 고름) + 공고 정보 · 원문 · 첨부(NoticeDetail), 첨부파일 받기 | 2 공고 선택 |
@@ -67,7 +68,8 @@ src/
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
 │  ├─ search/(SearchForm, query)  select/(NoticeDetail)
 │  ├─ upload/(start, ChosenNotice)  judging/  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating, VerdictBanner)  report/(ReportSections)
-│  ├─ setup/(SetupScreen, StartupChecks, LocalSettingsForm, useSetup, setup)  history/(HistoryScreen, RecordLog, records)
+│  ├─ setup/(SetupScreen, StartupChecks, LocalSettingsForm, useSetup, setup)  team/(TeamSettingsScreen, TeamSettings, TeamFields, team)
+│  ├─ history/(HistoryScreen, RecordLog, records)
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
 │  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)

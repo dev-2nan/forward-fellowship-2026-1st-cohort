@@ -1,4 +1,4 @@
-import { Check, CircleAlert, LoaderCircle, LogIn, Play } from 'lucide-react'
+import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, Play } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import type { StartupView } from '../../data/back/models'
 import { routeStates } from './setup'
@@ -8,13 +8,15 @@ type Props = {
   waitingLogin: boolean
   onLogin: () => void
   onCheck: () => void
+  /** 팀 설정 탭으로(#/team). 3번 줄의 버튼 */
+  onTeam?: () => void
 }
 
 /** 처음 실행 확인 넷(LLM 로그인 → 자료 폴더 → 팀 설정 → 회사 자료 기초 정리)을 세로 진행 노선으로 그린다.
  *  노선 문법은 TrackBar 와 같다: 지나온 길과 현재 위치만 주황, 앞으로 갈 곳은 ink/45 윤곽 점과 ink/20 선, 현재 단계 이름은 track-ink.
  *  각 줄의 상태 글자(됨 · 할 일 · 대기)는 판정이 아니므로 상태색 · 도장을 쓰지 않는다(DESIGN.md 두 체계 Rule).
  *  이름과 설명은 백엔드가 주는 한글 그대로. 순서는 백엔드가 정한다(workflows.startup_status): 0 로그인, 3 기초 정리. */
-export function StartupChecks({ view, waitingLogin, onLogin, onCheck }: Props) {
+export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam }: Props) {
   const running = view.job.state === 'running'
   const states = routeStates(view)
   const checks = view.status.checks
@@ -81,6 +83,12 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck }: Props) {
                 {i === 0 && !c.ok && !notInstalled && (
                   <Button onClick={onLogin} icon={<LogIn aria-hidden size={15} />}>
                     {waitingLogin ? '로그인 창 다시 열기' : 'Claude 로그인'}
+                  </Button>
+                )}
+                {/* 팀 설정: 백엔드 준비 순서에 있으니 검사 결과는 여기 두고, 고치는 곳은 "팀 설정" 탭이다 */}
+                {i === 2 && onTeam && (
+                  <Button onClick={onTeam} trailingIcon={<ArrowRight aria-hidden size={15} />}>
+                    {c.ok ? '팀 설정 열기' : '팀 설정 고치기'}
                   </Button>
                 )}
                 {i === 3 && !c.ok && !running && view.status.needs_build && (
