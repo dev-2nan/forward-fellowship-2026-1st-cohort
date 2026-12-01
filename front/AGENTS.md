@@ -3,7 +3,8 @@
 이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. **디자인 시스템과 1~5단계 화면**이 있다.
 1·2단계(공고 탐색·선택)는 **수집기**(`../collector/`, Flask, 127.0.0.1:8766)를 백엔드로 부른다(`src/data/api.ts`, 개발 서버 프록시 `/collector`).
 3단계부터 데이터는 `src/data/mock/`의 **더미 데이터**다. 처리 중 진행과 파일 읽기는 **더미 동작**(타이머)이다.
-분석 백엔드(`../back/` bidkit)와의 API 규약, 팀 규약은 아직 정하지 않았다. 여기 적힌 것은 화면 쪽 규칙뿐이다.
+분석 백엔드(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부르는 타입과 함수는 `src/data/back/`에 있다(개발 서버 프록시 `/back`).
+아직 화면은 이것을 쓰지 않는다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
 
 ## 화면과 경로
 
@@ -41,6 +42,7 @@ npm run build          # 토큰 검사 + 디자인 규칙 검사 + 타입 검사
 npm run lint           # oxlint
 npm run lint:design    # 디자인 규칙 위반 검사만
 npm run tokens         # src/index.css 의 토큰을 DESIGN.md 와 design-system/ds.css 에 반영
+npm run types:back     # 백엔드 스키마(../back/handover/schemas)로 src/data/back/types.ts 를 다시 만든다(:check 는 비교만)
 ```
 
 **작업을 끝내기 전에 `npm run build && npm run lint` 가 통과해야 한다.**
@@ -66,10 +68,14 @@ src/
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
 │  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)
+│  ├─ back/             분석 백엔드 API. 주소는 VITE_BACK_URL(기본 /back)
+│  │  ├─ types.ts       응답 모양. 생성물이라 손으로 고치지 않는다(`npm run types:back`, 정본 ../back/handover/schemas/)
+│  │  ├─ models.ts      스키마 파일에 없는 요청 · 응답 모양(정본 ../back/bidkit/api.py). 손으로 맞춘다
+│  │  └─ api.ts         호출 함수. 칸 이름(snake_case)과 한글 값은 백엔드 그대로 쓴다
 │  └─ mock/             더미 데이터(notice · report · user · search). API가 붙으면 이 폴더만 API 호출로 바뀐다
 └─ foundations/         토큰 확인용 스토리
 design-system/          사람용 문서 페이지(index.html, ds.css)와 기준 화면 캡처
-scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 규칙 위반 검사)
+scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 규칙 위반 검사), back-types.mjs(백엔드 응답 타입 생성)
 ```
 
 ## 컴포넌트: 새로 만들기 전에 여기서 찾는다
