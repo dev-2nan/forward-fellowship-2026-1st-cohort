@@ -5,6 +5,7 @@ import { AgentProgress } from '../../components/AgentProgress'
 import { BarNum, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
+import { MovingOn } from './MovingOn'
 import { BackOffline, recordProgress } from '../../data/back/api'
 import type { ProgressEvent } from '../../data/back/types'
 import { progressView } from '../../app/progress'
@@ -15,8 +16,8 @@ const POLL_MS = 2000
 /** 분석 단계 수(back/README.md "분석 9단계"). 첫 진행 알림이 오기 전에도 이만큼 줄을 그려 두어 칸 높이가 늘어나지 않게 한다 */
 const EXPECTED_STAGES = 9
 
-/** 분석이 끝난 뒤 완료 문구를 보여 주고 판정 근거 화면으로 넘어가기까지 기다리는 시간 */
-const MOVE_DELAY_MS = 1200
+/** 분석이 끝난 뒤 완료 안내(MovingOn)를 보여 주고 판정 근거 화면으로 넘어가기까지 기다리는 시간. 제목 한 줄을 읽을 만큼 */
+const MOVE_DELAY_MS = 1500
 
 type Props = {
   /** 3단계에서 분석을 시작한 기록 */
@@ -27,11 +28,13 @@ type Props = {
   onAgain?: (recordId: string) => void
 }
 
-/** 4단계 처리 중. 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 주고, 끝나면 곧바로 판정 근거 화면으로 넘어간다
+/** 4단계 처리 중. 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 주고, 끝나면 완료 안내를 MOVE_DELAY_MS 보여 준 뒤 판정 근거 화면으로 넘어간다
  *  (사용자 결정 2026-11-29: 요약 칸과 버튼 없음). 실패하면 백엔드가 준 이유를 보여 준다. */
 export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
   const [events, setEvents] = useState<ProgressEvent[]>([])
   const [error, setError] = useState<string>()
+  // 다시 분석을 한 번만 보낸다(누를 때마다 새 기록이 생기고 LLM 사용량이 나간다)
+  const [againing, setAgaining] = useState(false)
 
   useEffect(() => {
     if (!recordId) return
@@ -75,15 +78,28 @@ export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
   const again =
     recordId && onAgain
       ? async () => {
+          setAgaining(true)
           try {
             onAgain(await analyzeAgain(recordId))
           } catch (e) {
             setError(e instanceof Error ? e.message : String(e))
+          } finally {
+            setAgaining(false)
           }
         }
       : undefined
 
-  return <JudgingView recordId={recordId} events={events} error={error} onBack={onBack} onAgain={again && (() => void again())} />
+  return (
+    <JudgingView
+      recordId={recordId}
+      events={events}
+      error={error}
+      onBack={onBack}
+      onAgain={again && (() => void again())}
+      againing={againing}
+      onNow={() => next.current?.()}
+    />
+  )
 }
 
 type ViewProps = {
@@ -93,10 +109,14 @@ type ViewProps = {
   error?: string
   onBack?: () => void
   onAgain?: () => void
+  /** 다시 분석을 보내는 중이면 버튼을 잠근다 */
+  againing?: boolean
+  /** 끝난 뒤 기다리지 않고 바로 판정 근거 화면으로 */
+  onNow?: () => void
 }
 
 /** 처리 중 화면의 모양. 진행 알림 목록만 받아 그린다(스토리가 예시 알림으로 쓴다) */
-export function JudgingView({ recordId, events, error, onBack, onAgain }: ViewProps) {
+export function JudgingView({ recordId, events, error, onBack, onAgain, againing = false, onNow }: ViewProps) {
   const view = progressView(events)
   const doneCount = view.steps.filter((s) => s.state === 'done').length
   const back = onBack && (
@@ -146,8 +166,8 @@ export function JudgingView({ recordId, events, error, onBack, onAgain }: ViewPr
               title="분석이 실패했습니다"
               action={
                 onAgain ? (
-                  <Button onClick={onAgain} icon={<RotateCw aria-hidden size={15} />}>
-                    같은 파일로 다시 분석
+                  <Button onClick={onAgain} disabled={againing} icon={<RotateCw aria-hidden size={15} />}>
+                    {againing ? '다시 분석을 시작하는 중' : '같은 파일로 다시 분석'}
                   </Button>
                 ) : (
                   back
@@ -162,9 +182,10 @@ export function JudgingView({ recordId, events, error, onBack, onAgain }: ViewPr
               {error}
             </Callout>
           )}
+          {recordId && view.done && !view.failed && <MovingOn delayMs={MOVE_DELAY_MS} onNow={onNow} />}
           {recordId && (
             <AgentProgress
-              title={view.failed ? '분석을 멈췄습니다' : view.done ? '분석을 마쳤습니다' : 'AI가 공고를 분석하는 중'}
+              title={view.failed ? '분석을 멈췄습니다' : view.done ? '분석 과정' : 'AI가 공고를 분석하는 중'}
               progress={view.bar}
               steps={view.steps.length > 0 ? view.steps : placeholderSteps}
               finished={view.done}

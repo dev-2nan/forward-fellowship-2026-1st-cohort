@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
 import { dateTime } from '../../app/format'
-import { llmGaps, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { isTopicReason, llmGaps, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -53,7 +53,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
     ...gaps.pending.map((x) => `LLM 판정을 하지 못함(로그인 만료 등): ${x}`),
     ...gaps.refused.map((x) => `LLM이 거절함: ${x}`),
   ]
-  const topicInReasons = report.verdict_reasons.some((x) => !report.requirements.some((r) => x.subject?.startsWith(`${r.number} `)))
+  const topicInReasons = report.verdict_reasons.some(isTopicReason)
 
   return (
     <StepFrame
@@ -166,7 +166,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
             )}
             <p className="mt-2 text-caption text-ink-3">
               분석 <span className="font-mono">{dateTime(report.created_at)}</span> · 걸린 시간 <span className="font-mono">{report.timing?.seconds ?? '-'}</span>초 · 회사 자료 기초 정리{' '}
-              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · LLM 호출 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>번
+              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · LLM 요청 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>건(저장된 결과 재사용 포함)
             </p>
           </Section>
         </div>

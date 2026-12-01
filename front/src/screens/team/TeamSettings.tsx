@@ -6,7 +6,6 @@ import { BarNum, BarSep, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import type { SettingField, SettingProblem, WorkspaceSettings } from '../../data/back/types'
-import { softProblem } from '../setup/setup'
 import { draftFrom, isChanged, isDirty, SECTIONS, settingsFrom, type TeamDraft, toDraft } from './team'
 import { TeamField } from './TeamFields'
 
@@ -132,14 +131,17 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
                   {shown && (
                     <div className="flex flex-col gap-6 px-5 py-4">
                       {items.map((f) => {
-                        const found = problems.find((p) => p.field === f.key)?.message
+                        // 백엔드 확인 문구를 그대로, 같은 항목에 여럿이면 모두 이어 붙인다(어느 역할 · 폴더인지가 문구에 들어 있다)
+                        const found = problems
+                          .filter((p) => p.field === f.key)
+                          .map((p) => p.message)
+                          .join(' / ')
                         return (
                           <TeamField
                             key={f.key}
                             field={f}
                             value={draft[f.key]}
-                            // 역할 폴더 문구는 칸마다 "아직 없음"으로 바꿔 보이므로 원문을 그대로 넘긴다
-                            problem={found && (f.input === 'role_folders' ? found : softProblem(found))}
+                            problem={found || undefined}
                             onChange={(v) => update({ ...draft, [f.key]: v })}
                             onReset={() => update({ ...draft, [f.key]: toDraft(f, f.default) })}
                           />

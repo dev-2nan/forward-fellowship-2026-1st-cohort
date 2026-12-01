@@ -55,7 +55,7 @@ export function VerdictReason({ n, report, item, maxSources = 3 }: { n: number; 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-mono text-caption font-semibold text-ink-3">{n}</span>
         <span className="text-body font-semibold text-ink">{item.rule}</span>
-        <StatusBadge tone={t.mark.tone} icon={t.mark.icon} label={t.label} size="sm" />
+        {t.mark && t.label && <StatusBadge tone={t.mark.tone} icon={t.mark.icon} label={t.label} size="sm" />}
         {t.decidedBy && <span className="ml-auto text-label text-ink-3">{t.decidedBy} 판정</span>}
       </div>
       {item.subject && <p className="mt-1 line-clamp-2 text-body-sm text-ink-2">{item.subject}</p>}

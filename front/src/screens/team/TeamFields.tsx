@@ -80,7 +80,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem }: Props
         <div className="min-w-0">
           <FieldLabel>{f.label}</FieldLabel>
           <p className="mt-0.5 text-caption text-ink-3">{hint}</p>
-          {problem && f.input !== 'role_folders' && <p className="mt-0.5 text-caption text-ink-2">{problem}</p>}
+          {problem && <p className="mt-0.5 text-caption font-semibold text-fail">{problem}</p>}
         </div>
         {reset}
       </div>
@@ -90,15 +90,13 @@ export function TeamField({ field: f, value, onChange, onReset, problem }: Props
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-l-2 border-rule pl-4">
           {(f.choices ?? []).map((c) => {
             const map = value as Record<string, string>
-            // 역할 폴더가 자료 폴더 안에 없다는 확인 문구는 오류가 아니라 알림이다(있는 자료로 정리함). 그 역할 칸 아래에만 적는다
-            const missing = f.input === 'role_folders' && problem?.includes(c.label)
             return (
               <TextField
                 key={c.value}
                 label={c.label}
                 mono={f.input === 'role_folders'}
                 value={map[c.value] ?? ''}
-                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 적어요' : missing ? '이 컴퓨터의 자료 폴더에 아직 없어요. 오류는 아니고, 있는 자료로 정리해요.' : undefined}
+                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 적어요' : undefined}
                 onChange={(e) => onChange({ ...map, [c.value]: e.target.value })}
               />
             )

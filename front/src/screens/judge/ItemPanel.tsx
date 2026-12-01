@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cardLabel, cardSources, decidedBy, evalSide, reasonTarget, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardLabel, cardSources, decidedBy, evalSide, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
@@ -41,7 +41,7 @@ const Text = ({ children }: { children: string }) => (
 /** 판정 요약(결론 탭 맨 위 "판정 요약 전체 보기" 줄) */
 export function SummaryPanel({ report }: { report: JudgmentReport }) {
   const v = VERDICT_MARK[report.verdict]
-  const topicInReasons = report.verdict_reasons.some((x) => !reasonTarget(report, x).requirement)
+  const topicInReasons = report.verdict_reasons.some(isTopicReason)
   const fit = report.topic?.fit
   return (
     <Panel label="판정 요약" title="판정 요약" right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot="자동 판정은 참고 의견입니다. 최종 판정은 아래에서 사람이 고릅니다.">

@@ -98,7 +98,8 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
     setErrors(next)
     if (!final || next.reason) return
     const kept = Object.fromEntries(Object.entries(ratings).filter(([, r]) => r.rating || r.memo?.trim()))
-    const body = { final_verdict: final, reason: reason.trim(), ratings: kept, memo: '' }
+    // 화면에는 검토 메모 칸이 없다. 명령줄(run review --memo)로 남긴 메모가 지워지지 않게 직전 검토의 메모를 그대로 싣는다
+    const body = { final_verdict: final, reason: reason.trim(), ratings: kept, memo: last?.memo ?? '' }
     if (sample || !recordId) {
       // 예시 보고서는 백엔드에 기록이 없어 저장하지 않는다. 보고서 화면에 보이도록 값만 넘긴다
       onSaved?.({ reviewer: '예시', saved_at: new Date().toISOString(), automatic_verdict: report.verdict, ...body })
@@ -160,7 +161,7 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
               {saveError}
             </Callout>
           )}
-          <JudgeLog tabs={tabItems(report)} tab={tab} onTab={changeTab} groups={groups} selectedKey={selectedKey} onSelect={setSelectedKey} />
+          <JudgeLog tabs={tabItems(report)} tab={tab} onTab={changeTab} groups={groups} selectedKey={selectedKey} onSelect={setSelectedKey} numbered={tab !== 'conclusion'} />
         </div>
         {selected.kind === 'requirement' ? (
           <RequirementPanel report={report} item={selected.item} cards={cards} />

@@ -11,13 +11,18 @@ type Props = {
   groups: LogGroup[]
   selectedKey: string
   onSelect: (key: string) => void
+  /** 번호 칸을 둘지. 결론 탭은 요구 번호가 없는 이유가 대부분이라 뺀다 */
+  numbered?: boolean
 }
 
+/** 번호 칸이 있는 탭(자격 요구 · 평가 항목 · 기타 요구: 백엔드 R · E 번호)과 없는 탭(결론) */
 const COLS = 'grid grid-cols-[56px_minmax(0,1fr)_128px] items-center gap-x-4'
+const COLS_PLAIN = 'grid grid-cols-[minmax(0,1fr)_128px] items-center gap-x-4'
 
 /** 4단계 판정 기록. 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구) 안을 백엔드 분류로 묶어 쌓는다.
  *  덜 중요한 묶음(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 두고, 머리를 누르면 펼친다. 줄 모양은 NoticeLog 와 같은 문법이다. */
-export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Props) {
+export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect, numbered = true }: Props) {
+  const cols = numbered ? COLS : COLS_PLAIN
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggle = (name: string) =>
     setOpen((prev) => {
@@ -30,8 +35,8 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Pr
   return (
     <section aria-label="판정 기록" className="flex min-h-0 flex-col border border-rule bg-sheet">
       <Tabs label="판정 기록 나누기" className="px-4" value={tab} onChange={onTab} items={tabs} />
-      <div aria-hidden className={`${COLS} border-b border-rule bg-field px-4 py-2 text-caption font-medium text-ink-3`}>
-        <span>번호</span>
+      <div aria-hidden className={`${cols} border-b border-rule bg-field px-4 py-2 text-caption font-medium text-ink-3`}>
+        {numbered && <span>번호</span>}
         <span>요구 · 평가 항목</span>
         <span>상태</span>
       </div>
@@ -69,11 +74,11 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Pr
                       aria-pressed={on}
                       onClick={() => onSelect(r.key)}
                       // 선택: 주황 바림 + 1px 안쪽 주황 윤곽. 포커스: 2px 잉크 윤곽(NoticeLog 와 같다)
-                      className={`${COLS} w-full cursor-pointer border-b border-rule px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                      className={`${cols} w-full cursor-pointer border-b border-rule px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
                         on ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
                       }`}
                     >
-                      <span className={`font-mono text-body-sm font-semibold ${on ? 'text-track-ink' : 'text-ink-2'}`}>{r.number}</span>
+                      {numbered && <span className={`font-mono text-body-sm font-semibold ${on ? 'text-track-ink' : 'text-ink-2'}`}>{r.number}</span>}
                       <span className="min-w-0">
                         <span className="line-clamp-2 text-body leading-snug font-medium text-ink">{r.text}</span>
                         {r.sub && <span className="mt-0.5 block text-caption text-ink-3">{r.sub}</span>}

@@ -50,14 +50,21 @@ export const decidedBy = (by?: string) => (by ? (by.startsWith('LLM') ? 'LLM' : 
 
 /** 판정 이유 하나가 가리키는 것: 요구(subject 가 "R20 …")면 그 요구, 아니면 사업 영역 판단.
  *  도장 · 설명 · 판정 주체를 여기서 정한다. explanation 이 비면 요구의 이유나 사업 영역 이유를 쓴다 */
-export function reasonTarget(report: JudgmentReport, item: ReasonItem): { mark: Mark; label: string; explanation: string; decidedBy: string; requirement?: RequirementResult } {
+export function reasonTarget(report: JudgmentReport, item: ReasonItem): { mark?: Mark; label?: string; explanation: string; decidedBy: string; requirement?: RequirementResult } {
   const number = item.subject?.split(' ')[0] ?? ''
   const requirement = report.requirements.find((r) => r.number === number)
   if (requirement)
     return { mark: STATUS_MARK[requirement.status], label: requirement.status, explanation: item.explanation || requirement.reason || '', decidedBy: decidedBy(item.decided_by || requirement.decided_by), requirement }
-  const fit = report.topic?.fit ?? '확인 필요'
-  return { mark: TOPIC_MARK[fit], label: fit, explanation: item.explanation || report.topic?.reason || '', decidedBy: decidedBy(item.decided_by || report.topic?.decided_by) }
+  if (isTopicReason(item)) {
+    const fit = report.topic?.fit ?? '확인 필요'
+    return { mark: TOPIC_MARK[fit], label: fit, explanation: item.explanation || report.topic?.reason || '', decidedBy: decidedBy(item.decided_by || report.topic?.decided_by) }
+  }
+  // 유사 실적 · 자격 요구 요약처럼 요구도 사업 영역도 아닌 이유: 백엔드가 따로 상태를 주지 않으므로 도장 없이 설명만 둔다
+  return { explanation: item.explanation ?? '', decidedBy: decidedBy(item.decided_by) }
 }
+
+/** 사업 영역 판단에서 나온 이유인지. 백엔드는 이 이유에만 subject "사업 영역"을 붙인다(back/bidkit/judging/verdict.py decide_verdict) */
+export const isTopicReason = (item: ReasonItem) => item.subject === '사업 영역'
 
 /** 보고서에 내용이 실린 회사 카드(활용 정보 · 유사 실적 · 결과 피드백). 요구 · 평가 항목은 카드 ID 만 갖고 있어 여기서 찾는다.
  *  없으면 그 카드의 내용은 보고서에 없다(백엔드에 요구별 근거 추가를 요청해 둠) */

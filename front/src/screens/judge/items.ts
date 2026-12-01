@@ -63,11 +63,13 @@ export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, Q
     // 자동 판정 결과는 바로 위 판정 띠에 크게 있으므로 여기서는 무엇을 모아 보는 줄인지만 적는다
     const g = reasonGroups(r)
     const todo = g.conditions.length ? ` · 조건부일 때 할 일 ${g.conditions.length}개` : ''
-    const summary: LogRow = { key: 'summary', number: '전체', text: '판정 요약 전체 보기', sub: `${g.title} ${g.reasons.length}개${todo}` }
+    const summary: LogRow = { key: 'summary', number: '', text: '판정 요약 전체 보기', sub: `${g.title} ${g.reasons.length}개${todo}` }
     // 같은 요구가 판정 이유와 조건부일 때 할 일에 함께 나올 수 있으므로, 키는 요구 번호가 아니라 묶음과 순서로 붙인다
     const reasonRow = (item: ReasonItem, key: string): LogRow => {
       const t = reasonTarget(r, item)
-      return { key, number: t.requirement?.number ?? '영역', text: `${item.rule} · ${t.requirement?.text ?? t.explanation}`, mark: t.mark, markLabel: t.label }
+      // 결론 탭에는 번호 칸이 없다(이유 대부분은 요구 번호가 없다). 요구에서 나온 이유만 그 요구 번호(백엔드 값)를 글자 안에 둔다
+      const target = t.requirement ? `${t.requirement.number} ${t.requirement.text}` : t.explanation
+      return { key, number: '', text: `${item.rule} · ${target}`, mark: t.mark, markLabel: t.label }
     }
     const reasons = g.reasons.map((item, i) => reasonRow(item, `${REASON_KEY}${i}`))
     const conditions = g.conditions.map((item, i) => reasonRow(item, `${CONDITION_KEY}${i}`))

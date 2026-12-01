@@ -53,14 +53,21 @@ export function TeamSettingsScreen() {
       setView(next)
       setProblems(next.problems)
       setVersion((v) => v + 1)
+    } catch (e) {
+      setError(message(e))
+      setSaving(false)
+      return
+    }
+    // 저장은 끝났다. 이어지는 처음 실행 확인이 실패해도 저장이 안 된 것처럼 보이지 않게 따로 다룬다
+    try {
       const s = await startup()
       setSavedNote(
         s.started_build || s.job.state === 'running'
           ? '저장했어요 · 회사 자료 기초 정리를 다시 시작했어요. 진행은 "준비 확인" 탭에서 볼 수 있어요'
           : '저장했어요 · 다음 분석부터 반영돼요',
       )
-    } catch (e) {
-      setError(message(e))
+    } catch {
+      setSavedNote('저장했어요 · 기초 정리가 필요한지는 "준비 확인" 탭에서 다시 확인해 주세요')
     } finally {
       setSaving(false)
     }
