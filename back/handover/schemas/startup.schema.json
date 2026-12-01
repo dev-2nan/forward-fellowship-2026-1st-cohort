@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "처음 실행 확인 결과. ready면 공고를 올려 분석할 수 있다.",
+  "$defs": {
+    "StartupCheck": {
+      "additionalProperties": false,
+      "description": "처음 실행 때 확인하는 것 하나.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "ok",
+        "message"
+      ],
+      "title": "StartupCheck",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/StartupCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "next_step": {
+      "title": "Next Step",
+      "type": "string"
+    },
+    "needs_build": {
+      "default": false,
+      "title": "Needs Build",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ready",
+    "checks",
+    "next_step"
+  ],
+  "title": "StartupStatus",
+  "type": "object"
+}

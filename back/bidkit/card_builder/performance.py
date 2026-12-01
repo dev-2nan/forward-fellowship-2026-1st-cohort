@@ -5,7 +5,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ..blocks import (
+from ..config import Rules
+from ..reading.block_tools import (
     PARENTHESES_PATTERN,
     TableRecord,
     compact,
@@ -15,28 +16,29 @@ from ..blocks import (
     parse_amount,
     parse_count,
     parse_period,
+    same_or_contained,
     table_records,
     units_longest_first,
 )
-from ..cards import (
+from ..schemas import (
     Amount,
-    Difference,
+    Block,
     DifferenceKind,
-    PerformanceCandidate,
+    Document,
     PerformanceCard,
+    PerformanceValues,
     Period,
     SourcedValue,
     VatStatus,
 )
-from ..records import Block, Document
-from ..rules import Rules
 from .common import (
     PERFORMANCE,
     UNDECIDED,
     CardBuild,
     ValueType,
-    display_value,
+    difference_of,
     evidence_grade,
+    first_value,
     keep_text,
     labeled_blocks,
     make_card_source,
@@ -53,6 +55,17 @@ PERFORMANCE_CARDS_FILE = "performance_cards.jsonl"
 CARD_FIELDS = ["client", "title", "period", "amount", "participants", "content", "note"]
 TEXT_FIELDS = {"client", "title", "content", "note"}
 AMBIGUOUS_CLIENT = f"{UNDECIDED}: 사업명이 비슷한 후보가 서로 다른 고객의 실적에 맞아 합치지 않음"
+
+
+class PerformanceCandidate(PerformanceValues):
+    """문서 하나에서 나온 실적 후보 하나 (엑셀 한 행, 또는 실적증명서 한 장).
+
+    같은 실적의 후보들을 합쳐 카드로 만드는 일은 다음 단계(2-B)에서 한다.
+    """
+    file_id: str                   # 후보가 나온 파일
+    original_name: str
+    document_type: str             # 예: "실적 정리", "실적증명서"
+    extracted_by: str = "코드"                         # 읽은 방법: "코드" 또는 "LLM:<모델>"
 
 
 def make_candidate(
@@ -185,14 +198,6 @@ def find_performance_candidates(store_dir: Path | str, rules: Rules) -> Performa
 
 # ---------------------------------------------------------------- 같은 실적인지
 
-def titles_similar(first: str | None, second: str | None) -> bool:
-    """사업명이 같거나 한쪽이 다른 쪽을 포함하면 비슷하다고 본다. 사업명이 없으면 비교하지 않는다."""
-    first, second = compact_without_parentheses(first), compact_without_parentheses(second)
-    if not first or not second:
-        return False
-    return first in second or second in first
-
-
 def client_key(candidate: PerformanceCandidate) -> str | None:
     """비교용 고객 이름. 없으면 None."""
     return compact(candidate.client.value) if candidate.client.value else None
@@ -210,7 +215,7 @@ def is_proof(candidate: PerformanceCandidate, rules: Rules) -> bool:
 
 def same_performance(first: PerformanceCandidate, second: PerformanceCandidate, rules: Rules) -> bool:
     """두 후보를 같은 실적으로 볼지. 모듈 설명의 기준 1~3 (고객이 한쪽에만 없는 경우의 확인은 따로)."""
-    if not titles_similar(first.title.value, second.title.value):
+    if not same_or_contained(first.title.value, second.title.value, ignore_parentheses=True):   # 사업명이 같거나 한쪽이 포함
         return False
     first_client, second_client = client_key(first), client_key(second)
     if first_client and second_client and first_client != second_client:
@@ -306,10 +311,7 @@ def make_card(candidates: list[PerformanceCandidate], rules: Rules, problems: li
     problems = list(problems)
     for field in CARD_FIELDS:
         values = [getattr(candidate, field) for candidate in ordered]
-        adopted = next((value for value in values if value.value is not None), None)
-        if adopted is None:
-            # 값이 있는 출처가 없으면, 해석하지 못한 원문이라도 보이게 그것을 둔다
-            adopted = next((value for value in values if value.evidence), SourcedValue())
+        adopted = first_value(values)
         adopted_values[field] = adopted
         for value, candidate in zip(values, ordered):
             if value is adopted:
@@ -321,9 +323,7 @@ def make_card(candidates: list[PerformanceCandidate], rules: Rules, problems: li
                 continue
             kind = compare_values(field, adopted.value, value.value)
             if kind:
-                differences.append(Difference(
-                    field=field, kind=kind, other_value=display_value(value.value), evidence=value.evidence,
-                ))
+                differences.append(difference_of(field, kind, value))
 
     sources = [
         make_card_source(candidate, candidate.title.evidence[0].location if candidate.title.evidence else None)
@@ -368,7 +368,7 @@ def merge_performance_candidates(candidates: list[PerformanceCandidate], rules: 
 def build_performance_cards(
     store_dir: Path | str, rules: Rules, extra_candidates: list[PerformanceCandidate] | None = None,
 ) -> CardBuild[PerformanceCard]:
-    """store의 1단계 결과에서 실적 후보를 뽑아 카드까지 만든다 (저장은 하지 않음).
+    """store의 파일 읽기 결과에서 실적 후보를 뽑아 카드까지 만든다 (저장은 하지 않음).
 
     extra_candidates는 다른 곳(지난 제안서 A2)에서 읽은 실적이다. 같은 실적 찾기 규칙으로 엑셀·증빙 카드와 합친다.
     """

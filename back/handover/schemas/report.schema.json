@@ -1,0 +1,935 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "공고 묶음 하나의 판정 보고서.",
+  "$defs": {
+    "CardSource": {
+      "additionalProperties": false,
+      "description": "카드에 합쳐진 후보 하나의 출처.",
+      "properties": {
+        "file_id": {
+          "title": "File Id",
+          "type": "string"
+        },
+        "original_name": {
+          "title": "Original Name",
+          "type": "string"
+        },
+        "document_type": {
+          "title": "Document Type",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "extracted_by": {
+          "default": "코드",
+          "title": "Extracted By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_id",
+        "original_name",
+        "document_type"
+      ],
+      "title": "CardSource",
+      "type": "object"
+    },
+    "EvaluationItem": {
+      "additionalProperties": false,
+      "description": "평가 항목 하나 (평가 기준 요구 하나): 종류와 이은 근거.",
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/EvaluationType"
+        },
+        "original_type": {
+          "default": "",
+          "title": "Original Type",
+          "type": "string"
+        },
+        "type_decided_by": {
+          "default": "코드",
+          "title": "Type Decided By",
+          "type": "string"
+        },
+        "other_reason": {
+          "default": "",
+          "title": "Other Reason",
+          "type": "string"
+        },
+        "links": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "card_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Card Ids",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "max_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Points"
+        },
+        "expected_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Points"
+        },
+        "strengths": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Strengths",
+          "type": "array"
+        },
+        "gaps": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Gaps",
+          "type": "array"
+        },
+        "questions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Questions",
+          "type": "array"
+        },
+        "past_opinions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Past Opinions",
+          "type": "array"
+        },
+        "feedback_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Feedback Ids",
+          "type": "array"
+        },
+        "repeated_in": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Repeated In",
+          "type": "array"
+        }
+      },
+      "required": [
+        "card_id",
+        "number",
+        "text",
+        "type"
+      ],
+      "title": "EvaluationItem",
+      "type": "object"
+    },
+    "EvaluationType": {
+      "description": "평가 항목 종류.",
+      "enum": [
+        "가격",
+        "정량",
+        "정성",
+        "기타",
+        "안내"
+      ],
+      "title": "EvaluationType",
+      "type": "string"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "값의 근거 하나: 파일 읽기 결과의 블록 하나.",
+      "properties": {
+        "file_id": {
+          "title": "File Id",
+          "type": "string"
+        },
+        "original_name": {
+          "title": "Original Name",
+          "type": "string"
+        },
+        "document_type": {
+          "default": "",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/Location"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "personal_info": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PersonalInfo"
+          },
+          "title": "Personal Info",
+          "type": "array"
+        }
+      },
+      "required": [
+        "file_id",
+        "original_name",
+        "location",
+        "quote"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "LLMUsage": {
+      "additionalProperties": false,
+      "description": "LLM을 어떻게 썼는지 (환경세팅, 분석 기록 하나).",
+      "properties": {
+        "pending": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending",
+          "type": "array"
+        },
+        "refused": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Refused",
+          "type": "array"
+        },
+        "calls": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Calls",
+          "type": "array"
+        }
+      },
+      "title": "LLMUsage",
+      "type": "object"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "블록이 원본 파일의 어디에 있었는지. 형식마다 해당하는 칸만 채운다.",
+      "properties": {
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sheet"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "text": {
+          "description": "사람이 읽는 위치 (화면·보고서에 그대로 씀). 예: \"3쪽 12줄\", \"시트 공공 F4\", \"구역 1 문단 21\", \"표 2 3행 1열\".\n번호는 사람이 세는 대로 1부터 (줄·쪽은 원래 1부터, 구역·문단·표·행·열은 0부터 저장).",
+          "readOnly": true,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "기간. 원본이 월이나 연까지만 적었으면 그 단위의 첫날과 마지막 날로 채우고 정밀도를 남긴다.",
+      "properties": {
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "precision": {
+          "enum": [
+            "day",
+            "month",
+            "year"
+          ],
+          "title": "Precision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "precision"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "PersonalInfo": {
+      "additionalProperties": false,
+      "description": "블록 글자 안의 개인정보 하나가 있는 자리. 가리지 않고 위치만 표시한다(가리기는 밖으로 나갈 때).",
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "title": "PersonalInfo",
+      "type": "object"
+    },
+    "ReasonItem": {
+      "additionalProperties": false,
+      "description": "판정 이유 하나: 걸린 규칙, 무엇에 대한 것인지, 공고 쪽과 회사 쪽 근거 출처, 설명.",
+      "properties": {
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "subject": {
+          "default": "",
+          "title": "Subject",
+          "type": "string"
+        },
+        "notice_sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Notice Sources",
+          "type": "array"
+        },
+        "company_cards": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Company Cards",
+          "type": "array"
+        },
+        "company_sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CardSource"
+          },
+          "title": "Company Sources",
+          "type": "array"
+        },
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule"
+      ],
+      "title": "ReasonItem",
+      "type": "object"
+    },
+    "RequirementResult": {
+      "additionalProperties": false,
+      "description": "요구 하나의 판정.",
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/RequirementStatus"
+        },
+        "decided_by": {
+          "default": "코드",
+          "title": "Decided By",
+          "type": "string"
+        },
+        "card_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Card Ids",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "number",
+        "kind",
+        "category",
+        "text",
+        "status"
+      ],
+      "title": "RequirementResult",
+      "type": "object"
+    },
+    "RequirementStatus": {
+      "description": "요구 하나의 상태.",
+      "enum": [
+        "충족·증명",
+        "충족·미증명",
+        "미충족",
+        "확인 필요",
+        "제출 준비",
+        "해당 없음"
+      ],
+      "title": "RequirementStatus",
+      "type": "string"
+    },
+    "StageTiming": {
+      "additionalProperties": false,
+      "description": "흐름의 단계 하나에 걸린 시간 (진행 알림의 시각으로 잰다).",
+      "properties": {
+        "stage": {
+          "title": "Stage",
+          "type": "string"
+        },
+        "stage_name": {
+          "title": "Stage Name",
+          "type": "string"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "integer"
+        },
+        "reused": {
+          "default": false,
+          "title": "Reused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "stage_name",
+        "started_at",
+        "finished_at",
+        "seconds"
+      ],
+      "title": "StageTiming",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "description": "흐름 하나(환경세팅, 분석 기록 하나)에 걸린 시간.",
+      "properties": {
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "integer"
+        },
+        "stages": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StageTiming"
+          },
+          "title": "Stages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "started_at",
+        "finished_at",
+        "seconds"
+      ],
+      "title": "Timing",
+      "type": "object"
+    },
+    "TopicFit": {
+      "description": "공고 주제가 회사의 사업 영역(config judgment.business_domains)에 맞는지.",
+      "enum": [
+        "적합",
+        "일부 적합",
+        "부적합",
+        "확인 필요"
+      ],
+      "title": "TopicFit",
+      "type": "string"
+    },
+    "TopicJudgment": {
+      "additionalProperties": false,
+      "description": "공고 주제가 회사 사업 영역(config judgment.business_domains)에 맞는지.",
+      "properties": {
+        "fit": {
+          "$ref": "#/$defs/TopicFit",
+          "default": "확인 필요"
+        },
+        "domains": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        }
+      },
+      "title": "TopicJudgment",
+      "type": "object"
+    },
+    "UsefulCard": {
+      "additionalProperties": false,
+      "description": "이 공고에 쓰이거나 쓸 만한 회사 카드 하나 (활용 정보). 카드 내용 전체를 함께 담아, 환경세팅이 바뀌어도\n기록만으로 다시 볼 수 있게 한다.",
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "collection": {
+          "title": "Collection",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "origin": {
+          "title": "Origin",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "reasons": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "card": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Card",
+          "type": "object"
+        }
+      },
+      "required": [
+        "card_id",
+        "collection",
+        "category",
+        "origin",
+        "label"
+      ],
+      "title": "UsefulCard",
+      "type": "object"
+    },
+    "Verdict": {
+      "description": "진입 판정.",
+      "enum": [
+        "권장",
+        "조건부 권장",
+        "비권장"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "group_id": {
+      "title": "Group Id",
+      "type": "string"
+    },
+    "group_name": {
+      "title": "Group Name",
+      "type": "string"
+    },
+    "notice_date": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notice Date"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "verdict_reasons": {
+      "items": {
+        "$ref": "#/$defs/ReasonItem"
+      },
+      "title": "Verdict Reasons",
+      "type": "array"
+    },
+    "conditions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReasonItem"
+      },
+      "title": "Conditions",
+      "type": "array"
+    },
+    "topic": {
+      "$ref": "#/$defs/TopicJudgment",
+      "default": {
+        "fit": "확인 필요",
+        "domains": [],
+        "reason": "",
+        "decided_by": ""
+      }
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/RequirementResult"
+      },
+      "title": "Requirements",
+      "type": "array"
+    },
+    "evaluations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EvaluationItem"
+      },
+      "title": "Evaluations",
+      "type": "array"
+    },
+    "quantitative_expected": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quantitative Expected"
+    },
+    "quantitative_max": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quantitative Max"
+    },
+    "similar_performance": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/UsefulCard"
+      },
+      "title": "Similar Performance",
+      "type": "array"
+    },
+    "useful": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/UsefulCard"
+        },
+        "type": "array"
+      },
+      "default": {},
+      "title": "Useful",
+      "type": "object"
+    },
+    "feedback_all": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/UsefulCard"
+      },
+      "title": "Feedback All",
+      "type": "array"
+    },
+    "judgment_memo": {
+      "default": "",
+      "title": "Judgment Memo",
+      "type": "string"
+    },
+    "llm": {
+      "$ref": "#/$defs/LLMUsage",
+      "default": {
+        "pending": [],
+        "refused": [],
+        "calls": []
+      }
+    },
+    "problems": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "environment_built_at": {
+      "default": "",
+      "title": "Environment Built At",
+      "type": "string"
+    },
+    "environment_notes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Environment Notes",
+      "type": "array"
+    },
+    "timing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Timing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "group_id",
+    "group_name",
+    "verdict",
+    "verdict_reasons",
+    "requirements",
+    "created_at"
+  ],
+  "title": "JudgmentReport",
+  "type": "object"
+}

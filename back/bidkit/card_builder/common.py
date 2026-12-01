@@ -1,7 +1,7 @@
 """여러 카테고리가 같이 쓰는 것: 상수, ID·출처, 문서 골라 읽기, 근거가 붙은 값, 값 비교, 최신값 채택,
 문서 기준일, LLM 인용 확인, 저장·읽기.
 
-블록·표 읽기와 값 해석(날짜, 금액 등)은 카드 밖에서도 쓰므로 bidkit/blocks.py에 있다."""
+블록·표 읽기와 값 해석(날짜, 금액 등)은 카드 밖에서도 쓰므로 reading/block_tools.py에 있다."""
 from __future__ import annotations
 
 import datetime
@@ -9,9 +9,10 @@ import hashlib
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Generic, NamedTuple, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, NamedTuple, TypeVar
 
-from ..blocks import (
+from ..config import Rules
+from ..reading.block_tools import (
     PAIR_TABLE,
     PRECISION_ORDER,
     STANDALONE_DATE_PATTERN,
@@ -19,30 +20,36 @@ from ..blocks import (
     count_outside_paragraphs,
     find_labeled_values,
     group_cells_by_table,
+    mask_with_evidence,
     parse_period,
     read_table,
 )
-from ..cards import (
+from ..reading.document_outline import display_condition
+from ..reading.read_files import load_documents_by_type
+from ..schemas import (
     Amount,
+    Block,
     CardSource,
     Difference,
     DifferenceKind,
+    Document,
     Evidence,
     Grade,
-    PerformanceCandidate,
+    Location,
     Period,
+    QuotedValue,
+    Record,
     SourcedValue,
     Validity,
 )
-from ..ingest import load_documents_by_type
-from ..llm import QuotedValue
-from ..records import Block, Document, Location, Record
-from ..rules import Rules
+
+if TYPE_CHECKING:   # 실적 파일이 이 파일을 쓰므로 타입 표시에만 부른다
+    from .performance import PerformanceCandidate
 
 ValueType = TypeVar("ValueType")
 CardType = TypeVar("CardType", bound=Record)
 
-# 사람이 확인할 점(problem)은 모두 "종류: 설명" 모양이다. 종류로 모아 "확인할 것" 목록을 만든다(todo.py).
+# 사람이 확인할 점(problem)은 모두 "종류: 설명" 모양이다. 종류로 모아 "확인할 것" 목록을 만든다(card_builder의 collect_todo).
 # 사람은 카드를 고치지 않고 원본 파일을 확인·수정한 뒤 다시 실행한다.
 # - 판단 불가: 규칙으로 하나로 정할 수 없음
 # - 해석 실패: 원문은 있으나 값으로 읽지 못함
@@ -263,6 +270,85 @@ def display_value(value: Any) -> str:
     return str(value)
 
 
+def value_text(value: SourcedValue, blank: str = "-", for_llm: bool = False, limit: int = 0) -> str:
+    """근거가 붙은 값을 글자로. 빈칸이면 blank. LLM에 보낼 때는 근거의 개인정보 표시로 가리고, limit이 있으면 줄인다
+    (실무자 화면에는 개인정보도 그대로)."""
+    if value.value is None:
+        return blank
+    text = display_value(value.value)
+    if for_llm:
+        text = mask_with_evidence(text, value.evidence)
+    return text if not limit or len(text) <= limit else text[:limit] + "…"
+
+
+GRADE_MARKS = {Grade.ORIGINAL: "①", Grade.SUMMARY: "②", Grade.PROPOSAL: "③", Grade.OTHER: "④"}
+
+
+def card_origin(collection: str, card) -> str:
+    """카드의 원래 8가지 분류 표시. 예: "① 원본 증빙", "⑤ 필수 정보", "⑥ 대응 사례"."""
+    if collection in (PERFORMANCE, CERTIFICATION):
+        return f"{GRADE_MARKS[card.grade]} {card.grade}"
+    return {FIGURES: "⑤ 필수 정보", CURRICULA: "⑤ 필수 정보", REQUIREMENTS: "⑥ 대응 사례",
+            STAFF: "⑦ 인적 정보", BID_RESULTS: "⑧ 결과 피드백"}.get(collection, collection)
+
+
+def card_source_types(card) -> str:
+    """카드에 합쳐진 출처들의 문서 유형. 예: "실적증명서, 실적 정리, 지난 제안서"."""
+    return ", ".join(dict.fromkeys(source.document_type for source in card.sources))
+
+
+def card_summary(collection: str, card, for_llm: bool = False) -> str:
+    """카드 한 줄 요약. 명령줄 목록, 판정 보고서의 근거, LLM에 보내는 회사 카드 목록이 같이 쓴다.
+
+    화면에는 출처 문서 유형(지난 제안서에만 있는 실적 등이 보이게)과 사람 이름을 넣는다.
+    LLM에 보낼 때는 사람 이름·출처 파일을 빼고, 개인정보를 가리고, 긴 글자를 줄인다.
+    """
+    def value(field_value: SourcedValue, limit: int = 0, blank: str = "-") -> str:
+        """값 하나."""
+        return value_text(field_value, blank, for_llm, limit if for_llm else 0)
+
+    sources = [] if for_llm else [f"출처: {card_source_types(card)}"]
+    if collection == PERFORMANCE:
+        parts = ["실적", card.grade, f"발주처 {value(card.client)}", value(card.title), f"기간 {value(card.period)}",
+                 f"금액 {value(card.amount)}", *sources]
+    elif collection == CERTIFICATION:
+        name = " ".join(part for part in (value(card.title), value(card.name)) if part != "-") or "-"
+        parts = ["인증·수상", card.grade, card.kind, name, f"유효기간 {value(card.validity)}", *sources]
+    elif collection == FIGURES:
+        parts = ["필수 정보", f"{card.item}: {value(card.value)}", f"기준 {value(card.as_of)}"]
+    elif collection == STAFF:
+        role = card.position if card.position.value is not None else card.affiliation
+        parts = ["인적 정보", "인력" if for_llm else card.name, value(role), value(card.specialty),
+                 f"경력 {value(card.career, 120)}", *sources]
+    elif collection == CURRICULA:
+        hours = "-" if card.total_hours is None else f"{card.total_hours:g}시간"
+        parts = ["커리큘럼", "최신판" if card.is_latest else "이전 판", value(card.title), f"개정 {value(card.revised)}",
+                 f"{len(card.sessions)}회차", hours] + ([] if for_llm else [card.sources[0].original_name])
+    elif collection == REQUIREMENTS and card.kind == "대응 사례":
+        parts = ["대응 사례", f"{value(card.requirement, 80)} → {value(card.response, 160)}"]
+    elif collection == REQUIREMENTS:
+        conditions = ", ".join(display_condition(condition) for condition in card.conditions)
+        parts = [card.kind, value(card.category, blank="종류 없음"), ",".join(card.subjects) or "-",
+                 value(card.requirement)[:60] + (f" {{{conditions}}}" if conditions else "")] \
+            + ([] if for_llm else [card.sources[0].original_name.split("/")[-1]])
+    else:
+        items = ", ".join(opinion.item for opinion in card.opinions)
+        parts = ["결과 피드백", value(card.outcome), value(card.notice_date), value(card.subject)] \
+            + ([f"평가 항목: {items}"] if items else [])
+    return " | ".join(str(part) for part in parts)
+
+
+def difference_of(field: str, kind: DifferenceKind, value: SourcedValue) -> Difference:
+    """채택하지 않은 다른 값 하나의 차이: 사람이 읽는 값 글자와 그 근거."""
+    return Difference(field=field, kind=kind, other_value=display_value(value.value), evidence=value.evidence)
+
+
+def first_value(values: list[SourcedValue]) -> SourcedValue:
+    """값이 있는 첫 출처의 값. 모두 없으면 해석하지 못한 원문이라도 보이게 근거가 있는 첫 것, 그것도 없으면 빈칸."""
+    return next((value for value in values if value.value is not None),
+                next((value for value in values if value.evidence), SourcedValue()))
+
+
 def merge_same_differences(differences: list[Difference]) -> list[Difference]:
     """같은 항목·종류·값의 차이는 하나로 묶고 근거를 모은다 (여러 출처가 같은 다른 값을 적은 경우)."""
     merged: dict[tuple[str, str, str], Difference] = {}
@@ -279,7 +365,7 @@ class CardBuild(NamedTuple, Generic[CardType]):
     """카드를 만든 결과. 모든 묶음이 같이 쓴다."""
     cards: list[CardType]
     unread_names: list[str]        # 읽을 대상인데 카드(후보)를 만들지 못한 문서
-    pending_llm: list[str] = []    # LLM 작업이 필요한데 아직 실행하지 않은 문서·묶음 (cards llm)
+    pending_llm: list[str] = []    # LLM 작업이 필요한데 아직 실행하지 않은 문서·묶음 (env build --llm)
     llm_problems: list[tuple[str, str]] = []   # (대상, "종류: 설명") LLM 결과를 쓰지 못한 까닭 (예: 인용이 원문에 없음)
 
 
@@ -293,12 +379,11 @@ def verify_quoted(
     document: Document,
     quoted: QuotedValue | None,
     parse: Callable[[str], ValueType | None],
-    literal: bool = True,
 ) -> SourcedValue[ValueType]:
     """LLM이 준 값의 인용을 확인해 근거가 붙은 값으로 바꾼다 (지어낸 값을 막는 장치).
 
     - 인용이 비었거나, 블록 번호가 없거나, 그 블록 글자에 인용이 없으면: 값을 쓰지 않고 판단 불가
-    - literal이면 값이 인용 안에 있어야 한다 (원문 글자 그대로여야 하는 값: 이름, 시기 등)
+    - 값은 인용 안에 있어야 한다 (원문 글자 그대로)
     - 값을 해석하지 못하면: 근거는 남기고 해석 실패
     띄어쓰기는 무시하고 비교한다. 근거는 그 블록 전체다.
     """
@@ -308,7 +393,7 @@ def verify_quoted(
         return SourcedValue(problem=QUOTE_NOT_FOUND)
     block = document.blocks[quoted.block]
     quote_found = bool(compact(quoted.quote)) and compact(quoted.quote) in compact(block.text)
-    value_in_quote = not literal or compact(quoted.value) in compact(quoted.quote)
+    value_in_quote = compact(quoted.value) in compact(quoted.quote)
     if not quote_found or not value_in_quote:
         return SourcedValue(problem=QUOTE_NOT_FOUND)
     evidence = [make_evidence(document, block)]
@@ -373,8 +458,7 @@ def adopt_latest(
     """
     filled = [dated for dated in dated_values if dated.value.value is not None]
     if not filled:
-        fallback = next((dated.value for dated in dated_values if dated.value.evidence), SourcedValue())
-        return fallback, SourcedValue(), []
+        return first_value([dated.value for dated in dated_values]), SourcedValue(), []
     ordered = sorted(filled, key=lambda dated: latest_first(dated.as_of))
     adopted = ordered[0]
     value = adopted.value
@@ -382,7 +466,7 @@ def adopt_latest(
     if adopted.as_of.value is not None and any(not same(dated.value.value, adopted.value.value) for dated in latest[1:]):
         value = SourcedValue(evidence=[evidence for dated in latest for evidence in dated.value.evidence], problem=LATEST_DATE_TIE)
     differences = merge_same_differences([
-        Difference(field=field, kind=difference_kind, other_value=display_value(dated.value.value), evidence=dated.value.evidence)
+        difference_of(field, difference_kind, dated.value)
         for dated in ordered[1:]
         if not same(dated.value.value, adopted.value.value)
     ])

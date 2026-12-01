@@ -1,18 +1,18 @@
-"""LLM 기반 (2-E2, 3단계 공통): 제공자, 문서를 보내는 모양, 인용 확인, 결과 저장(캐시).
+"""LLM 부르기 (카드 만들기와 공고 판정이 같이 씀): 제공자, 로그인 확인, 문서를 보내는 모양, 인용 확인, 결과 저장(캐시).
 
 원칙
 - LLM은 "뜻"만 판단한다 (예: 이 연혁 문장이 인증인가, 어느 원문 카드를 가리키는가). 값은 원문 글자 그대로 받는다.
 - LLM이 준 값마다 블록 번호와 원문 인용을 받고, 인용이 그 블록에 실제로 있는지 코드가 확인한다.
   찾지 못하면 값을 쓰지 않고 판단 불가로 남긴다 (지어낸 값을 막는 장치).
-- 보내기 전에 개인정보를 가린다. 대외비 문서는 1단계에서 이미 제외되어 store에 없다.
+- 보내기 전에 개인정보를 가린다. 대외비 문서는 파일 읽기에서 이미 제외되어 store에 없다.
 - 호출 결과는 store/llm/에 저장해 두고 다시 쓴다. 카드를 볼 때마다 호출하지 않는다 (비용, 외부 전송).
 
 공개 것
-- LLMProvider: 제공자가 갖출 모양. AnthropicProvider(실제 Claude API), FakeProvider(테스트용)
+- LLMProvider: 제공자가 갖출 모양. ClaudeCodeProvider(이 컴퓨터의 구독), AnthropicProvider(Claude API). 테스트용 가짜는 tests/fakes.py
 - QuotedValue: LLM이 돌려주는 "값 + 블록 번호 + 인용"
 - render_blocks(document, block_indexes): LLM에 보낼 글자 (블록 번호 붙임, 개인정보 가림)
 - cache_key(...), load_cached(...), save_cached(...): 결과 저장
-인용 확인(verify_quoted)은 근거 만들기와 함께 card_builder.py에 있다 (이 파일은 card_builder를 불러오지 않는다).
+인용 확인(verify_quoted)은 근거 만들기와 함께 card_builder/common.py에 있다 (이 파일은 card_builder를 불러오지 않는다).
 """
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple, Protocol, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
-from .blocks import mask_personal_info
-from .records import Document
+from .reading.block_tools import mask_personal_info
+from .schemas import Document, Reporter, State, read_model, write_model
 
 OutputType = TypeVar("OutputType", bound=BaseModel)
 LLM_DIR = "llm"
@@ -33,6 +33,10 @@ LLM_DIR = "llm"
 
 class LLMRefused(Exception):
     """제공자가 요청을 거절했다 (안전 정책 등). 그 문서의 작업은 판단 불가로 남긴다."""
+
+
+class LLMLoginNeeded(LLMRefused):
+    """로그인이 안 됐거나 만료돼 부르지 못했다. 남은 요청도 같은 이유로 실패하므로 보내지 않는다."""
 
 
 class LLMProvider(Protocol):
@@ -105,41 +109,22 @@ class ClaudeCodeProvider:
         """claude -p를 부르고 답의 result 글자를 output_model로 읽는다."""
         completed = self.runner(self.build_command(instruction, output_model), input=document_text,
                                 capture_output=True, text=True, encoding="utf-8")
-        if completed.returncode != 0:
-            raise LLMRefused(f"claude -p 실패 (코드 {completed.returncode}): {completed.stderr[:200]}")
-        envelope = json.loads(completed.stdout)
-        if envelope.get("is_error"):
-            raise LLMRefused(f"claude -p 오류: {str(envelope.get('result'))[:200]}")
+        try:
+            envelope = json.loads(completed.stdout)
+        except ValueError:
+            envelope = None
+        if completed.returncode != 0 or envelope is None or envelope.get("is_error"):
+            detail = str((envelope or {}).get("result") or completed.stderr or completed.stdout)
+            failure = LLMLoginNeeded if is_login_error(detail) else LLMRefused
+            raise failure(f"claude -p 실패 (코드 {completed.returncode}): {detail[:200]}")
         answer = str(envelope.get("result", "")).strip()
-        if answer.startswith("```"):   # 코드 블록으로 감싸 답한 경우
-            answer = answer.strip("`").removeprefix("json").strip()
+        start, end = answer.find("{"), answer.rfind("}")
+        if start > 0 and end > start:   # 앞뒤에 설명 글이나 코드 블록 표시를 붙여 답한 경우: JSON 객체 부분만
+            answer = answer[start:end + 1]
         try:
             return output_model.model_validate_json(answer)
         except ValueError as error:
-            raise LLMRefused(f"답의 모양이 맞지 않음: {error}") from error
-
-
-class FakeProvider:
-    """테스트용 가짜 제공자. 정해 둔 답을 돌려주고, 무엇을 보냈는지 기록한다 (돈·외부 전송 없음)."""
-
-    def __init__(self, answer: Callable[[str, str], BaseModel], model: str = "fake") -> None:
-        """answer는 (지시문, 문서 글자)를 받아 답을 돌려주는 함수다."""
-        self.answer = answer
-        self.model = model
-        self.sent: list[str] = []   # 보낸 문서 글자들 (개인정보가 가려졌는지 확인용)
-
-    def extract(self, instruction: str, document_text: str, output_model: type[OutputType]) -> OutputType:
-        """보낸 글자를 기록하고 정해 둔 답을 output_model로 검증해 돌려준다."""
-        self.sent.append(document_text)
-        return output_model.model_validate(self.answer(instruction, document_text).model_dump())
-
-
-class QuotedValue(BaseModel):
-    """LLM이 돌려주는 값 하나: 값, 그 값이 있는 블록 번호, 그 블록의 원문 인용."""
-    model_config = ConfigDict(extra="forbid")
-    value: str
-    block: int
-    quote: str
+            raise LLMRefused(f"답의 모양이 맞지 않음 (답의 앞부분: {answer[:80]!r}): {error}") from error
 
 
 # ---------------------------------------------------------------- 보낼 글자
@@ -164,17 +149,12 @@ def cache_key(task: str, task_version: int, model: str, file_id: str) -> str:
 
 def load_cached(store_dir: Path | str, key: str, output_model: type[OutputType]) -> OutputType | None:
     """저장해 둔 결과를 읽는다. 없으면 None."""
-    path = Path(store_dir) / LLM_DIR / f"{key}.json"
-    if not path.exists():
-        return None
-    return output_model.model_validate_json(path.read_text(encoding="utf-8"))
+    return read_model(Path(store_dir) / LLM_DIR / f"{key}.json", output_model)
 
 
 def save_cached(store_dir: Path | str, key: str, output: BaseModel) -> None:
-    """결과를 store/llm/<key>.json으로 저장한다."""
-    path = Path(store_dir) / LLM_DIR / f"{key}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(output.model_dump(mode="json"), ensure_ascii=False, indent=1), encoding="utf-8")
+    """결과를 store/llm/<key>.json으로 저장한다 (여러 묶음이 동시에 돌다 멈춰도 반쯤 쓴 결과가 남지 않게)."""
+    write_model(Path(store_dir) / LLM_DIR / f"{key}.json", output)
 
 
 def content_hash(*parts: str) -> str:
@@ -199,29 +179,115 @@ def is_cached(store_dir: Path | str, request: LLMRequest) -> bool:
     return (Path(store_dir) / LLM_DIR / f"{request.key}.json").exists()
 
 
-def make_provider(rules, task: str, runner: Callable | None = None) -> LLMProvider:
-    """설정(llm.provider, llm.models)에 맞는 제공자. runner는 claude_code 제공자의 명령 실행 함수 (테스트용)."""
+LOGIN_ERROR_WORDS = ["oauth", "login", "log in", "authenticat", "401", "expired", "/login"]
+
+
+def login_status(rules, runner: Callable | None = None) -> tuple[bool, str]:
+    """LLM을 부를 준비가 됐는지 (토큰을 쓰지 않고 확인). 돌려주는 값: (준비됨, 설명).
+
+    claude_code: `claude auth status --json`의 loggedIn. api: 환경 변수 ANTHROPIC_API_KEY가 있는지.
+    """
+    import os
+    import subprocess
+
+    if rules.llm.provider != "claude_code":
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            return True, "API 키 있음 (ANTHROPIC_API_KEY)"
+        return False, "API 키가 없음: 환경 변수 ANTHROPIC_API_KEY를 정한 뒤 다시 실행"
+    command = rules.llm.claude_code_command
+    try:
+        completed = (runner or subprocess.run)([command, "auth", "status", "--json"],
+                                               capture_output=True, text=True, encoding="utf-8")
+    except FileNotFoundError:
+        return False, f"Claude Code가 없음 ({command}): Claude Code를 설치한 뒤 다시 실행"
+    try:
+        status = json.loads(completed.stdout)
+    except ValueError:
+        status = {}
+    if status.get("loggedIn"):
+        return True, f"Claude Code 로그인됨 ({status.get('authMethod', '')}, {status.get('subscriptionType', '')})"
+    return False, "Claude Code 로그인 안 됨"
+
+
+def ensure_login(rules, echo: Callable[[str], None] = print, runner: Callable | None = None,
+                 login_runner: Callable | None = None) -> str:
+    """LLM 작업을 시작하기 전에 로그인을 확인하고, 안 됐으면 `claude auth login`(구독 로그인)을 바로 실행한다.
+
+    로그인은 브라우저가 열리고 사람이 마친다 (명령이 이 터미널을 그대로 씀). 끝나면 다시 확인해서
+    그래도 안 됐으면 RuntimeError를 낸다 (LLM 작업을 시작하지 않음). 준비됐으면 설명을 돌려준다.
+    """
+    import subprocess
+
+    ready, message = login_status(rules, runner)
+    if ready:
+        return message
+    if rules.llm.provider != "claude_code" or "없음" in message:
+        raise RuntimeError(message)
+    echo(f"{message}: 로그인을 시작합니다 (브라우저에서 로그인을 마치면 이어서 진행)")
+    (login_runner or subprocess.run)([rules.llm.claude_code_command, "auth", "login"])
+    ready, message = login_status(rules, runner)
+    if not ready:
+        raise RuntimeError(f"{message}: 로그인을 마치지 못해 LLM 작업을 시작하지 않음 (터미널에서 claude 실행 후 /login)")
+    return message
+
+
+def is_login_error(detail: str) -> bool:
+    """claude -p 실패 이유가 로그인 문제(로그인 안 됨, 토큰 만료 등)인지."""
+    text = detail.lower()
+    return any(word in text for word in LOGIN_ERROR_WORDS)
+
+
+def make_provider(rules, task: str) -> LLMProvider:
+    """설정(llm.provider, llm.models)에 맞는 제공자."""
     model = rules.llm.models[task]
     if rules.llm.provider == "claude_code":
-        return ClaudeCodeProvider(model, rules.llm.claude_code_command, runner)
+        return ClaudeCodeProvider(model, rules.llm.claude_code_command)
     return AnthropicProvider(model, rules.llm.max_tokens)
 
 
 def run_requests(
-    store_dir: Path | str, requests: list[LLMRequest], provider_for: Callable[[str], LLMProvider],
+    store_dir: Path | str, requests: list[LLMRequest], provider_for: Callable[[str], LLMProvider] | None,
+    report: Reporter | None = None, stage: str = "", refresh: bool = False, usage: list[str] | None = None,
 ) -> tuple[list[str], list[str]]:
     """저장본이 없는 요청만 부르고 결과를 저장한다. 돌려주는 값: (새로 처리한 대상, 거절된 대상).
 
-    provider_for는 작업 이름을 받아 제공자를 돌려주는 함수다. 이미 저장된 요청은 다시 부르지 않는다.
+    provider_for는 작업 이름을 받아 제공자를 돌려주는 함수다. 이미 저장된 요청은 다시 부르지 않는다
+    (같은 공고·같은 카드로 누가 분석했든 결과를 같이 쓴다: 토큰 절약).
+    refresh면 저장된 결과를 무시하고 다시 부른다 (새 결과로 바뀜. 이전 분석 기록은 자기 보고서를 따로 가지고 있음).
+    provider_for가 None이면 부르지 않는다 (LLM 없이 실행: 결과가 없는 요청은 LLM 미실행으로 알림).
+    report를 주면 요청마다 그 단계(stage)의 진행을 알리고, usage를 주면 "작업 대상: 상태"를 덧붙인다.
     """
     done, refused, providers = [], [], {}
-    for request in requests:
-        if is_cached(store_dir, request):
+    login_problem = ""
+    for number, request in enumerate(requests, start=1):
+        def notify(message: str, state: State) -> None:
+            """이 요청의 진행 알림과 사용 내역."""
+            if report:
+                report.step(stage, number, len(requests), request.target, message, state)
+            if usage is not None and state is not State.RUNNING:
+                usage.append(f"{request.task} {request.target}: {state}")
+
+        if is_cached(store_dir, request) and not (refresh and provider_for is not None):
+            notify(f"저장된 결과 사용: {request.target}", State.CACHED)
+            continue
+        if provider_for is None:
+            notify(f"LLM 미실행: {request.target}", State.WAITING)
+            continue
+        if login_problem:   # 로그인 문제면 남은 요청은 보내지 않는다 (같은 이유로 실패)
+            notify(f"LLM 미실행 (로그인 필요): {request.target}", State.WAITING)
             continue
         provider = providers.setdefault(request.task, provider_for(request.task))
+        notify(f"LLM 응답 기다리는 중: {request.target} (약 {len(request.text):,}자)", State.RUNNING)
         try:
             save_cached(store_dir, request.key, provider.extract(request.instruction, request.text, request.output_model))
             done.append(request.target)
-        except LLMRefused:
+            notify(f"받음: {request.target}", State.DONE)
+        except LLMLoginNeeded as error:
+            login_problem = str(error)
             refused.append(request.target)
+            notify(f"로그인 필요: {request.target} ({login_problem[:120]}). 터미널에서 claude 실행 후 /login, "
+                   f"그다음 같은 명령을 다시 실행", State.REFUSED)
+        except LLMRefused as error:
+            refused.append(request.target)
+            notify(f"거절됨: {request.target} ({str(error)[:120]})", State.REFUSED)
     return done, refused

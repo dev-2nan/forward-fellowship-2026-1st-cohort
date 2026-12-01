@@ -5,38 +5,38 @@ import hashlib
 import re
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 
-from pydantic import BaseModel, ConfigDict
-
-from ..blocks import (
+from ..config import Rules
+from ..llm_client import LLMRequest, cache_key, load_cached, render_blocks
+from ..reading.block_tools import (
     STANDALONE_DATE_PATTERN,
     compact,
+    first_keyword_match,
     group_cells_by_table,
     labels_to_fields,
     parse_period,
     parse_single_date,
     parse_validity,
 )
-from ..cards import CertificationCard, Difference, DifferenceKind, Period, SourcedValue
-from ..ingest import load_documents_by_type
-from ..llm import (
-    LLMProvider,
-    LLMRequest,
-    QuotedValue,
-    cache_key,
-    load_cached,
-    render_blocks,
-    run_requests,
+from ..reading.read_files import load_documents_by_type
+from ..schemas import (
+    Block,
+    CertificationCard,
+    Difference,
+    DifferenceKind,
+    Document,
+    HistoryExtraction,
+    Location,
+    Period,
+    SourcedValue,
 )
-from ..records import Block, Document, Location
-from ..rules import Rules, first_keyword_match
 from .common import (
     CERTIFICATION,
     UNDECIDED,
     CardBuild,
     ValueType,
-    display_value,
+    difference_of,
     evidence_grade,
     keep_text,
     labeled_blocks,
@@ -161,22 +161,7 @@ def read_certification_card(document: Document, rules: Rules) -> CertificationCa
 
 # ---------------------------------------------------------------- 인증·수상: 연혁 (코드 먼저, LLM은 고를 때만)
 # 소개서·제안서의 연혁 표에서 "날짜 칸 + 인증·수상 말이 있는 칸"인 행을 코드가 인증·수상 기록으로 읽고,
-# 원문 카드와는 이름·파일명의 낱말로 잇는다. LLM 결과가 저장돼 있으면(cards llm) 그 문서는 LLM 결과를 쓴다.
-
-class HistoryItem(BaseModel):
-    """LLM이 연혁에서 고른 인증·수상 기록 하나 (LLM 답의 모양)."""
-    model_config = ConfigDict(extra="forbid")
-    kind: Literal["인증", "인정", "확인", "수상", "등록"]
-    name: QuotedValue                         # 기록 내용 (원문 그대로)
-    when: QuotedValue                         # 시기 칸 (원문 그대로)
-    rank: QuotedValue | None = None           # 수상 등급이 적혀 있을 때만
-    original_card_id: str | None = None       # 같은 대상을 가리키는 원문 카드 ID, 없으면 None
-
-
-class HistoryExtraction(BaseModel):
-    """연혁 문서 하나에 대한 LLM 답."""
-    model_config = ConfigDict(extra="forbid")
-    items: list[HistoryItem] = []
+# 원문 카드와는 이름·파일명의 낱말로 잇는다. LLM 결과가 저장돼 있으면(env build --llm) 그 문서는 LLM 결과를 쓴다.
 
 
 class HistoryCandidate(NamedTuple):
@@ -191,7 +176,8 @@ class HistoryCandidate(NamedTuple):
 
 
 HISTORY_TASK = "certification_history"
-HISTORY_LLM_TASK = "history"   # 설정(llm.models)의 작업 이름
+HISTORY_LLM_TASK = "history"
+HISTORY_KIND_MISSING = "판단 불가: LLM이 고른 인증·수상 기록의 이름에 그 종류의 말이 없어 쓰지 않음"   # 설정(llm.models)의 작업 이름
 HISTORY_TASK_VERSION = 1
 HISTORY_INSTRUCTION = """당신은 회사 연혁 표에서 인증·인정·확인·수상·등록 기록만 골라내는 일을 한다.
 입력은 "[블록 번호] 위치 | 글자" 줄들이다. 같은 행의 칸들이 한 기록이다.
@@ -345,23 +331,32 @@ def history_requests(store_dir: Path | str, rules: Rules) -> list[LLMRequest]:
     return requests
 
 
-def run_history_llm(store_dir: Path | str, rules: Rules, provider: LLMProvider) -> tuple[list[str], list[str]]:
-    """저장본이 없는 연혁 문서마다 LLM을 불러 결과를 저장한다. 돌려주는 값: (새로 처리한 문서, 거절된 문서).
+def has_kind_word(kind: str, name: str | None, rules: Rules) -> bool:
+    """기록 이름에 그 종류의 말(history.kind_keywords)이 있는지. 코드가 연혁 행을 기록으로 볼 때와 같은 규칙이다
+    ("경진대회 본선 진출"처럼 수상 말이 없는 줄은 인증·수상 기록이 아님)."""
+    words = rules.certification.history.kind_keywords.get(kind, [])
+    return bool(name) and first_keyword_match(name, {kind: words}) is not None
 
-    이미 저장본이 있는 문서는 다시 부르지 않는다 (비용, 외부 전송을 줄이기 위해).
-    """
-    return run_requests(store_dir, history_requests(store_dir, rules), lambda task: provider)
+
+def llm_original_card(
+    kind: str, name: str, chosen: str | None, original_cards: list[CertificationCard], rules: Rules,
+) -> str | None:
+    """LLM이 이은 원문 카드 (없는 ID면 버림). LLM이 잇지 못했으면 코드 규칙(match_original_card)으로 잇는다."""
+    if chosen and any(card.card_id == chosen for card in original_cards):
+        return chosen
+    return match_original_card(kind, name, original_cards, rules)
 
 
 def read_history_candidates(
     store_dir: Path | str, rules: Rules, original_cards: list[CertificationCard],
-) -> tuple[list[HistoryCandidate], list[str]]:
-    """연혁 기록을 읽는다. 돌려주는 값: (기록들, 아직 LLM을 부르지 않은 문서 — 늘 빈 목록).
+) -> tuple[list[HistoryCandidate], list[tuple[str, str]]]:
+    """연혁 기록을 읽는다. 돌려주는 값: (기록들, (문서, 문제)들).
 
     문서마다 저장된 LLM 결과가 있으면 그것(인용 확인)을, 없으면 코드가 읽은 기록(read_code_history_candidates)을 쓴다.
-    LLM은 고를 때만 쓰는 것이라(cards llm) 부르지 않았다고 확인할 것에 올리지 않는다.
+    LLM 기록도 코드와 같은 규칙을 지킨다: 이름에 그 종류의 말이 있어야 하고(없으면 쓰지 않고 문제로),
+    원문 카드를 잇지 못했으면 코드 규칙으로 잇는다.
     """
-    candidates, pending = [], []
+    candidates, problems = [], []
     history_types = set(rules.certification.history.document_types)
     for document in load_documents_by_type(store_dir, history_types):
         request = history_request(document, original_cards, rules)
@@ -372,16 +367,20 @@ def read_history_candidates(
             candidates += read_code_history_candidates(document, original_cards, rules)
             continue
         for item in extraction.items:
+            name = verify_quoted(document, item.name, keep_text)
+            if not has_kind_word(item.kind, name.value, rules):
+                problems.append((document.file.original_name, f"{HISTORY_KIND_MISSING} ({item.kind}: {name.value or '-'})"))
+                continue
             candidates.append(HistoryCandidate(
                 kind=item.kind,
-                name=verify_quoted(document, item.name, keep_text),
+                name=name,
                 when=verify_quoted(document, item.when, parse_period),
                 rank=verify_quoted(document, item.rank, keep_text),
-                original_card_id=item.original_card_id,
+                original_card_id=llm_original_card(item.kind, name.value, item.original_card_id, original_cards, rules),
                 document=document,
                 extracted_by=f"LLM:{rules.llm.models['history']}",
             ))
-    return candidates, pending
+    return candidates, problems
 
 
 def award_rank_word(text: str | None, rules: Rules) -> str | None:
@@ -433,8 +432,7 @@ def merge_history(
     for (kind, name_key), group in unmatched.items():
         first = group[0][0]
         differences = [
-            Difference(field="when", kind=DifferenceKind.MISMATCH, other_value=display_value(other.when.value),
-                       evidence=other.when.evidence)
+            difference_of("when", DifferenceKind.MISMATCH, other.when)
             for other, _ in group[1:]
             if other.when.value and first.when.value and not same_period(other.when.value, first.when.value)
         ]
@@ -465,12 +463,10 @@ def history_differences(card: CertificationCard, candidate: HistoryCandidate, ru
     differences = []
     card_date = original_date(card)
     if card_date and candidate.when.value and not same_period(card_date, candidate.when.value):
-        differences.append(Difference(field="when", kind=DifferenceKind.MISMATCH,
-                                      other_value=display_value(candidate.when.value), evidence=candidate.when.evidence))
+        differences.append(difference_of("when", DifferenceKind.MISMATCH, candidate.when))
     if card.rank.value and candidate.rank.value:
         if award_rank_word(card.rank.value, rules) != award_rank_word(candidate.rank.value, rules):
-            differences.append(Difference(field="rank", kind=DifferenceKind.MISMATCH,
-                                          other_value=candidate.rank.value, evidence=candidate.rank.evidence))
+            differences.append(difference_of("rank", DifferenceKind.MISMATCH, candidate.rank))
     return differences
 
 
@@ -494,6 +490,6 @@ def build_certification_cards(
     extra_candidates는 다른 곳(지난 제안서 A2)에서 읽은 인증·수상 기록이다. 같은 규칙으로 원문 카드와 잇는다.
     """
     originals = build_original_certification_cards(store_dir, rules)
-    candidates, pending = read_history_candidates(store_dir, rules, originals.cards)
+    candidates, problems = read_history_candidates(store_dir, rules, originals.cards)
     merged = merge_history(originals.cards, candidates + list(extra_candidates or []), rules)
-    return CardBuild(merged, originals.unread_names, pending)
+    return CardBuild(merged, originals.unread_names, [], problems)

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from ..records import Block
+from ...schemas import Block
 from . import hangul, office, pdf
 
 # 형식 이름 → 추출 함수(파일 경로를 받아 Block 목록을 돌려줌)

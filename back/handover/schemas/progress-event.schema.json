@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "진행 이벤트 하나.",
+  "$defs": {
+    "State": {
+      "description": "단계나 대상 하나의 상태.",
+      "enum": [
+        "진행",
+        "완료",
+        "저장된 결과 사용",
+        "LLM 미실행",
+        "거절",
+        "오류"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "flow": {
+      "title": "Flow",
+      "type": "string"
+    },
+    "group_id": {
+      "default": "",
+      "title": "Group Id",
+      "type": "string"
+    },
+    "group_name": {
+      "default": "",
+      "title": "Group Name",
+      "type": "string"
+    },
+    "stage": {
+      "title": "Stage",
+      "type": "string"
+    },
+    "stage_name": {
+      "title": "Stage Name",
+      "type": "string"
+    },
+    "stage_number": {
+      "title": "Stage Number",
+      "type": "integer"
+    },
+    "stage_count": {
+      "title": "Stage Count",
+      "type": "integer"
+    },
+    "current": {
+      "default": 0,
+      "title": "Current",
+      "type": "integer"
+    },
+    "total": {
+      "default": 0,
+      "title": "Total",
+      "type": "integer"
+    },
+    "target": {
+      "default": "",
+      "title": "Target",
+      "type": "string"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/State",
+      "default": "진행"
+    },
+    "time": {
+      "title": "Time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "flow",
+    "stage",
+    "stage_name",
+    "stage_number",
+    "stage_count",
+    "message",
+    "time"
+  ],
+  "title": "ProgressEvent",
+  "type": "object"
+}

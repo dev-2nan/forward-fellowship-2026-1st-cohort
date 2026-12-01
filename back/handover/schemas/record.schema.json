@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "분석 기록 하나 (넣은 공고 묶음).",
+  "additionalProperties": false,
+  "properties": {
+    "record_id": {
+      "title": "Record Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "files": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "added_by": {
+      "default": "",
+      "title": "Added By",
+      "type": "string"
+    },
+    "added_at": {
+      "title": "Added At",
+      "type": "string"
+    },
+    "source_record": {
+      "default": "",
+      "title": "Source Record",
+      "type": "string"
+    }
+  },
+  "required": [
+    "record_id",
+    "name",
+    "files",
+    "added_at"
+  ],
+  "title": "HistoryRecord",
+  "type": "object"
+}

@@ -8,11 +8,11 @@ import docx
 import openpyxl
 from docx.table import Table as DocxTable
 
-from ..records import Block, Location
+from ...schemas import Block, Location
 from .common import (
-    TextItem,
     Table,
     TableCell,
+    TextItem,
     make_cell_block,
     make_document_blocks,
     make_text_block,

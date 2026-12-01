@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "사람의 검토 한 번: 최종 판정(자동과 다르면 이유), 정성평가 판단, 메모.",
+  "$defs": {
+    "QualitativeRating": {
+      "additionalProperties": false,
+      "description": "정성평가 항목 하나에 대한 사람의 판단.",
+      "properties": {
+        "rating": {
+          "anyOf": [
+            {
+              "enum": [
+                "상",
+                "중",
+                "하"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rating"
+        },
+        "memo": {
+          "default": "",
+          "title": "Memo",
+          "type": "string"
+        }
+      },
+      "title": "QualitativeRating",
+      "type": "object"
+    },
+    "Verdict": {
+      "description": "진입 판정.",
+      "enum": [
+        "권장",
+        "조건부 권장",
+        "비권장"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "reviewer": {
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+    },
+    "automatic_verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "final_verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "ratings": {
+      "additionalProperties": {
+        "$ref": "#/$defs/QualitativeRating"
+      },
+      "default": {},
+      "title": "Ratings",
+      "type": "object"
+    },
+    "memo": {
+      "default": "",
+      "title": "Memo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "reviewer",
+    "saved_at",
+    "automatic_verdict",
+    "final_verdict"
+  ],
+  "title": "Review",
+  "type": "object"
+}

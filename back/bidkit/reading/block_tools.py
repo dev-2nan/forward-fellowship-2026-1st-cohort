@@ -1,4 +1,4 @@
-"""블록 읽기와 값 해석: 1단계(개인정보 표시)와 2단계(카드, 공고 구조)가 같이 쓰는 바닥 함수.
+"""블록 다루는 도구: 파일 읽기(개인정보 표시)와 카드 만들기·공고 구조가 같이 쓰는 바닥 함수.
 
 - 글자 정리: 비교용 글자 (띄어쓰기 무시, 괄호 빼기)
 - 개인정보 가리기: 화면·LLM·로그로 나가는 지점에서 쓴다
@@ -8,7 +8,7 @@
 - 표 모양: 표마다 제목 / 목록 / 항목 / 배치 / 서식을 정하고 모양에 맞게 읽기 (read_table, config의 tables)
 - 값 해석: 날짜·기간·유효기간, 금액(단위, VAT), 개수
 
-설정(Rules)은 받아서 쓰기만 한다. 설정 읽기와 문서 분류는 rules.py에 있다.
+설정(Rules)은 받아서 쓰기만 한다. 설정 읽기와 문서 분류는 config.py에 있다.
 """
 from __future__ import annotations
 
@@ -17,11 +17,10 @@ import datetime
 import re
 from typing import TYPE_CHECKING, NamedTuple
 
-from .cards import Amount, Period, Validity, VatStatus
-from .records import Block, PersonalInfo
+from ..schemas import Amount, Block, Period, PersonalInfo, Validity, VatStatus
 
 if TYPE_CHECKING:
-    from .rules import Rules
+    from ..config import Rules
 
 
 # ---------------------------------------------------------------- 글자 정리 (비교용)
@@ -42,7 +41,23 @@ def compact_without_parentheses(text: str | None) -> str:
     return compact(PARENTHESES_PATTERN.sub("", text or ""))
 
 
-# ---------------------------------------------------------------- 개인정보 가리기 (밖으로 나가는 지점에서 쓴다)
+def has_any_word(text: str | None, words) -> bool:
+    """글자에 words 가운데 하나라도 들어 있는지 (띄어쓰기·대소문자 무시)."""
+    target = compact(text or "")
+    return any(compact(word) in target for word in words)
+
+
+def same_or_contained(first: str | None, second: str | None, ignore_parentheses: bool = False) -> bool:
+    """띄어쓰기를 무시하고 같거나 한쪽이 다른 쪽을 포함하는지. 한쪽이 비어 있으면 False.
+
+    예: 경력 "6년"과 "6년(교육과정 운영)", 사업명 "AI 교육"과 "AI 교육 위탁" (ignore_parentheses면 괄호 안은 빼고 비교).
+    """
+    normalize = compact_without_parentheses if ignore_parentheses else compact
+    first, second = normalize(first or ""), normalize(second or "")
+    return bool(first and second) and (first in second or second in first)
+
+
+# ---------------------------------------------------------------- 개인정보 가리기 (LLM에 보낼 때만 쓴다. 화면에는 그대로 보여 줌)
 
 
 def mask_personal_info(block: Block) -> str:
@@ -54,6 +69,16 @@ def mask_text(text: str, personal_info: list[PersonalInfo]) -> str:
     """글자에서 개인정보 자리를 "[종류]"로 바꾼다. 블록이든 카드의 근거 인용이든 같이 쓴다."""
     for info in sorted(personal_info, key=lambda info: info.start, reverse=True):
         text = text[: info.start] + f"[{info.kind}]" + text[info.end :]
+    return text
+
+
+def mask_with_evidence(text: str, evidence: list) -> str:
+    """카드 글자(여러 블록을 이은 글자 등)에서, 근거 인용에 표시된 개인정보 글자를 "[종류]"로 바꾼다 (LLM에 보낼 때)."""
+    for item in evidence:
+        for info in item.personal_info:
+            secret = item.quote[info.start:info.end]
+            if secret.strip():
+                text = text.replace(secret, f"[{info.kind}]")
     return text
 
 
@@ -140,6 +165,35 @@ def find_labeled_cells(blocks: list[Block], field_by_label: dict[str, str]) -> d
 
 
 # ---------------------------------------------------------------- 표 읽기
+
+
+# 번호 기호 → 기호 종류. 같은 종류면 같은 단계다 (공고 구조). 위에서부터 차례로 맞춰 본다.
+MARKER_KINDS = [
+    (re.compile(r"^[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.\s*"), "Ⅰ."),
+    (re.compile(r"^표\s*\d+\.\s*"), "표 n."),
+    (re.compile(r"^\d+(?:-\d+)+\.?\s+"), "n-n"),
+    (re.compile(r"^\d{1,2}\.(?!\d)\s*"), "n."),   # 연도("2026. 10.")는 번호가 아니다
+    (re.compile(r"^\d+\)\s*"), "n)"),
+    (re.compile(r"^\(\d+\)\s*"), "(n)"),
+    (re.compile(r"^[가-하]\.\s*"), "가."),
+    (re.compile(r"^[가-하]\)\s*"), "가)"),
+    (re.compile(r"^\([가-하]\)\s*"), "(가)"),
+    (re.compile(r"^[①-⑳]\s*"), "①"),
+    (re.compile(r"^[□■]\s*"), "□"),
+    (re.compile(r"^[ㅇ○◦●]\s*"), "ㅇ"),
+    (re.compile(r"^[-–·•]\s*"), "-"),
+    (re.compile(r"^\*\s*"), "*"),
+    (re.compile(r"^※\s*"), "※"),
+]
+
+
+def marker_kind(text: str) -> tuple[str, str]:
+    """글자 앞의 번호 기호 종류와, 기호를 뺀 글자. 기호가 없으면 ("", 글자)."""
+    for pattern, kind in MARKER_KINDS:
+        match = pattern.match(text)
+        if match:
+            return kind, text[match.end():]
+    return "", text
 
 
 def table_key_of(block: Block) -> str | int | None:
@@ -262,7 +316,7 @@ def list_header(
     names_by_column: dict[int, list[str]] = {}
     for number in header_rows:
         for column, cell in sorted(rows[number].items()):
-            text = mask_personal_info(cell)
+            text = cell.text
             for covered_column in range(column, column + cell.column_span):
                 names = names_by_column.setdefault(covered_column, [])
                 if text and text not in names:
@@ -321,38 +375,11 @@ def table_records(
 # 한 문서에 여러 모양의 표가 섞인 공고·지난 제안서는 표마다 모양을 보고 읽는 방법을 고른다.
 # 회사 자료(엑셀, 증빙, 이력서)는 문서 유형으로 읽는 방법이 정해져 있다.
 
-# 번호 기호 → 기호 종류. 같은 종류면 같은 단계다 (공고 구조). 위에서부터 차례로 맞춰 본다.
-MARKER_KINDS = [
-    (re.compile(r"^[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.\s*"), "Ⅰ."),
-    (re.compile(r"^표\s*\d+\.\s*"), "표 n."),
-    (re.compile(r"^\d+(?:-\d+)+\.?\s+"), "n-n"),
-    (re.compile(r"^\d{1,2}\.(?!\d)\s*"), "n."),   # 연도("2026. 10.")는 번호가 아니다
-    (re.compile(r"^\d+\)\s*"), "n)"),
-    (re.compile(r"^\(\d+\)\s*"), "(n)"),
-    (re.compile(r"^[가-하]\.\s*"), "가."),
-    (re.compile(r"^[가-하]\)\s*"), "가)"),
-    (re.compile(r"^\([가-하]\)\s*"), "(가)"),
-    (re.compile(r"^[①-⑳]\s*"), "①"),
-    (re.compile(r"^[□■]\s*"), "□"),
-    (re.compile(r"^[ㅇ○◦●]\s*"), "ㅇ"),
-    (re.compile(r"^[-–·•]\s*"), "-"),
-    (re.compile(r"^\*\s*"), "*"),
-    (re.compile(r"^※\s*"), "※"),
-]
 HEADING_TABLE = "제목"   # 번호와 제목만 있는 한 줄 표 (예: "3 | | 입찰일정")
 LIST_TABLE = "목록"      # 머리글 행 + 행마다 같은 열 (실적 표, 배점 표)
 PAIR_TABLE = "항목"      # "이름 칸 | 값 칸" (이력서, 증명서, 회사 개요)
 LAYOUT_TABLE = "배치"    # 글을 담으려고 쓴 표 (문서 전체가 표 안, 글 상자)
 FORM_TABLE = "서식"      # 채워 낼 양식 (빈 칸이 대부분)
-
-
-def marker_kind(text: str) -> tuple[str, str]:
-    """글자 앞의 번호 기호 종류와, 기호를 뺀 글자. 기호가 없으면 ("", 글자)."""
-    for pattern, kind in MARKER_KINDS:
-        match = pattern.match(text)
-        if match:
-            return kind, text[match.end():]
-    return "", text
 
 
 class TableView(NamedTuple):
@@ -623,20 +650,35 @@ def units_longest_first(rules: Rules) -> list[tuple[str, int]]:
 def detect_vat(text: str, rules: Rules) -> VatStatus:
     """금액 글자에 적힌 부가가치세 표기를 찾는다. 없으면 "모름"."""
     keywords = rules.performance.vat_keywords
-    compact_text = compact(text)
     for status, words in [
         (VatStatus.INCLUDED, keywords.included),
         (VatStatus.EXCLUDED, keywords.excluded),
         (VatStatus.EXEMPT, keywords.exempt),
     ]:
-        if any(compact(word) in compact_text for word in words):
+        if has_any_word(text, words):
             return status
     return VatStatus.UNKNOWN
 
 
-def parse_count(text: str) -> int | None:
-    """인원 같은 개수를 해석한다. 예: "210", "30명". 숫자가 정확히 하나가 아니면 None."""
+def parse_single_number(text: str) -> float | None:
+    """글자 안의 숫자 하나. 예: "1.5시간" → 1.5, "1,200명" → 1200. 숫자가 정확히 하나가 아니면 None."""
     numbers = NUMBER_PATTERN.findall(text)
-    if len(numbers) != 1 or "." in numbers[0]:
-        return None
-    return int(numbers[0].replace(",", ""))
+    return float(numbers[0].replace(",", "")) if len(numbers) == 1 else None
+
+
+def parse_count(text: str) -> int | None:
+    """인원 같은 개수를 해석한다. 예: "210", "30명". 숫자가 정확히 하나가 아니거나 소수면 None."""
+    number = parse_single_number(text)
+    return int(number) if number is not None and number.is_integer() else None
+
+
+def first_keyword_match(text: str, keywords_by_name: dict[str, list[str]]) -> str | None:
+    """글자에 키워드가 들어 있는 첫 이름을 돌려준다. 띄어쓰기·대소문자는 무시한다. 없으면 None.
+
+    keywords_by_name의 순서가 우선순위다 (위의 것을 먼저 본다).
+    문서 유형(파일 경로), 인증·수상 종류(제목, 파일명)를 정할 때 같이 쓴다.
+    """
+    for name, keywords in keywords_by_name.items():
+        if has_any_word(text, keywords):
+            return name
+    return None

@@ -18,8 +18,8 @@ import pdfplumber
 from pdfplumber.page import Page
 from pdfplumber.table import Table as PdfTable
 
-from ..records import Block
-from .common import TextItem, Table, TableCell, make_document_blocks
+from ...schemas import Block
+from .common import Table, TableCell, TextItem, make_document_blocks
 
 # 글자의 회전 행렬(matrix)에서 기울기 성분이 이보다 크면 기울어진 글자로 본다.
 ROTATION_TOLERANCE = 0.01

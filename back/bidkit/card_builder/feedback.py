@@ -3,16 +3,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..blocks import (
+from ..config import Rules
+from ..reading.block_tools import (
     compact,
+    first_keyword_match,
     group_cells_by_table,
     labels_to_fields,
     parse_single_date,
 )
-from ..cards import BidResult, ItemOpinion, SourcedValue
-from ..ingest import load_documents_by_type
-from ..records import Document
-from ..rules import Rules, first_keyword_match
+from ..reading.read_files import load_documents_by_type
+from ..schemas import BidResult, Document, ItemOpinion, SourcedValue
 from .common import (
     UNDECIDED,
     CardBuild,
@@ -115,7 +115,7 @@ def build_bid_results(store_dir: Path | str, rules: Rules) -> CardBuild[BidResul
             unread_names.append(notice.file.original_name)
             continue
         result = BidResult(
-            result_id=make_stable_id("result", key),
+            card_id=make_stable_id("result", key),
             project_key=key,
             notice_date=make_sourced_field(notice, values, "notice_date", parse_single_date),
             subject=make_sourced_field(notice, values, "subject", keep_text),
@@ -131,7 +131,7 @@ def build_bid_results(store_dir: Path | str, rules: Rules) -> CardBuild[BidResul
     for key, evaluation in evaluations.items():
         if key in linked_keys:
             continue
-        result = BidResult(result_id=make_stable_id("result", key), project_key=key, sources=[], problems=[UNLINKED_EVALUATION])
+        result = BidResult(card_id=make_stable_id("result", key), project_key=key, sources=[], problems=[UNLINKED_EVALUATION])
         results.append(add_evaluation(result, evaluation, evaluation_labels, rules))
     return CardBuild(results, unread_names)
 
@@ -146,20 +146,3 @@ def add_evaluation(
         "opinions": read_item_opinions(evaluation, rules),
         "sources": result.sources + [make_card_source(evaluation)],
     })
-
-
-def count_repeated_opinion_items(results: list[BidResult]) -> list[tuple[str, int]]:
-    """여러 입찰에서 두 번 이상 지적된 평가 항목과 횟수. 많은 순서, 같으면 처음 나온 순서.
-
-    항목 이름은 띄어쓰기를 무시하고 비교하며, 처음 나온 표기로 돌려준다. 의견 내용은 비교하지 않는다(원문은 결과에서 본다).
-    """
-    counts: dict[str, int] = {}
-    display_names: dict[str, str] = {}
-    for result in results:
-        # 한 입찰 안에서 같은 항목이 두 번 나와도 한 번으로 센다
-        items_in_result = {compact(opinion.item): opinion.item for opinion in result.opinions}
-        for item_key, item_name in items_in_result.items():
-            display_names.setdefault(item_key, item_name)
-            counts[item_key] = counts.get(item_key, 0) + 1
-    repeated = [(display_names[item_key], count) for item_key, count in counts.items() if count >= 2]
-    return sorted(repeated, key=lambda pair: -pair[1])

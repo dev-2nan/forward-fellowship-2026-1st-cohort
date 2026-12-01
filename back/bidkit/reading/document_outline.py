@@ -11,22 +11,24 @@
 - 잡음 줄은 항목 나무에 넣지 않고 뺀 것(removed)으로 기록한다: 쪽 번호("- 3 -"), 목차("목 차" 아래 끝이 쪽 번호인 줄,
   점선 줄), 머리말·꼬리말(여러 쪽의 맨 위·맨 아래에 되풀이되는 줄), 구분선("-----")
 - 표: 머리글(두 줄 머리글, 맨 위 제목 칸 포함)을 읽고, 그 아래 행마다 "머리글: 값" 짝으로 된 항목을 만든다.
-  병합된 칸은 추출기가 적은 병합 수로 덮는 행에 채운다 (표 묶기는 blocks.group_cells_by_table)
+  병합된 칸은 추출기가 적은 병합 수로 덮는 행에 채운다 (표 묶기는 block_tools.group_cells_by_table)
 
 숫자 조건 (항목 글자마다): 숫자 + 단위 + 비교 말 (예: 총 30시간 이상, 2개월 이내, 만족도 80% 이상),
-금액 (예: 1천만 원 이상, 금액·날짜 해석은 blocks의 parse_amount·DATE_PATTERN으로 카드와 같다), 최근 N년, 날짜 + 까지, 신용등급 + 이상.
+금액 (예: 1천만 원 이상, 금액·날짜 해석은 block_tools의 parse_amount·DATE_PATTERN으로 카드와 같다), 최근 N년, 날짜 + 까지, 신용등급 + 이상.
 
 지난 제안서만: 요구 열과 대응 열이 둘 다 있는 표(예: "과업지시서의 요구 | 제안 방향")는 행마다 요구 → 대응 짝이 되고,
 요구 말(과업지시서 등)이 있는 문장은 "요구 언급"으로 표시한다. 공고는 글 전체가 요구 조건이므로 표시하지 않는다.
 
-항목 글자는 개인정보를 가린 글자다 (화면·LLM으로 나가는 쪽에서 쓰므로). 원문은 block_indexes로 찾는다.
+항목 글자는 원문 그대로다 (실무자 화면에는 다 보여 준다. LLM에 보낼 때만 근거의 개인정보 표시로 가린다). 원문 블록은 block_indexes로 찾는다.
 """
 from __future__ import annotations
 
 import re
 from typing import Literal, NamedTuple
 
-from .blocks import (
+from ..config import PAST_PROPOSALS, Rules
+from ..schemas import Condition, Document, Location, Record
+from .block_tools import (
     DATE_PATTERN,
     FORM_TABLE,
     HEADING_TABLE,
@@ -38,16 +40,13 @@ from .blocks import (
     count_outside_paragraphs,
     date_range,
     group_cells_by_table,
+    has_any_word,
     marker_kind,
-    mask_personal_info,
     parse_amount,
     read_table,
     table_key_of,
     units_longest_first,
 )
-from .cards import Condition
-from .records import Document, Location, Record
-from .rules import PAST_PROPOSALS, Rules
 
 HEADING = "제목"
 COVER = "표지"
@@ -66,7 +65,7 @@ class OutlineNode(Record):
     depth: int                     # 단계 (제목이 0)
     parent_id: str | None = None
     path: list[str] = []           # 위 단계 항목들의 앞부분 (예: ["2. 입찰참가자격"])
-    text: str                      # 항목 글자 (개인정보는 가림)
+    text: str                      # 항목 글자 (원문 그대로. LLM에 보낼 때만 가린다)
     block_indexes: list[int]       # 원문 블록 순번들 (근거)
     location: Location             # 첫 블록의 위치
     conditions: list[Condition] = []
@@ -80,7 +79,7 @@ class RemovedLine(Record):
     """항목 나무에 넣지 않은 잡음 줄 하나 (무엇을 왜 뺐는지 확인용)."""
     node_id: str
     reason: str                    # 쪽 번호, 목차, 머리말·꼬리말, 구분선
-    text: str                      # 개인정보는 가린 글자
+    text: str                      # 원문 그대로
     block_indexes: list[int]
     location: Location
 
@@ -124,7 +123,7 @@ def running_line_indexes(document: Document, rules: Rules) -> set[int]:
 def read_outline(document: Document, rules: Rules) -> Outline:
     """문서를 항목 나무(문서 순서대로 늘어선 항목 목록, parent_id로 이어짐)로 바꾸고, 뺀 잡음 줄을 함께 돌려준다.
 
-    표는 모양(blocks.read_table)에 따라 읽는다: 제목 표는 장 제목, 배치 표는 행마다 문단처럼,
+    표는 모양(block_tools.read_table)에 따라 읽는다: 제목 표는 장 제목, 배치 표는 행마다 문단처럼,
     서식 표는 항목 하나, 항목 표는 "이름: 값" 행, 목록 표는 "머리글: 값" 행.
     첫 번호 항목 전의 기호 없는 줄은 표지다. 요구 후보 표시는 지난 제안서에만 붙인다 (공고는 글 전체가 요구 조건이다).
     """
@@ -180,17 +179,17 @@ def read_outline(document: Document, rules: Rules) -> Outline:
             "path": [short_title(node) for _, node in stack],
         }
 
-    def add_line(raw_text: str, text: str, indexes: list[int], location: Location, node_id: str) -> None:
+    def add_line(text: str, indexes: list[int], location: Location, node_id: str) -> None:
         """글 한 줄(문단, 배치 표의 행)을 번호 기호 단계에 맞춰 넣는다.
 
         기호 없는 줄은 바로 앞의 기호 있는 줄 항목에 잇는다 (기호 없는 줄끼리는 잇지 않음: 표지 줄 등).
         """
         nonlocal stack, last_was_line, content_started
-        reason = noise_reason(raw_text, indexes)
+        reason = noise_reason(text, indexes)
         if reason:
             removed.append(RemovedLine(node_id=node_id, reason=reason, text=text, block_indexes=indexes, location=location))
             return
-        kind, _ = marker_kind(raw_text)
+        kind, _ = marker_kind(text)
         if not kind and not content_started:
             add(OutlineNode(node_id=node_id, kind=COVER, text=text, block_indexes=indexes, location=location,
                             **parent_fields()))
@@ -228,8 +227,8 @@ def read_outline(document: Document, rules: Rules) -> Outline:
                 for number, row in sorted(plain_tables[table_key].items()):
                     cells = [row[column] for column in sorted(row) if row[column].text]
                     if cells:
-                        add_line(" ".join(cell.text for cell in cells), " ".join(mask_personal_info(cell) for cell in cells),
-                                 [index_of[id(cell)] for cell in cells], cells[0].location, f"T{table_key}-{number}")
+                        add_line(" ".join(cell.text for cell in cells), [index_of[id(cell)] for cell in cells],
+                                 cells[0].location, f"T{table_key}-{number}")
                 continue
             last_was_line = False
             if view.shape == HEADING_TABLE:
@@ -238,14 +237,14 @@ def read_outline(document: Document, rules: Rules) -> Outline:
                     content_started = True   # 번호가 붙은 장 제목 (예: "1 | 입찰에 부치는 사항". "2026년 …" 같은 연도는 아님)
                 heading = add(OutlineNode(
                     node_id=f"T{table_key}", kind=HEADING, depth=0,
-                    text=" ".join(mask_personal_info(cell) for cell in cells),
+                    text=" ".join(cell.text for cell in cells),
                     block_indexes=[index_of[id(cell)] for cell in cells], location=cells[0].location,
                 ))
                 stack = [(HEADING, heading)]
             elif view.shape == FORM_TABLE:
                 first_row = view.rows[min(view.rows)]
                 cells = [first_row[column] for column in sorted(first_row) if first_row[column].text]
-                title = " ".join(mask_personal_info(cell) for cell in cells)
+                title = " ".join(cell.text for cell in cells)
                 nodes.append(OutlineNode(
                     node_id=f"T{table_key}", kind="서식", text=f"서식: {short_text(title)}",
                     block_indexes=[index_of[id(cell)] for cell in cells], location=cells[0].location, **parent_fields(),
@@ -257,7 +256,7 @@ def read_outline(document: Document, rules: Rules) -> Outline:
             continue
 
         if block.text:
-            add_line(block.text, mask_personal_info(block), [index], block.location, f"N{index}")
+            add_line(block.text, [index], block.location, f"N{index}")
     return Outline(nodes, removed)
 
 
@@ -274,7 +273,7 @@ def pair_table_nodes(
     first_row = view.rows[min(view.rows)]
     first_cells = [first_row[column] for column in sorted(first_row) if first_row[column].text]
     has_header_row = first_cells[0] not in [label for label, _ in view.pairs]
-    title = " | ".join(mask_personal_info(cell) for cell in first_cells) if has_header_row else "항목 표"
+    title = " | ".join(cell.text for cell in first_cells) if has_header_row else "항목 표"
     table = OutlineNode(
         node_id=table_id, kind="표", text=title,
         block_indexes=[index_of[id(cell)] for cell in first_cells] if has_header_row else [],
@@ -282,13 +281,13 @@ def pair_table_nodes(
     )
     nodes = [table]
     for number, (label, value) in enumerate(view.pairs, start=1):
-        value_text = mask_personal_info(value) if value is not None and value.text else ""
+        value_text = value.text if value is not None and value.text else ""
         if not value_text:
             continue
         cells = [label] + ([value] if value is not None else [])
         nodes.append(OutlineNode(
             node_id=f"{table_id}-{number}", kind="행", depth=placement["depth"] + 1, parent_id=table_id,
-            path=placement["path"] + [short_title(table)], text=f"{mask_personal_info(label)}: {value_text}",
+            path=placement["path"] + [short_title(table)], text=f"{label.text}: {value_text}",
             block_indexes=[index_of[id(cell)] for cell in cells], location=label.location,
             conditions=find_conditions(value_text, rules),
         ))
@@ -298,7 +297,7 @@ def pair_table_nodes(
 def find_column(header_by_column: dict[int, str], words: list[str]) -> int | None:
     """머리글에 words 가운데 하나가 든 첫 열 (띄어쓰기 무시). 없으면 None."""
     return next((column for column, header in sorted(header_by_column.items())
-                 if any(compact(word) in compact(header) for word in words)), None)
+                 if has_any_word(header, words)), None)
 
 
 def column_groups(name_by_column: dict[int, str]) -> list[tuple[str, list[int]]]:
@@ -337,7 +336,7 @@ def table_nodes(
     header_cells = list({id(cell): cell for number in title_rows for cell in rows[number].values()}.values())
     table_id = f"T{table_key}"
     header_text = " | ".join(name for name, _ in groups)
-    caption = " ".join(mask_personal_info(cell) for number in header.caption_rows for cell in rows[number].values())
+    caption = " ".join(cell.text for number in header.caption_rows for cell in rows[number].values())
     if caption:
         header_text = f"{caption} — {header_text}"
     requirement_column = find_column(header.name_by_column, rules.outline.requirement_column_words)
@@ -354,7 +353,7 @@ def table_nodes(
 
         def group_text(columns: list[int]) -> str:
             """이 행에서 한 묶음 열들의 글자."""
-            return " ".join(mask_personal_info(row[column])
+            return " ".join(row[column].text
                             for column in columns if column in row and row[column].text)
 
         pairs = [f"{name}: {group_text(columns)}" for name, columns in groups if group_text(columns)]
