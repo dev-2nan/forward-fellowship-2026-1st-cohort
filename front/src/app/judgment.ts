@@ -3,7 +3,7 @@
    색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
 import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
 import type { BadgeTone } from '../components/ui/StatusBadge'
-import type { CardSource, Evidence, JudgmentReport, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
+import type { CardSource, EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
 import type { SourceRef } from '../data/types'
 import { fileFormat } from './format'
 
@@ -71,3 +71,12 @@ export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
 
 /** 카드 내용(card)에 담긴 출처들 */
 export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]
+
+/** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
+export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
+  if (x.type === '정량' && x.max_points != null) return `${x.expected_points ?? '-'} / ${x.max_points}점`
+  if (x.type === '정성') return rating?.rating ? `내 평가 ${rating.rating}` : '내 평가 전'
+  return x.type
+}
+/** 평가 기준 원문에서 "평가항목:" 부분만 줄 제목으로 */
+export const evalTitle = (x: EvaluationItem) => x.text.split('평가항목: ')[1]?.split(' | ')[0] ?? x.text

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { cardsById } from '../../app/judgment'
+import { useJudgment } from '../../app/useJudgment'
 import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Callout } from '../../components/ui/Callout'
 import { saveReview } from '../../data/back/api'
@@ -8,7 +9,6 @@ import { FinalDecisionBar } from './FinalDecisionBar'
 import { EvaluationPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
 import { findSelected, firstKey, groupsFor, type Tab, tabItems } from './items'
 import { JudgeLog } from './JudgeLog'
-import { useJudgment } from './useJudgment'
 
 type Props = {
   /** 3단계에서 분석을 시작한 기록. 없으면 예시 보고서 */

@@ -16,7 +16,7 @@ type Props = {
 const COLS = 'grid grid-cols-[56px_minmax(0,1fr)_128px] items-center gap-x-4'
 
 /** 4단계 판정 기록. 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구) 안을 백엔드 분류로 묶어 쌓는다.
- *  덜 중요한 묶음(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 두고, 머리를 누르면 펼친다. 줄 모양은 RequirementLog 와 같다. */
+ *  덜 중요한 묶음(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 두고, 머리를 누르면 펼친다. 줄 모양은 NoticeLog 와 같은 문법이다. */
 export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Props) {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggle = (name: string) =>
@@ -68,7 +68,7 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect }: Pr
                       type="button"
                       aria-pressed={on}
                       onClick={() => onSelect(r.key)}
-                      // 선택: 주황 바림 + 1px 안쪽 주황 윤곽. 포커스: 2px 잉크 윤곽(RequirementLog 와 같다)
+                      // 선택: 주황 바림 + 1px 안쪽 주황 윤곽. 포커스: 2px 잉크 윤곽(NoticeLog 와 같다)
                       className={`${COLS} w-full cursor-pointer border-b border-rule px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
                         on ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
                       }`}

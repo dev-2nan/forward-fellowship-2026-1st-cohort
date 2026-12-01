@@ -110,15 +110,21 @@ export const 단계4_백엔드_꺼짐: Story = {
   ),
 }
 
-/** 값 승인 전: 값 충돌 2건이 "값 승인 대기"로 남는다. */
-export const 단계5_보고서_승인_전: Story = { render: () => <ReportScreen /> }
+/** 기록 없이 연 상태: 예시 보고서(mock/judgment.ts)이고 최종 판정은 저장 전이라 점선 "최종 판정 전". */
+export const 단계5_보고서_최종_판정_전: Story = { render: () => <ReportScreen /> }
 
-/** R-08 값을 승인한 뒤: 승인자·시각이 보고서에 남고 해야 할 일이 완료로 바뀐다. */
-export const 단계5_보고서_승인_후: Story = {
+/** 4단계에서 최종 판정을 저장한 뒤: 자동 판정과 최종 판정이 나란히, 이유와 정성 평가 내 평가가 보고서에 남는다. 검토 값은 예시. */
+export const 단계5_보고서_최종_판정_후: Story = {
   render: () => (
     <ReportScreen
-      approvals={{
-        'R-08-통신대기업-B-수행-기간': { value: '2022-11-01 ~ 2023-08-31', candidateId: 'b-cert', by: '서하늘', at: '11-29 10:12' },
+      review={{
+        reviewer: '예시',
+        saved_at: '2026-12-01T09:06:01',
+        automatic_verdict: '비권장',
+        final_verdict: '조건부 권장',
+        reason: '그룹웨어 운영은 협력사와 공동으로 보완할 수 있어 조건부로 본다 (예시)',
+        ratings: { E33: { rating: '하', memo: '정보시스템 운영 실적이 없어 낮게 봄 (예시)' } },
+        memo: '',
       }}
     />
   ),

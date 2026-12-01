@@ -38,13 +38,12 @@
   <a href="#evi">EvidenceItem</a>
   <a href="#hist">HistoryRow</a>
   <a href="#callout">Callout</a>
-  <a href="#picker">CandidatePicker</a>
   <h6>유기체</h6>
   <a href="#appbar">AppBar</a>
   <a href="#waybill">WaybillHeader</a>
   <a href="#trackbar">TrackBar</a>
-  <a href="#log">RequirementLog</a>
-  <a href="#evpanel">EvidencePanel</a>
+  <a href="#log">JudgeLog</a>
+  <a href="#evpanel">ItemPanel</a>
   <a href="#decision">FinalDecisionBar</a>
   <a href="#vsummary">VerdictSummary</a>
   <a href="#progress">AgentProgress</a>
@@ -93,7 +92,7 @@
     <div class="rule-card"><b>하나의 머리</b><p>운송장 칸과 진행 노선은 head 면 하나를 공유하고, 칸 나눔은 ink/20 괘선으로만 한다.</p></div>
     <div class="rule-card"><b>고정폭 숫자</b><p>공고번호, R번호, 금액, 날짜와 시각, 건수는 JetBrains Mono로 쓴다. 전역에 tnum이 켜져 있다.</p></div>
     <div class="rule-card"><b>종이 한 장</b><p>모든 면은 평평한 서식이다. 그림자, 떠 있는 카드, 흐림 효과를 쓰지 않는다.</p></div>
-    <div class="rule-card"><b>판정은 에이전트가, 값은 사람이</b><p>판정을 확정하는 버튼은 두지 않는다. 자료끼리 값이 다를 때만 사람이 CandidatePicker에서 값을 승인하고, 그 값으로 에이전트가 다시 판정한다.</p></div>
+    <div class="rule-card"><b>자동 판정은 참고, 최종 판정은 사람</b><p>에이전트의 판정은 참고 의견이다. 최종 판정은 사람이 4단계 FinalDecisionBar에서만 고르고(처음 비어 있음), 자동과 다르면 이유를 남긴다. 요구별 판정을 바꾸는 버튼은 없다.</p></div>
     <div class="rule-card"><b>점선은 없음에만</b><p>점선은 자료 없음, 출처 없음, 빈 상태에만 쓴다. 파일 놓을 자리도 실선이다.</p></div>
     <div class="rule-card"><b>토큰 정본은 하나</b><p>토큰은 src/index.css의 @theme에서만 바꾼다. 이 페이지와 DESIGN.md의 값은 npm run tokens가 생성한다.</p></div>
     <div class="rule-card"><b>이름은 미정</b><p>제품 이름을 임시로 만들어 쓰지 않는다. 앱 바에는 회사·팀 이름만 둔다.</p></div>
@@ -244,7 +243,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="button">
   <div class="kind">원자</div>
   <h2>Button</h2>
-  <p class="lead">주요 버튼은 화면마다 하나("참여 판단 보고서로"). 보조 버튼은 원문 열기, 값 승인처럼 보조 동작. 판정을 확정하는 버튼은 만들지 않는다. shadcn/ui 대신 자체 컴포넌트 <code>Button</code>을 쓰고, <code>&lt;a&gt;</code>에는 <code>buttonClass()</code>를 쓴다.</p>
+  <p class="lead">주요 버튼은 화면마다 하나("참여 판단 보고서로"). 보조 버튼은 원문 열기, 판정 근거로처럼 보조 동작. 판정을 정하는 자리는 FinalDecisionBar 하나다. shadcn/ui 대신 자체 컴포넌트 <code>Button</code>을 쓰고, <code>&lt;a&gt;</code>에는 <code>buttonClass()</code>를 쓴다.</p>
   <div class="canvas sheet">
     <div class="matrix" style="grid-template-columns:110px repeat(4,max-content)">
       <span></span><span class="cap">default</span><span class="cap">hover</span><span class="cap">focus</span><span class="cap">disabled</span>
@@ -269,7 +268,7 @@ import { SourceChip } from '../components/SourceChip'
   </tbody></table>
   <div class="dd">
     <div><div class="dd-show"><button class="btn btn-secondary"><svg class="i" data-i="file"></svg>원문 열기</button><button class="btn btn-primary">참여 판단 보고서로<svg class="i" data-i="arrow"></svg></button></div><div class="dd-text"><b>이렇게</b>주요 버튼은 화면에 하나. 일어날 일을 그대로 적는다.</div></div>
-    <div class="no"><div class="dd-show"><button class="btn btn-primary">판정 승인</button><button class="btn btn-primary">반려</button><button class="btn btn-primary">확정</button></div><div class="dd-text"><b>이렇게 하지 않기</b>판정을 사람이 확정하는 버튼을 두지 않는다(값 승인은 CandidatePicker 안에서만). 주요 버튼을 여러 개 두지 않는다.</div></div>
+    <div class="no"><div class="dd-show"><button class="btn btn-primary">판정 승인</button><button class="btn btn-primary">반려</button><button class="btn btn-primary">확정</button></div><div class="dd-text"><b>이렇게 하지 않기</b>판정 승인 · 반려 버튼을 따로 두지 않는다(최종 판정은 FinalDecisionBar의 선택 원으로만). 주요 버튼을 여러 개 두지 않는다.</div></div>
   </div>
 </section>
 
@@ -356,7 +355,7 @@ import { SourceChip } from '../components/SourceChip'
 
 <!-- ======================================================================== Tabs -->
 <section class="sec" id="tabs">
-  <div class="kind">원자 · RequirementLog 안</div>
+  <div class="kind">원자 · JudgeLog · 보고서 안</div>
   <h2>FilterTabs</h2>
   <p class="lead">판정 결과로 목록을 거른다. 건수는 고정폭 숫자.</p>
   <div class="canvas flush"><div class="tabs"><span class="tab on">전체<span class="n">9</span></span><span class="tab is-hover">부적합<span class="n">1</span></span><span class="tab">자료 없음<span class="n">3</span></span><span class="tab">확인 필요<span class="n">3</span></span><span class="tab">적합<span class="n">2</span></span></div></div>
@@ -484,41 +483,6 @@ import { SourceChip } from '../components/SourceChip'
   </tbody></table>
 </section>
 
-<!-- ======================================================================== CandidatePicker -->
-<section class="sec" id="picker">
-  <div class="kind">분자 · src/components/CandidatePicker.tsx · signature</div>
-  <h2>CandidatePicker</h2>
-  <p class="lead">자료끼리 값이 다를 때 사람이 <b>값</b>을 승인하는 유일한 자리. 판정을 확정하는 것이 아니라, 에이전트가 다시 판정할 때 쓸 값을 정한다. 근거 패널의 두 칸 아래 전체 폭에 놓인다.</p>
-  <div class="canvas sheet"><div class="row top">
-    <div class="item"><div class="cp">
-      <div class="cp-head"><div class="lbl">값 고르기 · 통신대기업 B 수행 기간</div><p>기간이 서로 다르면 실적증명서를 우선합니다 (1차 인터뷰, 11-23).</p></div>
-      <div class="cp-row on"><span class="radio"></span><div><span class="v">2022-11-01 ~ 2023-08-31</span><span class="rec">권장</span><small>발주처가 발급한 실적증명서</small><span class="chip"><span class="ftag">PDF</span><span class="file">통신대기업B_실적증명서</span><span class="at">1쪽</span></span></div></div>
-      <div class="cp-row"><span class="radio"></span><div><span class="v">2023-11 ~ 2024-08</span><small>경영지원팀이 정리한 실적 목록</small><span class="chip"><span class="ftag">XLSX</span><span class="file">수행실적_정리_v3</span><span class="at">기업!D2</span></span></div></div>
-      <div class="cp-row"><span class="radio"></span><div><b style="font-size:14px">직접 입력</b><small class="dim">출처가 없으므로 사유를 남깁니다</small></div></div>
-      <div class="cp-foot"><button class="btn btn-secondary"><svg class="i" data-i="usercheck"></svg>이 값으로 승인</button></div>
-    </div><span class="cap">권장 후보 있음 (규칙이 있을 때만, 미리 골라 둠)</span></div>
-    <div class="item"><div class="cp">
-      <div class="cp-head"><div class="lbl">값 고르기 · 보유 커리큘럼 총 시간</div><p>최신 커리큘럼을 정하는 기준이 아직 없어 권장 후보를 두지 않았습니다.</p></div>
-      <div class="cp-row"><span class="radio"></span><div><span class="v">18시간</span><small>6회차 · 2025-11 개정 · 교육기획팀 전달본</small><span class="chip"><span class="ftag">HWPX</span><span class="file">커리큘럼(교육기획팀 전달)</span><span class="at">과정표</span></span></div></div>
-      <div class="cp-row"><span class="radio"></span><div><span class="v">16시간</span><small>5회차 · 3·3·4·4·2시간</small><span class="chip"><span class="ftag">XLSX</span><span class="file">커리큘럼_최종</span><span class="at">커리큘럼!D3:D7</span></span></div></div>
-    </div><span class="cap">권장 후보 없음 (이유를 적고, 미리 고르지 않음)</span></div>
-    <div class="item"><div class="cp-done">
-      <div class="lbl"><svg class="i" data-i="usercheck" style="width:14px;height:14px;vertical-align:-2px"></svg> 승인한 값 · 통신대기업 B 수행 기간</div>
-      <div class="v">2022-11-01 ~ 2023-08-31</div>
-      <p>서하늘 · <span class="mono">11-29 10:12</span> · 권장 후보</p>
-      <span class="chip"><span class="ftag">PDF</span><span class="file">통신대기업B_실적증명서</span><span class="at">1쪽</span></span>
-      <p class="dim">승인한 값으로 에이전트가 이 요건을 다시 판정합니다.</p>
-      <button class="btn btn-secondary">승인 취소</button>
-    </div><span class="cap">승인 후 · 처리 이력에 "값 승인", "에이전트 재판정 대기"가 붙는다</span></div>
-  </div></div>
-  <div class="dd">
-    <div><div class="dd-show"><span class="rec" style="display:inline-flex;height:20px;padding:0 6px;border:1px solid var(--color-ink-3);font-size:11px;font-weight:600">권장</span><span style="font-size:13px">규칙(실적증명서 우선)이 있을 때만</span></div><div class="dd-text"><b>이렇게</b>권장 근거가 된 규칙을 적는다. 직접 입력은 사유를 받아 출처 대신 남긴다.</div></div>
-    <div class="no"><div class="dd-show"><span style="font-size:13px">기준이 없는데 "권장" 표시, 값을 미리 골라 둠</span></div><div class="dd-text"><b>이렇게 하지 않기</b>규칙 없는 권장은 근거 없는 추정이다. 권장 후보가 없으면 없다고 밝힌다.</div></div>
-  </div>
-<pre class="code">&lt;CandidatePicker conflict={ev.conflict} approver="서하늘" onApprove={(a) =&gt; …} /&gt;
-// conflict: { field, candidates: { id, value, note, source }[], recommendedId?, rule, approval? }</pre>
-</section>
-
 <!-- ======================================================================== AppBar -->
 <section class="sec" id="appbar">
   <div class="kind">유기체 · src/components/AppBar.tsx</div>
@@ -559,22 +523,21 @@ import { SourceChip } from '../components/SourceChip'
 &lt;TrackBar steps={mySteps} /&gt;  // { key, label, time, state: 'done' | 'current' | 'waiting', note? }[]</pre>
 </section>
 
-<!-- ======================================================================== RequirementLog -->
+<!-- ======================================================================== JudgeLog -->
 <section class="sec" id="log">
-  <div class="kind">유기체 · src/screens/judge/RequirementLog.tsx</div>
-  <h2>RequirementLog</h2>
-  <p class="lead">에이전트 판정 기록. 거르기 탭, 열 머리, 묶음(참가 자격 · 제출 서류 · 과업 요건 · 평가 항목)별 줄. 열은 고정하고 값만 바뀐다.</p>
+  <div class="kind">유기체 · src/screens/judge/JudgeLog.tsx</div>
+  <h2>JudgeLog</h2>
+  <p class="lead">4단계 판정 기록. 탭 넷(결론 · 자격 요구 꼭 볼 것 / 전체 · 평가 항목 꼭 볼 것 / 전체 · 기타 요구), 열 머리, 백엔드 분류별 묶음. 제출 준비 · 해당 없음 · 가격 · 기타 · 안내 묶음은 접어 두고 머리를 누르면 펼친다. 줄 = 번호 · 요구(두 줄까지) · 상태 도장이나 점수. 아래 요구 문장은 06_성능테스트/1 공고문 원문이다.</p>
   <div class="canvas flush"><div class="log">
-    <div class="tabs"><span class="tab on">전체<span class="n">9</span></span><span class="tab">부적합<span class="n">1</span></span><span class="tab">자료 없음<span class="n">3</span></span><span class="tab">확인 필요<span class="n">3</span></span><span class="tab">적합<span class="n">2</span></span></div>
-    <div class="log-cols log-head"><span>번호</span><span>공고 요건</span><span>회사 현황</span><span>에이전트 판정</span><span>근거 출처</span></div>
-    <div class="log-group">참가 자격<span class="mono">2</span></div>
-    <div class="log-cols log-row"><span class="id">R-01</span><span class="t">국가계약법상 자격요건, 부정당업자 제재 없음</span><span class="cv">제재 이력 자료 없음</span><span class="vd"><span class="badge sm missing"><svg class="i" data-i="missing"></svg>자료 없음</span><small>근거 1건</small></span><span><span class="chip"><span class="ftag">HWP</span><span class="file">입찰공고문</span><span class="at">2-가</span></span></span></div>
-    <div class="log-cols log-row"><span class="id">R-02</span><span class="t">공동수급체(컨소시엄) 형태 참여 불허</span><span class="cv">단독 참여</span><span class="vd"><span class="badge sm ok"><svg class="i" data-i="ok"></svg>적합</span><small>근거 1건</small></span><span><span class="chip"><span class="ftag">HWP</span><span class="file">입찰공고문</span><span class="at">2-나</span></span></span></div>
-    <div class="log-group">평가 항목<span class="mono">2</span></div>
-    <div class="log-cols log-row sel"><span class="id">R-08</span><span class="t">해당 사업 관련 사업실적 (최근 3년)</span><span class="cv">인정 1건 · 확인 필요 1건</span><span class="vd"><span class="badge sm check"><svg class="i" data-i="check"></svg>확인 필요</span><small>근거 3건</small></span><span><span class="chip"><span class="ftag">HWPX</span><span class="file">제안요청서</span><span class="at">작성 요령 · 일반현황</span></span></span></div>
+    <div class="tabs"><span class="tab">결론<span class="n">3</span></span><span class="tab on">자격 요구 16 /<span class="n">245</span></span><span class="tab">평가 항목 17 /<span class="n">127</span></span><span class="tab">기타 요구<span class="n">405</span></span></div>
+    <div class="log-cols log-head" style="grid-template-columns:56px minmax(0,1fr) 128px"><span>번호</span><span>요구 · 평가 항목</span><span>상태</span></div>
+    <div class="log-group">참가 자격<span class="mono">10</span></div>
+    <div class="log-cols log-row sel" style="grid-template-columns:56px minmax(0,1fr) 128px"><span class="id">R20</span><span class="t">④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</span><span class="vd"><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span></span></div>
+    <div class="log-cols log-row" style="grid-template-columns:56px minmax(0,1fr) 128px"><span class="id">R16</span><span class="t">① 지방자치단체를 당사자로 하는 계약에 관한 법률 시행령 제13조 규정에 의한 자격을 구비한 업체</span><span class="vd"><span class="badge sm check"><svg class="i" data-i="check"></svg>확인 필요</span></span></div>
+    <div class="log-group">▸ 제출 서류 · 제출 준비<span class="mono">132</span><span style="margin-left:auto;font-weight:500">펼치기</span></div>
   </div></div>
-<pre class="code">&lt;RequirementLog items={requirements} selectedId={id} filter={filter}
-  onFilter={setFilter} onSelect={setId} /&gt;</pre>
+<pre class="code">&lt;JudgeLog tabs={tabItems(report)} tab={tab} onTab={changeTab} groups={groupsFor(report, tab, ratings)}
+  selectedKey={key} onSelect={setKey} /&gt;</pre>
 </section>
 
 <!-- ======================================================================== NoticeLog -->
@@ -590,26 +553,11 @@ import { SourceChip } from '../components/SourceChip'
   onPress={toggle} status={(n) =&gt; &lt;StateText tone="ok"&gt;받음&lt;/StateText&gt;} /&gt;</pre>
 </section>
 
-<!-- ======================================================================== EvidencePanel -->
+<!-- ======================================================================== ItemPanel -->
 <section class="sec" id="evpanel">
-  <div class="kind">유기체 · src/screens/judge/EvidencePanel.tsx</div>
-  <h2>EvidencePanel</h2>
-  <p class="lead">선택한 요건의 근거와 출처. 가운데 축으로 두 칸: 왼쪽은 공고 요구 → 판정 이유 → 처리 이력, 오른쪽은 회사 근거. 판정을 확정하는 버튼은 없다.</p>
-  <div class="canvas" style="padding:20px"><div class="ev" style="max-width:640px">
-    <div class="ev-head"><h3><span class="mono">R-08</span>해당 사업 관련 사업실적 (최근 3년)</h3><span class="badge check"><svg class="i" data-i="check"></svg>확인 필요</span></div>
-    <div class="ev-body">
-      <div class="ev-col">
-        <div class="ev-cell"><div class="lbl">공고 요구</div><blockquote>“해당 사업과 관련이 있는 사업실적(최근 3년)을 제시”</blockquote><span class="chip"><span class="ftag">HWPX</span><span class="file">제안요청서</span><span class="at">작성 요령</span></span></div>
-        <div class="ev-cell field"><div class="lbl">판정 이유</div><p>기간이 다르면 실적증명서를 우선합니다(11/23 인터뷰). 증명서 기간이면 통신대기업 B는 최근 3년 실적에서 빠집니다.</p></div>
-        <div class="ev-cell"><div class="lbl">처리 이력 · <span class="mono">10-28</span></div><table class="hist"><tr><td>14:02</td><td>공고 파일 업로드<small>파일 3개</small></td></tr><tr><td>14:05</td><td style="font-weight:600">에이전트 판정 · 확인 필요</td></tr></table></div>
-      </div>
-      <div class="ev-col"><div class="ev-cell"><div class="lbl">회사 근거</div>
-        <div class="evi"><div class="top"><b>산업협회 F · 재직자 데이터 활용 교육</b><span style="color:var(--color-ok)">증빙 있음</span></div><div class="val">24,000,000원</div><p>2025-11-03 ~ 2025-11-07</p><span class="chip"><span class="ftag">PDF</span><span class="file">산업협회F_실적증명서</span><span class="at">1쪽</span></span></div>
-        <div class="evi"><div class="top"><b>통신대기업 B · AI 실무 역량 과정</b><span style="color:var(--color-check)">값 충돌</span></div><div class="val">65,000,000원</div><p>엑셀과 증명서의 기간이 다름</p><span class="chip"><span class="ftag">PDF</span><span class="file">통신대기업B_실적증명서</span><span class="at">1쪽</span></span></div>
-      </div></div>
-    </div>
-    <div class="ev-foot"><button class="btn btn-secondary"><svg class="i" data-i="file"></svg>원문 열기</button><span class="meta">에이전트 판정 <span class="mono">10-28 14:05</span> · 근거 3건</span></div>
-  </div></div>
+  <div class="kind">유기체 · src/screens/judge/ItemPanel.tsx</div>
+  <h2>ItemPanel (근거 칸)</h2>
+  <p class="lead">고른 줄의 근거와 출처. 종류마다 다르다. 판정 요약 = VerdictSummary. 요구 = 공고 요구 원문과 공고 원문 위치 → 판정 이유(LLM / 코드 판정, field 면) → 회사 근거 카드를 한 줄로 쌓는다. 평가 항목 = 평가 기준 → 에이전트 의견 → (정성) 강점 · 부족한 점 | 확인할 질문 · 지난 평가의견 → 근거 카드 → (정성) 내 평가. 원문 위치나 카드 내용이 보고서에 없으면 점선 칩 · "카드 내용 없음"으로 드러낸다. 판정을 바꾸는 버튼은 없다. 실제 모양은 아래 기준 화면 캡처.</p>
 </section>
 
 <!-- ======================================================================== FinalDecisionBar -->
@@ -698,8 +646,8 @@ import { SourceChip } from '../components/SourceChip'
     <tr><td>2 공고 선택</td><td class="v">NoticeLog(선택 원) + 고른 공고 칸</td><td>원문 열기 · 첨부파일 받기는 보조 버튼. 첨부를 받아야 "이 공고로 파일 업로드"가 켜진다</td></tr>
     <tr><td>3 파일 업로드</td><td class="v">FileDrop(빼기) + 분석할 공고(FieldRow) + Callout error</td><td>목록에 남은 파일만 분석 백엔드에 올린다. 공고문에서 읽은 값 · 요건 수는 4단계에서 보인다</td></tr>
     <tr><td>4 처리 중</td><td class="v">AgentProgress</td><td>판정이 나오기 전. 셀 수 있는 것만 센다</td></tr>
-    <tr><td>4 적합 판정</td><td class="v">RequirementLog + EvidencePanel</td><td>값 충돌은 CandidatePicker</td></tr>
-    <tr><td>5 판단 보고서</td><td class="v">문서 한 장 · 본문 최대 800px</td><td>종합 판정 → 부족한 자료 → 해야 할 일. 문장 속 숫자마다 출처 칩, 승인한 값에는 승인자·시각</td></tr>
+    <tr><td>4 적합 판정</td><td class="v">JudgeLog + ItemPanel + FinalDecisionBar</td><td>자동 판정은 참고 의견. 최종 판정은 처음 비어 있고 자동과 다르면 이유 필수</td></tr>
+    <tr><td>5 판단 보고서</td><td class="v">문서 한 장 · 본문 최대 960px</td><td>판정 → 자격에서 걸린 것 → 평가 예상 → 제출 준비 → 활용 정보 → 확인할 것. 자동 · 최종 판정(검토자 · 시각)을 나란히, 화면 = 인쇄 순서</td></tr>
   </tbody></table>
   <h3>시연 (데모데이 2026-12-05)</h3>
   <p style="margin:0;color:var(--color-ink-2);font-size:14px;line-height:1.7">1920px 화면에서 브라우저를 <b>125%</b>로 확대해 보여 준다(CSS 폭 1536px). 150%(CSS 1280×720)도 머리와 선택한 줄이 모두 보이지만 작업 영역이 좁다. 두 배율 모두 2026-11-29 실측.</p>

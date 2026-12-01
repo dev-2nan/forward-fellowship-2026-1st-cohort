@@ -2,8 +2,8 @@
 
 이 폴더는 정부사업 공고 추적 업무 도구의 화면이다. **디자인 시스템과 1~5단계 화면**이 있다.
 1·2단계(공고 탐색·선택)는 **수집기**(`../collector/`, Flask, 127.0.0.1:8766)를 백엔드로 부른다(`src/data/api.ts`, 개발 서버 프록시 `/collector`).
-3단계(업로드), 4단계(처리 중 · 판정 근거 · 최종 판정)는 **분석 백엔드**(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부른다(`src/data/back/`, 개발 서버 프록시 `/back`).
-분석한 기록이 없으면(스토리, 바로 연 화면) `src/data/mock/judgment.ts`의 예시 보고서를 "예시"라고 밝히고 쓴다. 5단계 보고서는 아직 옛 예시 데이터다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
+3~5단계(업로드, 처리 중 · 판정 근거 · 최종 판정, 보고서)는 **분석 백엔드**(`../back/` bidkit, FastAPI, 127.0.0.1:8765)를 부른다(`src/data/back/`, 개발 서버 프록시 `/back`).
+5단계 보고서도 같은 보고서와 사람의 최종 판정을 쓴다. 분석한 기록이 없으면(스토리, 바로 연 화면) `src/data/mock/judgment.ts`의 예시 보고서를 "예시"라고 밝히고 쓴다. 백엔드의 요청 · 응답과 화면에 붙이는 방법은 `../back/handover/README.md`가 정본이다.
 
 ## 화면과 경로
 
@@ -16,9 +16,9 @@
 | `#/upload` | `UploadScreen`: 파일 목록(2단계에서 받은 파일로 시작, 직접 추가 · 빼기) + 분석할 공고. "적합 판정 시작"이 목록에 남은 파일을 분석 백엔드에 올리고(수집기 파일은 수집기에서 내용을 받아 옴) 분석을 시작한다(`upload/start.ts`) | 3 파일 업로드 |
 | `#/judging` | `JudgingScreen`: 분석 백엔드의 진행 알림을 2초마다 읽어 9단계를 보여 준다(`judging/progress.ts`). 끝나면 `#/judge`로 자동 이동, 실패하면 이유 | 4 적합 판정 · 처리 중 |
 | `#/judge` | `EligibilityCheck`: 판정 보고서(GET /records/{id}/report)를 탭(결론 · 자격 요구 · 평가 항목 · 기타 요구)으로 나눠 근거와 출처, 정성 평가 내 평가, 최종 판정 저장(POST …/reviews, `FinalDecisionBar`) | 4 적합 판정 |
-| `#/report` | `ReportScreen`: 판단 보고서. 탭 4개(검증 · 비검증 · 지난 제안서 · 필수서류), PDF 내보내기 | 5 판단 보고서 |
+| `#/report` | `ReportScreen`: 판단 보고서. 1 판정 → 2 자격에서 걸린 것 → 3 평가 예상 → 4 제출 준비 → 5 활용 정보(백엔드 5분류) → 6 확인할 것. 자동 · 최종 판정을 나란히. PDF는 이 화면을 인쇄 | 5 판단 보고서 |
 
-모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 값 승인 기록은 `App.tsx`가 들고 4·5단계에 넘긴다.
+모든 화면은 `StepFrame`(앱 바 + 공고 머리 + 하단 `StepBar`) 안에 `WorkArea`(split · center · page)를 채운다. 4단계에서 방금 저장한 최종 판정은 `App.tsx`가 들고 5단계에 넘긴다(예시 보고서는 백엔드에 저장되지 않으므로). 4 · 5단계의 보고서는 `src/app/useJudgment.ts`가 불러온다.
 1→4단계로 넘기는 상태(검색 결과, 체크한 공고, 받은 파일, 고른 공고, 분석을 시작한 기록 번호, 단계 도달 시각)는 `src/app/useFlow.ts`가 들고(sessionStorage에 같이 저장해 새로고침해도 남는다, `src/app/stored.ts`),
 지금 다루는 공고와 시각은 `CurrentContext`(`src/app/current.ts`)로 화면 머리(`WaybillHeader`)와 진행 노선(`StepFrame`)에 내려 준다.
 컨텍스트가 없으면(스토리, 3~5단계를 바로 연 경우) 예시 공고와 예시 시각을 쓴다. 단계 이름과 순서는 `src/app/steps.ts`.
@@ -53,17 +53,17 @@ DESIGN.md               디자인 규칙의 정본(frontmatter 의 colors 는 np
 PRODUCT.md              제품의 목적 · 사용자 · 원칙
 src/
 ├─ index.css            토큰 정본(@theme). 색·글자 크기는 여기서만 바꾼다
-├─ App.tsx              경로 → 화면 분기, 화면 사이에 공유하는 상태(값 승인 기록)
+├─ App.tsx              경로 → 화면 분기, 화면 사이에 공유하는 상태(방금 저장한 최종 판정)
 ├─ app/                 앱 전체 설정: route.ts(해시 경로), steps.ts(5단계 정의·stepsAt), useFlow.ts(1→3단계 상태),
 │                       current.ts(지금 다루는 공고 컨텍스트), format.ts(파일 형식 · 크기 · 날짜 · 남은 날)
 ├─ components/
 │  ├─ ui/               기초 부품. 도메인 데이터(공고·요건)를 모른다: Button, TextField, Tabs, FieldLabel,
 │  │                    StateText, NumText, StatusBadge, SourceChip, FormatTag, Callout, FieldRow
 │  └─ *.tsx             여러 화면이 함께 쓰는 덩어리: StepFrame(+WorkArea, StepBar), AppBar, WaybillHeader,
-│                       TrackBar, CandidatePicker, AgentProgress, FileDrop, NoticeLog
+│                       TrackBar, VerdictSummary, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
 │  ├─ search/(SearchForm, query)  select/(NoticeDetail)
-│  ├─ upload/(start, ChosenNotice)  judging/(progress)  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating, useJudgment)  report/(ReportRows, approval)
+│  ├─ upload/(start, ChosenNotice)  judging/(progress)  judge/(items, JudgeLog, ItemPanel, FinalDecisionBar, MyRating)  report/(ReportSections)
 ├─ data/
 │  ├─ types.ts          화면이 주고받는 데이터 형태. API 규약이 정해지기 전까지의 임시 정본
 │  ├─ api.ts            수집기 API(검색 · 첨부 받기 · 받은 파일 · 살아 있음 신호). 주소는 VITE_COLLECTOR_URL(기본 /collector)
@@ -94,7 +94,6 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 빈 상태 · 오류 · 안내 | `ui/Callout` (empty · error · note) |
 | 화면 틀 · 작업 영역 · 하단 바 | `StepFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |
-| 자료끼리 값이 다를 때 사람이 값 고르기 | `CandidatePicker` |
 | 선택 원 묶음(최종 판정, 상 · 중 · 하) | `ui/ChoiceGroup` (처음 비어 있음) |
 | 판정 요약(이유 · 출처) | `VerdictSummary` |
 | 백엔드 상태 → 도장 색조 · 아이콘, 출처 → 출처 칩 | `src/app/judgment.ts` (`STATUS_MARK`, `VERDICT_MARK`, `TOPIC_MARK`, `sourceRef`) |
@@ -130,9 +129,9 @@ shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근�
 4. 사용자 이름, 처리 시각처럼 바뀌는 값을 컴포넌트 안에 상수로 고정하지 않는다. `mock/user.ts`처럼 데이터로 둔다.
 
 **크기와 중복**
-5. 화면 파일이 250줄을 넘으면 같은 폴더의 부품 파일로 나눈다(예: `report/ReportRows.tsx`).
+5. 화면 파일이 250줄을 넘으면 같은 폴더의 부품 파일로 나눈다(예: `report/ReportSections.tsx`).
 6. 같은 마크업·클래스 묶음이 두 곳 이상에 나오면 부품으로 만든다. 위 컴포넌트 표에 있는 일은 표의 부품을 쓴다.
-7. 컴포넌트 파일은 컴포넌트만 내보낸다. 함수·상수는 별도 `.ts` 파일로(예: `report/approval.ts`, `ui/buttonClass.ts`). 어기면 oxlint가 경고한다.
+7. 컴포넌트 파일은 컴포넌트만 내보낸다. 함수·상수는 별도 `.ts` 파일로(예: `judge/items.ts`, `ui/buttonClass.ts`). 어기면 oxlint가 경고한다.
 8. 같은 속성의 Tailwind 클래스를 두 개 겹쳐 덮어쓰지 않는다(`overflow-y-auto` + `overflow-y-hidden` 등, 어느 쪽이 이길지 CSS 순서에 달린다). 부품에 속성(prop)을 만든다(예: `WorkArea`의 `scroll`, `layout`).
 
 **접근성**
@@ -151,7 +150,7 @@ shadcn/ui 같은 외부 컴포넌트 라이브러리는 들이지 않는다(근�
 
 ## 알려진 함정 (실측)
 
-- **`scrollIntoView` 를 쓰지 않는다.** 화면이 `h-screen` 이라도 창까지 스크롤해 머리가 잘린다(1280×720에서 확인). 스크롤 상자의 `scrollTop` 을 직접 옮긴다. `screens/judge/RequirementLog.tsx` 참고.
+- **`scrollIntoView` 를 쓰지 않는다.** 화면이 `h-screen` 이라도 창까지 스크롤해 머리가 잘린다(1280×720에서 확인). 스크롤 상자의 `scrollTop` 을 직접 옮긴다. (예전 RequirementLog 에서 실측).
 - **`href="#"`·`href="#…"` 를 쓰지 않는다.** 해시 경로가 바뀌어 다른 화면(기본 3단계)으로 튕긴다. 아직 이동할 곳이 없는 메뉴는 버튼으로 둔다(`AppBar`).
 - **스크롤 상자에는 `relative` 를 준다.** 안쪽의 `sr-only`(절대 위치) 요소가 상자 밖으로 빠져 문서 높이를 늘린다.
 - 이 레포의 파일은 CRLF 다. 파일을 정규식으로 고치는 스크립트는 줄바꿈을 정규화한 뒤 처리한다.

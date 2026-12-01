@@ -1,6 +1,6 @@
 /* 4단계 왼쪽 판정 기록의 탭 · 묶음 · 줄. 판정 보고서(JudgmentReport)에서 화면 목록을 만든다.
    꼭 볼 것은 펼쳐 두고, 덜 중요한 것(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 둔다(개수는 묶음 머리에 보인다). */
-import { type Mark, reasonTarget, STATUS_MARK } from '../../app/judgment'
+import { evalSide, evalTitle, type Mark, reasonTarget, STATUS_MARK } from '../../app/judgment'
 import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult } from '../../data/back/types'
 
 export type Tab = 'conclusion' | 'qualification' | 'evaluation' | 'other'
@@ -40,15 +40,6 @@ export function tabItems(r: JudgmentReport) {
 }
 
 const reqRow = (x: RequirementResult): LogRow => ({ key: x.number, number: x.number, text: x.text, mark: STATUS_MARK[x.status], markLabel: x.status })
-
-/** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
-export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
-  if (x.type === '정량' && x.max_points != null) return `${x.expected_points ?? '-'} / ${x.max_points}점`
-  if (x.type === '정성') return rating?.rating ? `내 평가 ${rating.rating}` : '내 평가 전'
-  return x.type
-}
-/** 평가 기준 원문에서 "평가항목:" 부분만 줄 제목으로 */
-export const evalTitle = (x: EvaluationItem) => x.text.split('평가항목: ')[1]?.split(' | ')[0] ?? x.text
 
 /** 같은 분류끼리 묶는다. 미충족 · 확인 필요가 위로 오게 상태 순으로 */
 function byCategory(items: RequirementResult[], folded: (x: RequirementResult) => boolean, suffix = ''): LogGroup[] {

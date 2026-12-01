@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
-import { cardLabel, cardSources, decidedBy, reasonTarget, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardLabel, cardSources, decidedBy, evalSide, reasonTarget, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { VerdictSummary } from '../../components/VerdictSummary'
 import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult, UsefulCard } from '../../data/back/types'
-import { evalSide } from './items'
 import { MyRating } from './MyRating'
 
-/** 근거 칸 틀: 제목 줄 + 스크롤하는 몸 + (있으면) 아래 줄. 기존 EvidencePanel 과 같은 모양 */
+/** 근거 칸 틀: 제목 줄 + 스크롤하는 몸 + (있으면) 아래 줄. DESIGN.md 근거 칸 */
 function Panel({ label, title, right, children, foot }: { label: string; title: ReactNode; right?: ReactNode; children: ReactNode; foot?: ReactNode }) {
   return (
     <section aria-label={label} className="flex min-h-0 flex-col border border-rule bg-sheet">

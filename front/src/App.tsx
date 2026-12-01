@@ -4,7 +4,6 @@ import { go, type Route, useRoute } from './app/route'
 import { useFlow } from './app/useFlow'
 import { keepCollectorAlive } from './data/api'
 import type { Review } from './data/back/types'
-import type { Approval } from './data/types'
 import { EligibilityCheck } from './screens/judge/EligibilityCheck'
 import { JudgingScreen } from './screens/judging/JudgingScreen'
 import { ReportScreen } from './screens/report/ReportScreen'
@@ -22,13 +21,13 @@ const TITLES: Record<Route, string> = {
 }
 
 /** 1단계 공고 탐색 → 2단계 공고 선택 → 3단계 업로드 → 4단계 처리 중 → 4단계 판정 근거 → 5단계 보고서.
- *  1·2단계는 수집기(collector/)를 백엔드로 쓴다. 고른 공고와 받은 파일은 useFlow 가, 값 승인 기록은 여기서 들고 있는다. */
+ *  1·2단계는 수집기(collector/), 3~5단계는 분석 백엔드(back/)를 쓴다. 고른 공고 · 받은 파일 · 기록 번호는 useFlow 가,
+ *  4단계에서 방금 저장한 최종 판정은 여기서 들고 있는다(예시 보고서는 백엔드에 저장되지 않으므로). */
 export default function App() {
   const route = useRoute()
   const flow = useFlow(route)
-  const [approvals] = useState<Record<string, Approval | undefined>>({})
   // 4단계에서 저장한 최종 판정. 실제 기록이면 백엔드에도 저장돼 있고, 예시 보고서면 여기에만 있다
-  const [, setReview] = useState<Review>()
+  const [review, setReview] = useState<Review>()
   const number = flow.current.notice?.numberCode
   useEffect(() => {
     document.title = number ? `${TITLES[route]} · ${number}` : TITLES[route]
@@ -73,7 +72,7 @@ export default function App() {
       case 'judge':
         return <EligibilityCheck recordId={flow.recordId} onSaved={setReview} onNext={() => go('report')} />
       case 'report':
-        return <ReportScreen approvals={approvals} onBack={() => go('judge')} />
+        return <ReportScreen recordId={flow.recordId} review={review} onBack={() => go('judge')} />
     }
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { BackError, BackOffline, report as fetchReport, reviews as fetchReviews } from '../../data/back/api'
-import type { JudgmentReport, Review } from '../../data/back/types'
-import { sampleReport } from '../../data/mock/judgment'
+import { BackError, BackOffline, report as fetchReport, reviews as fetchReviews } from '../data/back/api'
+import type { JudgmentReport, Review } from '../data/back/types'
+import { sampleReport } from '../data/mock/judgment'
 
 export type Judgment =
   | { state: 'loading' }

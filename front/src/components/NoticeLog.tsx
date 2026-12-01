@@ -24,7 +24,7 @@ type Props = {
 
 const COLS = 'grid grid-cols-[20px_176px_minmax(0,1fr)_112px] items-center gap-x-4'
 
-/** 공고 목록. 처리 기록(RequirementLog)과 같은 줄 문법: R번호 자리에 공고번호(고정폭), 판정 도장 자리에 마감까지 남은 날(고정폭).
+/** 공고 목록. 판정 기록(JudgeLog)과 같은 줄 문법: R번호 자리에 공고번호(고정폭), 판정 도장 자리에 마감까지 남은 날(고정폭).
  *  줄 전체가 버튼이다. 체크 · 고름은 주황(선택)으로, 마감 임박은 글자로 드러낸다. */
 export function NoticeLog({ items, mode, selected, onPress, toolbar, status, empty, now, label }: Props) {
   return (
