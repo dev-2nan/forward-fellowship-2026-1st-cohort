@@ -266,7 +266,7 @@ def build_environment_unlocked(
     # 연혁을 먼저 부른다: A2가 보낼 절은 연혁 결과가 반영된 카드로 정하므로, 순서가 바뀌면 다음 실행에 A2 요청이
     # 달라져 다시 부르게 된다.
     history = llm_requests(store_dir, rules, {"history"})
-    report.done(CODE_CARDS, f"코드 카드를 만들고 연혁 LLM 요청 {len(history)}개를 모음")
+    report.done(CODE_CARDS, f"코드 카드를 만들고 연혁 AI 요청 {len(history)}개를 모음")
     usage: list[str] = []
     _, refused = run_requests(store_dir, history, provider_for, report, LLM_CARDS, refresh=refresh, usage=usage)
     rest = llm_requests(store_dir, rules, {"requirements", "proposals"})
@@ -274,7 +274,7 @@ def build_environment_unlocked(
     refused += rest_refused
     builds = build_all_cards(store_dir, rules)
     pending = [item for build in builds.values() for item in build.pending_llm]
-    report.done(LLM_CARDS, f"LLM 미실행 {len(pending)}개, 거절 {len(refused)}개" if pending or refused else "LLM 정리 끝",
+    report.done(LLM_CARDS, f"AI 미실행 {len(pending)}개, 거절 {len(refused)}개" if pending or refused else "AI 정리 끝",
                 State.WAITING if pending else State.DONE)
 
     report.emit(SAVE_CARDS, "카드 저장 중")
@@ -323,7 +323,7 @@ def environment_status(store_dir: Path | str, rules: Rules, source_dir: Path | s
 
 
 JUDGMENT_REFRESH = "judgment"
-REFRESH_STAGES = {LABELS: "요구 분류", JUDGMENT_REFRESH: "LLM 판정"}
+REFRESH_STAGES = {LABELS: "요구 분류", JUDGMENT_REFRESH: "AI 판정"}
 
 
 class AlreadyAnalyzed(Exception):
@@ -380,7 +380,7 @@ def startup_status(
     elif reasons:
         environment = StartupCheck(name=ENVIRONMENT_CHECK, ok=False, message="다시 필요: " + ", ".join(reasons))
     elif left:
-        environment = StartupCheck(name=ENVIRONMENT_CHECK, ok=False, message=f"LLM 정리가 {len(left)}개 남음")
+        environment = StartupCheck(name=ENVIRONMENT_CHECK, ok=False, message=f"AI 정리가 {len(left)}개 남음")
     else:
         environment = StartupCheck(name=ENVIRONMENT_CHECK, ok=True,
                                    message=f"최신 ({info.built_at}, 카드 {sum(info.card_counts.values())}개)")
@@ -418,8 +418,8 @@ def run_record(
             run_requests(workspace_dir, label_requests, provider_for, report, LABELS,
                          refresh=LABELS in refresh, usage=usage)
         cards, label_pending, label_problems = label_group_requirements(workspace_dir, record.name, cards, rules)
-        report.done(LABELS, "요구 종류를 LLM 없이 모두 정함" if not label_requests else
-                    ("요구 종류 LLM 미실행" if label_pending else "요구 종류 반영"),
+        report.done(LABELS, "요구 종류를 AI 없이 모두 정함" if not label_requests else
+                    ("요구 종류 AI 미실행" if label_pending else "요구 종류 반영"),
                     State.WAITING if label_pending else State.DONE)
 
         environment = load_environment_info(workspace_dir)

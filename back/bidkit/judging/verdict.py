@@ -463,7 +463,7 @@ def apply_llm_judgment(
         """있는 카드 ID만."""
         unknown = [card_id for card_id in card_ids if card_id not in company.by_id]
         if unknown:
-            problems.append(f"LLM이 없는 카드를 댐 ({where}): {', '.join(unknown)}")
+            problems.append(f"AI가 없는 카드를 댐 ({where}): {', '.join(unknown)}")
         return [card_id for card_id in card_ids if card_id in company.by_id]
 
     by_number = {answer_item.number: answer_item for answer_item in answer.requirements}
@@ -493,7 +493,7 @@ def apply_llm_judgment(
         if known([pick.card_id], "유사 실적") and company.collection_of[pick.card_id] == PERFORMANCE:
             similar.append(pick)
         elif pick.card_id in company.by_id:
-            problems.append(f"유사 실적으로 실적 카드가 아닌 것을 댐: {pick.card_id}")
+            problems.append(f"유사 실적으로 실적 카드가 아닌 것을 댐: {company.label(pick.card_id)}")
     useful = [pick for pick in answer.useful_cards if known([pick.card_id], "활용 카드")]
     return updated, similar, useful, problems
 
@@ -511,7 +511,7 @@ def apply_llm_evaluations(
             continue
         unknown = [card_id for card_id in answer.card_ids if card_id not in company.by_id]
         if unknown:
-            problems.append(f"LLM이 없는 카드를 댐 ({item.number}): {', '.join(unknown)}")
+            problems.append(f"AI가 없는 카드를 댐 ({item.number}): {', '.join(unknown)}")
         card_ids = [card_id for card_id in answer.card_ids if card_id in company.by_id]
         update: dict = {"card_ids": card_ids, "reason": answer.reason,
                         "links": list(dict.fromkeys(item.links + [company.collection_of[card_id] for card_id in card_ids]))}
@@ -647,7 +647,7 @@ def useful_info(
         why = next((reason for reason in use.reasons if reason != SIMILAR_REASON), "")
         add(use.card_id, f"{SIMILAR_REASON}: {why}" if why else SIMILAR_REASON)
     for pick in picks:
-        add(pick.card_id, f"LLM 추천: {pick.reason}" if pick.reason else "LLM 추천")
+        add(pick.card_id, f"AI 추천: {pick.reason}" if pick.reason else "AI 추천")
     return {bucket: [use for use in uses.values() if use.category == bucket] for bucket in BUCKETS}
 
 
@@ -687,7 +687,7 @@ def judge_group(
                 status, card_ids, reason = checked
                 result = result.model_copy(update={"status": status, "card_ids": card_ids, "reason": reason})
             else:
-                result = result.model_copy(update={"status": RequirementStatus.NEEDS_CHECK, "reason": "LLM 판정 전"})
+                result = result.model_copy(update={"status": RequirementStatus.NEEDS_CHECK, "reason": "AI 판정 전"})
                 open_results.append(result)
         results.append(result)
     qualifications = sum(result.kind == QUALIFICATION for result in results)
@@ -701,13 +701,13 @@ def judge_group(
     problems, llm_pending, picks, similar_picks = [], [], [], []
     model = rules.llm.models[JUDGMENT_TASK]
     if answer is None:
-        llm_pending.append(f"LLM 판정: {group_name}")
-        report.done(LLM_JUDGMENT, "LLM 판정 없이 진행 (코드가 못 정한 요구는 확인 필요)", State.WAITING)
+        llm_pending.append(f"AI 판정: {group_name}")
+        report.done(LLM_JUDGMENT, "AI 판정 없이 진행 (코드가 못 정한 요구는 확인 필요)", State.WAITING)
     else:
         results, similar_picks, picks, problems = apply_llm_judgment(results, answer, company, model)
         evaluations, evaluation_problems = apply_llm_evaluations(evaluations, answer.evaluations, company, model)
         problems += evaluation_problems
-        report.done(LLM_JUDGMENT, f"LLM이 요구 {len(answer.requirements)}개, 평가 항목 {len(answer.evaluations)}개 판단, "
+        report.done(LLM_JUDGMENT, f"AI가 요구 {len(answer.requirements)}개, 평가 항목 {len(answer.evaluations)}개 판단, "
                                   f"유사 실적 {len(similar_picks)}건")
     evaluations = [link_or_other(item, company, answer is not None) for item in evaluations]
     similar = []
@@ -715,7 +715,7 @@ def judge_group(
         if recent_enough(company.by_id[pick.card_id], notice_date, rules):
             similar.append(company.use(pick.card_id, pick.reason or SIMILAR_REASON))
         else:
-            problems.append(f"유사 실적에서 뺌 (최근 {rules.judgment.similar_performance_years}년 밖): {pick.card_id}")
+            problems.append(f"유사 실적에서 뺌 (최근 {rules.judgment.similar_performance_years}년 밖): {company.label(pick.card_id)}")
 
     topic = decide_topic_fit(cards, answer, rules, model, similar)
     notice_cards = {card.card_id: card for card in requirement_cards}

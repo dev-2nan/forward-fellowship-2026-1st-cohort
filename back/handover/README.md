@@ -32,7 +32,7 @@ flowchart TD
     open(["화면 켜짐"]) --> startup["POST /startup<br/>처음 실행 확인 (+ 필요하면 기초 정리 자동 시작)"]
     startup --> ready{"status.ready?"}
     ready -- "아니오: status.next_step을 보여 줌" --> what{"안 된 것"}
-    what -- "LLM 로그인" --> login["로그인 버튼 → POST /llm/login"]
+    what -- "AI 로그인" --> login["로그인 버튼 → POST /llm/login"]
     what -- "자료 폴더" --> local["설정 화면 → PUT /settings/local"]
     what -- "팀 설정" --> team["설정 화면 → PUT /settings"]
     what -- "회사 자료 기초 정리 (도는 중)" --> wait["GET /environment/progress 를 몇 초마다"]
@@ -56,6 +56,8 @@ flowchart TD
   화면은 부르기 전에 사람에게 확인받습니다 (기록 이름, 검토가 있으면 그 사실). 실행 중이면 409이고, 멈춘 기록만 `?force=true`로 지웁니다.
 - 다시 분석(`POST /records/{id}/again` 다음 `POST /records/start`)은 `refresh`를 주지 않아도 요구 분류와 LLM 판정을
   저장본 없이 다시 부릅니다 (같은 공고·같은 설정이면 저장본이 그대로 맞아 이전 판정을 되풀이하기 때문). 프론트는 바꿀 것이 없습니다.
+- 화면에 보여 줄 글자(단계 이름, 진행 문구, 확인 항목 이름, 이유, 문제)는 "LLM" 대신 "AI"로 씁니다 (예: AI 판정, AI 로그인, AI 미실행, AI 추천).
+  `decided_by`·`extracted_by`의 "LLM:<모델>"은 표시값이 아니라 구분값이라 그대로입니다. 예전 기록에는 "LLM …" 글자가 남아 있을 수 있습니다.
 - 처음 실행 때 로그인이 안 됐으면 기초 정리를 시작하지 않습니다 (LLM 부분이 비기 때문). 로그인 뒤 `POST /startup`을 한 번 더 부르면 시작합니다.
 
 ## 3. 시작하기
@@ -89,12 +91,12 @@ flowchart TD
 | 칸 | 뜻 |
 |---|---|
 | `status.ready` | true면 공고를 올릴 수 있음 |
-| `status.checks[]` | `{name, ok, message}` 네 줄, 이 순서: LLM 로그인 / 자료 폴더 / 팀 설정 / 회사 자료 기초 정리. 체크리스트로 보여 주면 됨 |
+| `status.checks[]` | `{name, ok, message}` 네 줄, 이 순서: AI 로그인 / 자료 폴더 / 팀 설정 / 회사 자료 기초 정리. 체크리스트로 보여 주면 됨 |
 | `status.next_step` | 지금 할 일 한 줄 |
 | `job.state` | 기초 정리: idle / running / done / failed (`job.message`에 이유) |
 | `started_build` | 이번 요청으로 기초 정리를 시작했는지 |
 
-- 기초 정리가 도는 동안의 진행은 `GET /environment/progress` (4단계: 파일 읽기 → 코드 정리 → LLM 정리 → 카드 저장).
+- 기초 정리가 도는 동안의 진행은 `GET /environment/progress` (4단계: 파일 읽기 → 코드 정리 → AI 정리 → 카드 저장).
 - 안 된 항목이 자료 폴더나 팀 설정이면 아래 "설정 화면"으로 보냅니다.
 
 ### 설정 화면
@@ -148,10 +150,10 @@ flowchart TD
 
 | ProgressStep | 진행 알림 |
 |---|---|
-| `label` | `stage_name` (예: "LLM 판정"). 순서는 `stage_number` / `stage_count`(9) |
+| `label` | `stage_name` (예: "AI 판정"). 순서는 `stage_number` / `stage_count`(9) |
 | `detail` | 그 단계 마지막 줄의 `message` (예: "공고 문서 2개에서 요구 152개") |
 | `time` | `time` |
-| `state` | 그 단계 마지막 줄의 `state`가 `진행`이면 current, `완료`·`저장된 결과 사용`·`LLM 미실행`이면 done, 아직 줄이 없는 단계는 waiting |
+| `state` | 그 단계 마지막 줄의 `state`가 `진행`이면 current, `완료`·`저장된 결과 사용`·`AI 미실행`이면 done, 아직 줄이 없는 단계는 waiting |
 | `progress` | `current` / `total` (0이면 막대 없음) |
 
 - 끝: `stage`가 `finished`인 줄. 그 줄의 `state`가 `오류`면 실패(`message`에 이유).
@@ -180,7 +182,7 @@ flowchart TD
 |---|---|---|
 | 공고 요구 / 평가 기준 (원문) | `text` | 공고 글자 그대로. 평가 기준은 표 한 칸에 세부 항목이 이어져 있는 일이 많아 `▪`, `○`, ` \| ` 앞에서 줄을 바꿔 보여 주면 읽기 쉽습니다 (글자는 바꾸지 않음) |
 | 원문 위치 칩 | `notice_sources[]` | 공고 원문 블록들 (`original_name`, `location.text`, `quote`). 모든 요구·평가 항목에 있습니다 |
-| 판단 이유 | `reason`, `decided_by` | 코드 또는 LLM이 정한 이유. 평가 항목은 종류를 정한 이유와 회사 쪽 판단이 한 문단에 함께 있습니다 |
+| 판단 이유 | `reason`, `decided_by` | 코드 또는 AI가 정한 이유 (`decided_by`는 "코드" 또는 "LLM:<모델>" 표시값이라 화면에는 "코드"·"AI"로 바꿔 보여 줌). 평가 항목은 종류를 정한 이유와 회사 쪽 판단이 한 문단에 함께 있습니다 |
 | 강점 / 부족한 점 / 확인할 질문 / 지난 평가의견 | `strengths`, `gaps`, `questions`, `past_opinions` | 정성 항목만 |
 | 관련 회사 카드 | `card_ids` → `useful`의 카드 | 판정할 때 본 카드입니다. **증명이라는 뜻은 아닙니다** (미충족 요구에도 "확인한 관련 실적"으로 붙음). 카드 한 장은 아래 활용 정보 카드처럼 그립니다 |
 | 공고의 다른 곳에도 나옴 | `repeated_in[]` | 같은 평가 항목이 본문 표·별표·요약표에 또 나온 글자들 (하나로 묶어 둠). 있으면 "N곳" 정도로 표시 |
@@ -197,7 +199,7 @@ flowchart TD
 |---|---|
 | `label` | 카드 제목줄. **카드 내용만** 들어 있습니다 (예: "발주처 가상 기관 \| 가상 교육 \| 기간 2024-07 \| 금액 12,000,000원"). 분류·등급·출처는 아래 칸에 따로 있으니 제목줄에 덧붙이지 않습니다. ` \| `로 나뉨 |
 | `origin` | 원래 분류와 근거 등급 (예: "① 원본 증빙", "② 엑셀 정리", "⑦ 인적 정보"). 오른쪽 배지 |
-| `reasons[]` | **이 카드를 고른 이유** (예: "R12 근거", "E4 정성 평가 근거", "공고와 비슷한 실적: …", "LLM 추천: …"). "고른 이유" 같은 이름표를 붙여 출처와 헷갈리지 않게 합니다 |
+| `reasons[]` | **이 카드를 고른 이유** (예: "R12 근거", "E4 정성 평가 근거", "공고와 비슷한 실적: …", "AI 추천: …"). "고른 이유" 같은 이름표를 붙여 출처와 헷갈리지 않게 합니다 |
 | `collection` | 카드 종류 (실적, 인증·수상, 필수 정보, 인적 정보, 커리큘럼, 결과 피드백, 진입 요구 조건) |
 | `card` | 카드 내용 전체: 값마다 `value`와 `evidence[]`(원문 위치·글자), 출처 `sources[]`, 다른 자료와의 차이 `differences[]`, 확인할 점 `problems[]`. 종류마다 칸이 다름 (`examples/` 참고) |
 
@@ -205,7 +207,7 @@ flowchart TD
 1. 제목줄: `label`, 오른쪽 배지: `origin`
 2. 고른 이유: `reasons[]` (요구·평가 항목 상세 안에서는 생략 가능)
 3. 출처 칩: `card.sources[]` (`original_name`, `location.text`). 위치가 없는 출처는 파일 전체에서 읽은 것입니다
-4. `card.differences[]`가 있으면 "다른 자료와 값이 다름" 표시 (`kind`: 불일치 / 표기 차이, `field`, `other_value`, `evidence[]`).
+4. `card.differences[]`가 있으면 "다른 자료와 값이 다름" 표시. 차이 하나를 한 줄로: `field_name`(화면 이름, 예: 소속·기간) · `kind`(불일치 / VAT 기준 차이 / 표기 차이) · 채택한 값(같은 카드의 `card[field].value`) ↔ 다른 값 `other_value` · 그 다른 값의 원문 칩 `evidence[]`. `field`는 항목 키(예: affiliation)라 화면에 쓰지 않습니다 (예전 기록에는 `field_name`이 없을 수 있음).
    예: 실적증명서의 기간과 엑셀 정리의 기간이 다르면 카드 값은 원본(증명서)을 따르고 엑셀 값은 여기에 있습니다
 5. 펼치면 `card`의 값 칸들 (`value`와 `evidence[]`)
 
