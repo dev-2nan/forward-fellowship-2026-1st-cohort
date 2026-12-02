@@ -33,7 +33,7 @@ export class BackError extends Error {
 
 type Body = { json: unknown } | { form: FormData }
 
-async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: Body): Promise<T> {
+async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: Body): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -47,6 +47,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: Body
   }
   // 개발 서버의 프록시는 백엔드가 꺼져 있으면 502/504 를 돌려준다
   if (res.status === 502 || res.status === 503 || res.status === 504) throw new BackOffline('분석기에 연결하지 못했습니다.')
+  if (res.status === 204) return undefined as T
   const data: unknown = await res.json().catch(() => null)
   if (!res.ok) throw new BackError(res.status, detail(data) ?? `분석기가 요청을 처리하지 못했습니다 (${res.status}).`)
   // 백엔드는 늘 JSON 을 준다. 성공인데 JSON 이 아니면 다른 서버(주소 설정 오류로 받은 웹 페이지 등)의 응답이다
@@ -120,6 +121,8 @@ export const startRecords = (req: StartRequest) => call<Message>('POST', '/recor
 export const record = (recordId: string) => call<HistoryRecord>('GET', `/records/${id(recordId)}`)
 /** 같은 파일로 새 기록을 만든다(다시 분석). 이전 기록은 그대로 */
 export const recordAgain = (recordId: string) => call<HistoryRecord>('POST', `/records/${id(recordId)}/again`)
+/** 분석 기록 하나를 삭제한다(작업 폴더에서 영구 제거). 실행 중인 기록은 409 */
+export const deleteRecord = (recordId: string) => call<Message | undefined>('DELETE', `/records/${id(recordId)}`)
 /** 분석 진행 알림(시간 순서). 마지막 줄의 stage 가 'finished' 이면 끝, 그 줄의 state 가 '오류' 이면 실패 */
 export const recordProgress = (recordId: string) => call<ProgressEvent[]>('GET', `/records/${id(recordId)}/progress`)
 /** 판정 보고서. 분석 전 · 중이면 BackError(404) */

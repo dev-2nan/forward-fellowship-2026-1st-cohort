@@ -107,6 +107,7 @@ export default function App() {
         return (
           <HistoryScreen
             onSearch={() => go('start')}
+            onDeleted={flow.forgetRecords}
             onOpen={(s) => {
               const target = openTarget(s)
               if (!target) return

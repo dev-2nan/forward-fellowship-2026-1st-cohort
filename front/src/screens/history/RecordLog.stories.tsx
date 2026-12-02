@@ -45,3 +45,19 @@ export const 검토_완료만: Story = {
     ],
   },
 }
+
+/** 다중 선택 체크박스 + 줄별 삭제 버튼. 실행 중인 기록은 선택 · 삭제 모두 비활성이다. */
+export const 선택_및_삭제: Story = {
+  args: {
+    selected: ['20261201-133512_d4e5f6', '20261201-101500_c0d1e2'],
+    onToggle: () => {},
+    onToggleAll: () => {},
+    onDelete: () => {},
+    list: [
+      record('20261201-140210_a1b2c3', '2026-12-01T14:02:10', { status: '실행 중', progress: '6/9 LLM 판정' }),
+      record('20261201-133512_d4e5f6', '2026-12-01T13:35:12', { status: '사람 판단 대기', automatic_verdict: '비권장', seconds: 214 }),
+      record('20261201-112003_a7b8c9', '2026-12-01T11:20:03', { status: '검토 완료', automatic_verdict: '조건부 권장', final_verdict: '비권장', reviewed_by: '예시', seconds: 93 }),
+      record('20261201-101500_c0d1e2', '2026-12-01T10:15:00', { status: '오류' }),
+    ],
+  },
+}

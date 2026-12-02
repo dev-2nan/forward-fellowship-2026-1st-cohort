@@ -24,3 +24,11 @@ export function loadRecordStamps(recordId: string): Stamps {
     return {}
   }
 }
+
+export function removeRecordStamps(recordId: string) {
+  try {
+    localStorage.removeItem(PREFIX + recordId)
+  } catch {
+    // 저장소에 접근할 수 없으면 무시한다
+  }
+}

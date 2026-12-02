@@ -1,6 +1,6 @@
 /* 분석 기록 목록(GET /records)을 화면에 맞추는 규칙. 상태 글자는 백엔드 그대로 쓴다(judging/records.py):
    대기 → 실행 중 → 사람 판단 대기 → 검토 완료 (또는 오류). 예전 형식의 보고서는 "읽을 수 없음 (…)" */
-import { BackOffline } from '../../data/back/api'
+import { BackError, BackOffline } from '../../data/back/api'
 import type { RecordSummary } from '../../data/back/types'
 
 export const RUNNING = '실행 중'
@@ -27,7 +27,16 @@ export const newestFirst = (list: RecordSummary[]) => [...list].sort((a, b) => b
 
 export const countNeedsReview = (list: RecordSummary[]) => list.filter((s) => s.status === NEEDS_REVIEW).length
 export const isFailed = (s: RecordSummary) => s.status === FAILED
+/** 실행 중인 기록은 분석이 끝난 뒤에만 삭제할 수 있다 */
+export const canDelete = (s: RecordSummary) => s.status !== RUNNING
 
 /** 목록을 읽지 못한 이유 */
 export const readError = (e: unknown) =>
   e instanceof BackOffline ? '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인하세요.' : e instanceof Error ? e.message : String(e)
+
+/** 기록 삭제 실패 이유 */
+export function deleteError(e: unknown): string {
+  if (e instanceof BackOffline) return '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인하세요.'
+  if (e instanceof BackError && e.status === 405) return '분석기에서 아직 기록 삭제 기능을 지원하지 않습니다.'
+  return e instanceof Error ? e.message : String(e)
+}

@@ -117,6 +117,13 @@ export function useFlow(route: Route) {
       setRecordId(o.recordId)
       setStamps(openedStamps(o))
     },
+    /** 삭제한 기록이 현재 열려 있는 기록이면 흐름에서 비운다 */
+    forgetRecords: (ids: string[]) => {
+      if (recordId && ids.includes(recordId)) {
+        setRecordId(undefined)
+        setOpened(undefined)
+      }
+    },
     /** 1단계(공고 탐색)부터 새 흐름을 시작한다. 앞서 3단계 직행으로 건너뛴 표기가 남아 있으면 지운다 */
     startSearch: () => {
       setStamps((prev) => (prev.search?.skipped ? { search: { time: stampNow() } } : prev))

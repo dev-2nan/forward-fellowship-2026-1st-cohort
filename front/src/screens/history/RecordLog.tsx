@@ -1,51 +1,109 @@
-import { ChevronRight, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, LoaderCircle, Minus, Trash2, TriangleAlert } from 'lucide-react'
 import { dateTime, took } from '../../app/format'
 import { VERDICT_MARK } from '../../app/judgment'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import type { RecordSummary } from '../../data/back/types'
-import { closedNote, isFailed, openTarget, RUNNING } from './records'
+import { canDelete, closedNote, isFailed, openTarget, RUNNING } from './records'
 
 type Props = {
   list: RecordSummary[]
   onOpen: (s: RecordSummary) => void
+  /** 선택된 기록 ID 목록(다중 삭제용) */
+  selected?: string[]
+  /** 기록 한 건 선택 토글 */
+  onToggle?: (recordId: string) => void
+  /** 삭제 가능한 기록 전체 선택/해제 */
+  onToggleAll?: () => void
+  /** 기록 한 건 삭제 요청 */
+  onDelete?: (s: RecordSummary) => void
+  /** 현재 삭제 중인 기록 ID 목록 */
+  deletingIds?: string[]
 }
 
 const COLS = 'grid grid-cols-[104px_minmax(0,1fr)_128px_128px_128px_88px_20px] items-center gap-x-4'
 
 /** 분석 기록 목록. 판정 기록(JudgeLog) · 공고 목록(NoticeLog)과 같은 줄 문법: field 머리 줄 + rule 괘선 줄, 숫자 · 시각은 고정폭.
- *  줄 전체가 버튼이고 누르면 그 기록을 연다. 자동 · 최종 판정은 판정 도장, 상태는 글자(처리 진행만 주황 회전, 오류만 fail). */
-export function RecordLog({ list, onOpen }: Props) {
+ *  줄 가운데를 누르면 기록을 열고, 왼쪽 체크박스(다중 선택)와 오른쪽 삭제 버튼(단건 삭제)으로 기록을 정리한다. */
+export function RecordLog({ list, onOpen, selected = [], onToggle, onToggleAll, onDelete, deletingIds = [] }: Props) {
+  const selectable = list.filter(canDelete)
+  const selectedSet = new Set(selected)
+  const allSelected = selectable.length > 0 && selectable.every((s) => selectedSet.has(s.record.record_id))
+  const someSelected = !allSelected && selectable.some((s) => selectedSet.has(s.record.record_id))
+
   return (
     <section aria-label="분석 기록" className="w-full border border-rule bg-sheet">
-      <div className={`${COLS} border-b border-rule bg-field px-4 py-2 text-label font-medium text-ink-3`}>
-        <span>넣은 시각</span>
-        <span>공고 · 파일</span>
-        <span>상태</span>
-        <span>자동 판정</span>
-        <span>최종 판정</span>
-        <span className="text-right">걸린 시간</span>
-        <span />
+      <div className="flex items-center border-b border-rule bg-field text-label font-medium text-ink-3">
+        {onToggle && (
+          <div className="flex w-11 shrink-0 items-center justify-center py-2">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={allSelected ? true : someSelected ? 'mixed' : false}
+              aria-label="삭제 가능한 기록 전체 선택"
+              disabled={selectable.length === 0}
+              onClick={() => onToggleAll?.()}
+              className="grid size-6 place-items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CheckBox checked={allSelected} mixed={someSelected} />
+            </button>
+          </div>
+        )}
+        <div className={`${COLS} min-w-0 flex-1 ${onToggle ? 'pl-1' : 'pl-4'} ${onDelete ? 'pr-2' : 'pr-4'} py-2`}>
+          <span>넣은 시각</span>
+          <span>공고 · 파일</span>
+          <span>상태</span>
+          <span>자동 판정</span>
+          <span>최종 판정</span>
+          <span className="text-right">걸린 시간</span>
+          <span />
+        </div>
+        {onDelete && <span className="w-12 shrink-0 py-2 text-center">삭제</span>}
       </div>
       <ol>
         {list.map((s) => {
+          const id = s.record.record_id
           const target = openTarget(s)
           const auto = s.automatic_verdict
           const final = s.final_verdict
+          const deletable = canDelete(s)
+          const checked = deletable && selectedSet.has(id)
+          const busy = deletingIds.includes(id)
           return (
-            <li key={s.record.record_id} className="border-b border-rule last:border-b-0">
+            <li
+              key={id}
+              className={`flex items-stretch border-b border-rule last:border-b-0 transition-colors ${
+                checked ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
+              }`}
+            >
+              {onToggle && (
+                <div className="flex w-11 shrink-0 items-center justify-center">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={checked}
+                    aria-label={`${s.record.name} 선택`}
+                    title={deletable ? '삭제할 기록 선택' : '분석 중인 기록은 선택할 수 없습니다'}
+                    disabled={!deletable || busy}
+                    onClick={() => onToggle(id)}
+                    className="grid size-7 place-items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <CheckBox checked={checked} />
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
-                disabled={!target}
+                disabled={!target || busy}
                 onClick={() => onOpen(s)}
                 // 줄마다 두 줄 칸(공고 · 최종 판정 검토자)이 있어 높이를 맞춘다
-                className={`${COLS} min-h-16 w-full px-4 py-2 text-left hover:bg-field disabled:cursor-default disabled:hover:bg-transparent`}
+                className={`${COLS} min-h-16 min-w-0 flex-1 ${onToggle ? 'pl-1' : 'pl-4'} ${onDelete ? 'pr-2' : 'pr-4'} py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink disabled:cursor-default`}
               >
                 <span className="font-mono text-caption text-ink-2">{dateTime(s.record.added_at).slice(5)}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-body font-semibold text-ink">{s.record.name}</span>
                   <span className="block truncate text-caption text-ink-3">
                     파일 <span className="font-mono">{s.record.files.length}</span>개 · {s.record.added_by || '작성자 없음'} ·{' '}
-                    <span className="font-mono">{s.record.record_id}</span>
+                    <span className="font-mono">{id}</span>
                   </span>
                 </span>
                 <span className="min-w-0">
@@ -72,10 +130,35 @@ export function RecordLog({ list, onOpen }: Props) {
                 <span className="text-right font-mono text-caption text-ink-2">{s.seconds != null ? took(s.seconds) : ''}</span>
                 <span className="text-ink-3">{target && <ChevronRight aria-hidden size={16} />}</span>
               </button>
+              {onDelete && (
+                <div className="flex w-12 shrink-0 items-center justify-center border-l border-rule/60">
+                  <button
+                    type="button"
+                    disabled={!deletable || busy}
+                    onClick={() => onDelete(s)}
+                    aria-label={`${s.record.name} 삭제`}
+                    title={deletable ? '이 기록 삭제' : '분석 중인 기록은 삭제할 수 없습니다'}
+                    className="grid size-8 place-items-center rounded-sm text-ink-3 transition-colors hover:bg-sheet hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-3"
+                  >
+                    {busy ? <LoaderCircle aria-hidden size={15} className="animate-spin text-track" /> : <Trash2 aria-hidden size={15} strokeWidth={2} />}
+                  </button>
+                </div>
+              )}
             </li>
           )
         })}
       </ol>
     </section>
+  )
+}
+
+/** 체크 칸. 고르면 주황으로 채운다(NoticeLog 와 같은 선택 문법) */
+function CheckBox({ checked, mixed = false }: { checked: boolean; mixed?: boolean }) {
+  const on = checked || mixed
+  return (
+    <span aria-hidden className={`grid size-4 place-items-center rounded-xs border ${on ? 'border-track bg-track text-sheet' : 'border-control bg-sheet'}`}>
+      {checked && <Check size={12} strokeWidth={3} />}
+      {!checked && mixed && <Minus size={12} strokeWidth={3} />}
+    </span>
   )
 }
