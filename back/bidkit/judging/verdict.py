@@ -90,6 +90,7 @@ PRICE, QUANTITATIVE, QUALITATIVE, NOTICE = "가격", "정량", "정성", "안내
 # 활용 정보 5개 분류 (원래 8가지 분류가 아니라 제안서를 쓸 때 어떻게 쓰는지로 나눔. 분류는 코드가, 선별은 판정 C 안에서)
 BUCKETS = ["검증된 문서", "비검증 문서", "지난 제안서 결과 피드백", "기본 필수 문서", "기타 정보"]
 VERIFIED, UNVERIFIED, FEEDBACK, BASICS, OTHER_INFO = BUCKETS
+SIMILAR_REASON = "공고와 비슷한 실적"   # 유사 실적으로 고른 카드의 이유 (LLM이 이유를 주면 뒤에 붙음)
 
 
 # ---------------------------------------------------------------- 회사 카드
@@ -131,8 +132,9 @@ class CompanyCards:
         return self.bucket(card_id) in (VERIFIED, BASICS)
 
     def label(self, card_id: str) -> str:
-        """화면과 LLM에 쓰는 한 줄 (LLM에 보낼 때는 llm_line)."""
-        return card_summary(self.collection_of[card_id], self.by_id[card_id], for_llm=False)
+        """보고서의 카드 제목줄: 카드 내용만 (분류·등급·출처는 category, origin, card.sources 칸에 따로 있음).
+        LLM에 보내는 글자는 llm_text."""
+        return card_summary(self.collection_of[card_id], self.by_id[card_id], short=True)
 
     def use(self, card_id: str, reason: str = "") -> UsefulCard:
         """활용 정보 카드 하나 (카드 내용 전체를 함께 담음)."""
@@ -246,6 +248,7 @@ def code_evaluation(card: RequirementCard, number: str, company: CompanyCards, r
     opinions = past_opinions(text, company) if type_name in (QUALITATIVE, None) else []
     return EvaluationItem(
         card_id=card.card_id, number=number, text=text, type=type_name or OTHER,
+        notice_sources=card.requirement.evidence,
         other_reason="" if type_name else "종류(가격 / 정량 / 정성)를 정하지 못함",
         links=links, past_opinions=[opinion for _, opinion in opinions],
         feedback_ids=list(dict.fromkeys(result_id for result_id, _ in opinions)),
@@ -641,7 +644,8 @@ def useful_info(
             if result_id in company.by_id:
                 add(result_id, f"{item.number} 같은 이름의 지난 평가의견")
     for use in similar:
-        add(use.card_id, "유사 실적")
+        why = next((reason for reason in use.reasons if reason != SIMILAR_REASON), "")
+        add(use.card_id, f"{SIMILAR_REASON}: {why}" if why else SIMILAR_REASON)
     for pick in picks:
         add(pick.card_id, f"LLM 추천: {pick.reason}" if pick.reason else "LLM 추천")
     return {bucket: [use for use in uses.values() if use.category == bucket] for bucket in BUCKETS}
@@ -676,7 +680,7 @@ def judge_group(
             continue
         result = RequirementResult(card_id=card.card_id, number=f"R{len(results) + 1}", kind=kind,
                                    category=card.category.value or "", text=card.requirement.value or "",
-                                   status=RequirementStatus.NOT_APPLICABLE)
+                                   notice_sources=card.requirement.evidence, status=RequirementStatus.NOT_APPLICABLE)
         if kind == QUALIFICATION:
             checked = code_check(card, company, rules, notice_date)
             if checked:
@@ -709,7 +713,7 @@ def judge_group(
     similar = []
     for pick in similar_picks:
         if recent_enough(company.by_id[pick.card_id], notice_date, rules):
-            similar.append(company.use(pick.card_id, pick.reason or "유사 실적"))
+            similar.append(company.use(pick.card_id, pick.reason or SIMILAR_REASON))
         else:
             problems.append(f"유사 실적에서 뺌 (최근 {rules.judgment.similar_performance_years}년 밖): {pick.card_id}")
 

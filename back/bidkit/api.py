@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -47,10 +46,13 @@ from .config import (
     team_values,
 )
 from .judging.records import (
+    RECORD_ID_PATTERN,
     REPORT_FILE,
     WAITING,
+    RecordBusy,
     add_record,
     copy_record,
+    delete_record,
     list_records,
     load_record,
     load_report,
@@ -88,7 +90,6 @@ from .workflows import (
 HOST = "127.0.0.1"   # 이 컴퓨터 안에서만 (다른 컴퓨터는 접속할 수 없음)
 DEFAULT_PORT = 8765
 LOCAL_ORIGINS = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"   # 이 컴퓨터에서 연 프론트만 (개발 서버, exe 안의 화면)
-RECORD_ID_PATTERN = re.compile(r"^[0-9A-Za-z_\-]+$")              # 기록 ID: 폴더 밖을 가리키지 못하게
 
 ProviderFactory = Callable[[Rules], Callable[[str], object]]
 LoginCheck = Callable[[Rules], tuple[bool, str]]
@@ -222,7 +223,7 @@ def create_app(
 
     def record_folder(record_id: str) -> Path:
         """기록 폴더 (ID 모양이 틀리거나 기록이 없으면 404)."""
-        if not RECORD_ID_PATTERN.match(record_id):
+        if not RECORD_ID_PATTERN.fullmatch(record_id):
             raise HTTPException(404, f"기록 없음: {record_id}")
         try:
             load_record(workspace(), record_id)
@@ -480,6 +481,20 @@ def create_app(
         """넣은 공고 묶음."""
         record_folder(record_id)
         return load_record(workspace(), record_id)
+
+    @app.delete("/records/{record_id}", response_model=HistoryRecord, tags=["분석 기록"])
+    def remove_record(record_id: str, force: bool = False) -> HistoryRecord:
+        """기록을 지운다: 기록 폴더 통째로 (넣은 공고 사본, 보고서, 사람의 검토까지. 되돌릴 수 없음). 지운 기록을 돌려준다.
+        이 서버가 분석 중이면 409. 진행 알림상 실행 중(다른 컴퓨터에서 돌거나 실행이 멈춘 기록)이어도 409이고,
+        멈춘 기록이 확실하면 force=true로 지운다. 화면은 지우기 전에 사람에게 확인받는다."""
+        record_folder(record_id)
+        with jobs.lock:   # 지우는 동안 같은 기록의 분석이 시작되지 않게
+            if record_id in jobs.records:
+                raise HTTPException(409, f"이 컴퓨터에서 분석 중인 기록: {record_id}")
+            try:
+                return delete_record(workspace(), record_id, force)
+            except RecordBusy as error:
+                raise HTTPException(409, str(error)) from error
 
     @app.post("/records/{record_id}/again", response_model=HistoryRecord, status_code=201, tags=["분석 기록"])
     def again(record_id: str) -> HistoryRecord:

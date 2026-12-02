@@ -16,7 +16,8 @@
   python -m bidkit run add <묶음 이름> <파일들…>    파일을 골라 공고 묶음 하나를 넣는다 (분석 대기 기록)
   python -m bidkit run add-folder [폴더]           폴더 안의 하위 폴더마다 공고 묶음 하나씩 넣는다 (폴더를 빼면 검토할 공고 폴더)
   python -m bidkit run start [ID…] [--waiting] [--llm] [--refresh labels|judgment|all]   기록들을 동시에 분석
-  python -m bidkit run list | report <ID> | again <ID>
+  python -m bidkit run list | report <ID> | again <ID>   (again으로 만든 기록은 LLM 저장본 없이 다시 부름)
+  python -m bidkit run delete <ID> [--force] [--yes]  기록 폴더를 통째로 지운다 (보고서·검토까지, 되돌릴 수 없음)
   python -m bidkit run review <ID> --final 권장|조건부 권장|비권장 [--reason …] [--rate E3=상:메모] [--memo …]
   프론트 연결
   python -m bidkit serve [--port 8765]               프론트가 부르는 API 서버 (이 컴퓨터 안에서만)
@@ -78,8 +79,10 @@ from .judging.records import (
     REVIEWED,
     RUNNING,
     WAITING,
+    RecordBusy,
     add_record,
     copy_record,
+    delete_record,
     list_records,
     save_review,
 )
@@ -726,9 +729,25 @@ def run_add_folder_command(context: Context, folder: Path | None) -> None:
 @click.argument("record_id")
 @click.pass_obj
 def run_again_command(context: Context, record_id: str) -> None:
-    """같은 공고 파일로 새 기록을 만든다 (이전 기록은 그대로). run start로 분석한다."""
+    """같은 공고 파일로 새 기록을 만든다 (이전 기록은 그대로). run start로 분석하면 LLM 저장본 없이 다시 부른다."""
     record = copy_record(context.store, record_id, current_user())
     click.echo(f"넣음: [{record.record_id}] {record.name} (기록 {record_id}의 파일로)")
+
+
+@run_group.command("delete")
+@click.argument("record_id")
+@click.option("--force", is_flag=True, help="'실행 중'으로 남은 기록도 지움 (실행이 멈춘 것이 확실할 때)")
+@click.option("--yes", is_flag=True, help="묻지 않고 지움")
+@click.pass_obj
+def run_delete_command(context: Context, record_id: str, force: bool, yes: bool) -> None:
+    """기록을 지운다: 기록 폴더 통째로 (넣은 공고 사본, 보고서, 사람의 검토까지. 되돌릴 수 없음)."""
+    if not yes:
+        click.confirm(f"기록 {record_id}를 지울까요? 보고서와 사람의 검토도 함께 지워지고 되돌릴 수 없습니다", abort=True)
+    try:
+        record = delete_record(context.store, record_id, force)
+    except (RecordBusy, FileNotFoundError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"지움: [{record.record_id}] {record.name}")
 
 
 @run_group.command("list")

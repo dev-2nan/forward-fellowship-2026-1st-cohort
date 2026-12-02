@@ -9,6 +9,7 @@
 - report.json: 자동 판정 (실행이 끝날 때 한 번 씀. 다시 분석하면 새 기록을 만든다)
 - reviews/<시각>_<이름>.json: 사람의 최종 판정·정성평가 판단·메모 (저장할 때마다 새 파일, 화면에는 가장 최근 것)
 상태는 파일로 정한다 (상태 파일을 따로 고치지 않음): 대기 → 실행 중 → 사람 판단 대기 → 검토 완료 (또는 오류).
+지우기는 기록 폴더를 통째로 지운다 (delete_record).
 """
 from __future__ import annotations
 
@@ -53,6 +54,11 @@ NEEDS_REVIEW = "사람 판단 대기"
 REVIEWED = "검토 완료"
 OLD_FORMAT = "읽을 수 없음 (예전 형식의 보고서, 다시 분석 필요)"
 REASON_REQUIRED = "자동 판정과 다른 최종 판정은 이유가 필요함"
+RECORD_ID_PATTERN = re.compile(r"[0-9A-Za-z_\-]+")   # 기록 ID: 폴더 밖을 가리키지 못하게 (fullmatch로 봄)
+
+
+class RecordBusy(Exception):
+    """분석 중인 기록이라 지울 수 없음."""
 
 
 def record_dir(workspace_dir: Path | str, record_id: str) -> Path:
@@ -92,6 +98,20 @@ def copy_record(workspace_dir: Path | str, record_id: str, user: str = "") -> Hi
     record = load_record(workspace_dir, record_id)
     upload = record_dir(workspace_dir, record_id) / UPLOAD_DIR
     return add_record(workspace_dir, record.name, [upload / name for name in record.files], user, record_id)
+
+
+def delete_record(workspace_dir: Path | str, record_id: str, force: bool = False) -> HistoryRecord:
+    """기록 폴더를 통째로 지운다: 넣은 공고 사본, 처리 결과, 보고서, 사람의 검토까지 (되돌릴 수 없음).
+    다른 기록은 건드리지 않는다 (이 기록을 다시 분석한 기록의 source_record는 그대로 남음).
+    없으면 FileNotFoundError. 진행 알림상 실행 중이면 RecordBusy: force는 실행이 멈춰 '실행 중'으로 남은 기록을 지울 때."""
+    if not RECORD_ID_PATTERN.fullmatch(record_id):
+        raise FileNotFoundError(f"기록 없음: {record_id}")
+    record = load_record(workspace_dir, record_id)
+    status, progress = record_status(workspace_dir, record_id)
+    if status == RUNNING and not force:
+        raise RecordBusy(f"분석 중인 기록: {record_id} ({progress}). 실행이 멈춘 기록이면 force로 지움")
+    shutil.rmtree(record_dir(workspace_dir, record_id))
+    return record
 
 
 def load_record(workspace_dir: Path | str, record_id: str) -> HistoryRecord:

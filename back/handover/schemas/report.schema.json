@@ -180,6 +180,14 @@
           },
           "title": "Repeated In",
           "type": "array"
+        },
+        "notice_sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Notice Sources",
+          "type": "array"
         }
       },
       "required": [
@@ -557,6 +565,14 @@
           "default": "",
           "title": "Reason",
           "type": "string"
+        },
+        "notice_sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Notice Sources",
+          "type": "array"
         }
       },
       "required": [

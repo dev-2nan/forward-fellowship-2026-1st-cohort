@@ -437,6 +437,15 @@ def read_table(
     return TableView(shape, reason, rows, None, [])
 
 
+# 고르는 칸: "□ 동의 / □ 거부", "□ 예 □ 아니오"처럼 □ 뒤에 짧은 선택지가 둘 이상. 서식에서 사람이 체크할 칸이다
+CHOICE_CELL_PATTERN = re.compile(r"(?:[□☐]\s*[^□☐/]{1,15}?\s*/?\s*){2,}")
+
+
+def is_fill_in_cell(text: str) -> bool:
+    """사람이 채울 칸인지: 비었거나, 고르는 칸(□ 선택지 둘 이상). 서식 표를 알아볼 때 빈 칸으로 센다."""
+    return not text or bool(CHOICE_CELL_PATTERN.fullmatch(text.strip()))
+
+
 def table_shape(rows: dict[int, dict[int, Block]], rules: Rules, outside_paragraphs: int) -> tuple[str, str]:
     """표 모양과 그렇게 본 이유. 위에서부터 차례로 본다 (빈 행은 미리 뺀 표)."""
     settings = rules.tables
@@ -452,8 +461,9 @@ def table_shape(rows: dict[int, dict[int, Block]], rules: Rules, outside_paragra
     if width <= 2 and first and (marker_kind(first[0].text)[0] or max(len(cell.text) for cell in first) >= settings.box_min_length):
         return LAYOUT_TABLE, "두 열 이하이고 첫 행이 번호 글이나 긴 글 (글 상자)"
     cells = [cell for row in rows.values() for cell in row.values()]
-    empty_share = sum(not cell.text for cell in cells) / len(cells)
-    marker_share = sum(any(cell.text and marker_kind(cell.text)[0] for cell in row.values()) for row in rows.values()) / len(rows)
+    empty_share = sum(is_fill_in_cell(cell.text) for cell in cells) / len(cells)
+    marker_share = sum(any(not is_fill_in_cell(cell.text) and marker_kind(cell.text)[0] for cell in row.values())
+                       for row in rows.values()) / len(rows)
     if empty_share >= settings.form_min_empty and marker_share < 0.5:
         return FORM_TABLE, f"빈 칸이 {empty_share:.0%}"
     if pair_cells(rows, rules) is not None:

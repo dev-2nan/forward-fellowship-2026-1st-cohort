@@ -102,12 +102,12 @@ flowchart TD
 | ③ 분석 | 기록들을 동시에, 기록마다 9단계 | `workflows.run_records` → `run_record` |
 | 1 근거 준비 | 카드가 오래됐으면 ②를 먼저 | `workflows.refresh_environment` |
 | 2 파일 읽기 | 올린 공고 파일을 ②와 같은 방법으로 | `reading/read_files.read_named_files` (추출 결과는 `extracts/`에 저장해 다시 씀) |
-| 3 요구 뽑기 | 공고 문서 → 번호 항목 나무 → 요구 카드 | `card_builder/requirements.make_group`, `read_group_requirements` (`reading/document_outline`) |
-| 4 요구 분류 | 코드가 종류를 못 정한 요구를 LLM으로 | `card_builder/requirements.requirement_label_parts`, `label_group_requirements`, `llm_client.run_requests` |
+| 3 요구 뽑기 | 공고 문서 → 번호 항목 나무 → 요구 카드. 표는 모양(제목·목록·항목·배치·서식)을 보고 읽고, 채워 낼 서식 표(빈 칸과 "□ 동의 / □ 거부" 같은 고르는 칸이 대부분)는 표 전체를 항목 하나로 | `card_builder/requirements.make_group`, `read_group_requirements` (`reading/document_outline`, 표 모양은 `reading/block_tools.table_shape`) |
+| 4 요구 분류 | 코드가 종류를 못 정한 요구를 LLM으로. 요구가 아닌 줄(인사말, 서식 작성 안내, 공고 뒤에 붙은 제출 서식 안의 서약·동의 문구·빈칸 등)은 "제외" | `card_builder/requirements.requirement_label_parts`, `label_group_requirements`, `llm_client.run_requests` |
 | 5 코드 판정 | 원본 증빙·신용등급 등 코드로 정할 수 있는 요구, 평가 항목 종류 | `judging/verdict.code_check`, `code_evaluation` |
 | 6 LLM 판정 | 남은 요구, 평가 항목, 사업 영역, 유사 실적, 쓸 만한 카드 | `judging/verdict.judgment_request` → `llm_client.run_requests` → `apply_llm_judgment`, `decide_topic_fit` |
 | 7 판정 규칙 | 권장 / 조건부 권장 / 비권장과 이유·출처 | `judging/verdict.decide_verdict` |
-| 8 활용 정보 | 이 공고에 쓸 카드를 5개 분류로 | `judging/verdict.useful_info` (분류는 `CompanyCards.bucket`) |
+| 8 활용 정보 | 이 공고에 쓸 카드를 5개 분류로. 카드 제목줄(`label`)은 내용만 (분류·등급·출처는 다른 칸) | `judging/verdict.useful_info` (분류는 `CompanyCards.bucket`, 제목줄은 `card_builder/common.card_summary(short=True)`) |
 | 9 완료 | 보고서 저장 | `workflows.run_record` → `history/<기록 ID>/report.json` |
 | ④ 결과 | 기록 목록, 사람의 최종 판정 | `judging/records.list_records`, `save_review` |
 | | 터미널 확인용 보고서 글자 (`run report`. 화면·PDF는 프론트) | `judging/report_text.report_document` |
@@ -218,7 +218,11 @@ python -m bidkit run start --waiting --llm
 [묶음] 9/9 완료: 판정: 비권장 [완료]
 ```
 
-- 같은 공고를 다시 분석하려면 `run again <기록 ID>` (이전 기록은 그대로). 추출과 LLM 결과는 다시 쓴다.
+- 같은 공고를 다시 분석하려면 `run again <기록 ID>` 다음 `run start` (이전 기록은 그대로). 다시 분석한 기록은
+  `--refresh` 없이도 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다. 파일 추출 저장본과 회사 카드는 그대로 쓴다.
+  처음 넣은 기록은 같은 내용의 LLM 저장본이 있으면 쓰고, `--refresh labels|judgment|all`을 주면 그 단계만 다시 부른다.
+- 기록을 지우려면 `run delete <기록 ID>` (확인을 묻는다. `--yes`는 묻지 않음). 기록 폴더를 통째로 지워 넣은 공고 사본,
+  보고서, 사람의 검토까지 사라진다 (되돌릴 수 없음). '실행 중'인 기록은 지우지 않고, 실행이 멈춰 남은 기록만 `--force`로 지운다.
 - 판정 규칙: 비권장 = 자격 요구 미충족이 있거나 사업 영역 부적합. 조건부 권장 = 증빙이 없거나 확인이 필요한 요구,
   사업 영역 일부 적합, 증명된 유사 실적 없음 가운데 하나라도. 권장 = 그 밖. 값마다 뜻은 [handover/values.md](handover/values.md).
 
@@ -269,7 +273,7 @@ python -m bidkit run review <기록 ID> --final "조건부 권장" --reason "<�
   llm/                       LLM 결과 (보낸 내용으로 이름을 붙여 다시 씀)
   extracts/                  분석 기록의 공고 파일 추출 결과 (파일 해시로 다시 씀)
   history/<기록 ID>/          분석 기록 하나
-    record.json, upload/           넣은 공고 (원본 그대로, run again이 다시 씀)
+    record.json, upload/           넣은 공고 (원본 그대로, run again이 다시 씀. run delete는 기록 폴더째 지움)
     store/                         공고 파일의 처리 결과 (manifest.jsonl, docs/)
     progress.jsonl                 진행 알림 (9단계)
     report.json                    판정 보고서 (활용 정보 카드 내용 포함)

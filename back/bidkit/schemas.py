@@ -23,7 +23,7 @@ from typing import Generic, Literal, Protocol, TypeVar
 from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 
 ModelType = TypeVar("ModelType", bound=BaseModel)
-SCHEMA_VERSION = 4   # 저장하는 카드·보고서의 모양이 바뀌면 올린다 (환경세팅이 오래됐는지 볼 때 함께 본다)
+SCHEMA_VERSION = 5   # 저장하는 카드·보고서의 모양이 바뀌면 올린다 (환경세팅이 오래됐는지 볼 때 함께 본다)
 
 
 def timestamp(precision: str = "seconds") -> str:
@@ -491,8 +491,8 @@ class UsefulCard(Record):
     collection: str                # 카드 묶음 (실적, 인증·수상, 필수 정보 …)
     category: str                  # 활용 정보 분류 (검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보)
     origin: str                    # 원래 8가지 분류 표시 (예: "① 원본 증빙", "③ 지난 제안서", "⑦ 인적 정보")
-    label: str                     # 한 줄 요약
-    reasons: list[str] = []        # 왜 골랐는지 (어느 요구·평가 항목의 근거, 유사 실적, LLM 추천 이유 등)
+    label: str                     # 화면의 카드 제목줄: 카드 내용만 (분류·등급·출처는 category, origin, card.sources에 따로 있음)
+    reasons: list[str] = []        # 이 카드를 고른 이유 (예: "R3 근거", "E2 정성 평가 근거", "공고와 비슷한 실적", "LLM 추천: …")
     card: dict = {}                # 카드 내용 전체 (값, 근거, 출처)
 
 
@@ -518,6 +518,7 @@ class RequirementResult(Record):
     decided_by: str = CODE         # "코드" 또는 "LLM:<모델>"
     card_ids: list[str] = []       # 근거 회사 카드
     reason: str = ""
+    notice_sources: list[Evidence] = []   # 공고 원문 위치 (요구 카드의 원문 블록: 파일, 위치, 원문)
 
 
 class EvaluationItem(Record):
@@ -540,6 +541,7 @@ class EvaluationItem(Record):
     past_opinions: list[str] = []  # 정성: 같은 이름의 지난 평가의견 (⑧, 참고)
     feedback_ids: list[str] = []   # 그 평가의견이 든 결과 피드백 카드 ID
     repeated_in: list[str] = []    # 같은 평가 항목이 공고의 다른 곳(본문 표, 별표, 요약표)에 또 나온 글자들
+    notice_sources: list[Evidence] = []   # 공고 원문 위치 (요구 카드의 원문 블록: 파일, 위치, 원문)
 
 
 class EvaluationType(StrEnum):
