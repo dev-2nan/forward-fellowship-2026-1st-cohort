@@ -775,7 +775,7 @@ export const sampleReport: JudgmentReport = {
         "label": "인증·수상 | 원본 증빙 | 확인 | 벤처기업확인서(예시) | 유효기간 2025-09-22 ~ 2028-09-21 | 출처: 인증·수상",
         "reasons": [
           "E27 정량 평가 근거",
-          "LLM 추천: 벤처기업확인서로 혁신형 중소기업 신인도 점수를 받을 수 있습니다."
+          "AI 추천: 벤처기업확인서로 혁신형 중소기업 신인도 점수를 받을 수 있습니다."
         ],
         "card": {
           "card_id": "cert-c87e29f798",
@@ -861,7 +861,7 @@ export const sampleReport: JudgmentReport = {
         "label": "결과 피드백 | 탈락 | 2025-09-02 | 플랫폼 고도화 사업(예시) 평가 결과 | 평가 항목: 수행 실적, 기술 방안, 사업 관리",
         "reasons": [
           "E34 같은 이름의 지난 평가의견",
-          "LLM 추천: 수행 실적 · 기술 방안 항목으로 탈락한 피드백이라 이번 평가 항목과 겹칩니다."
+          "AI 추천: 수행 실적 · 기술 방안 항목으로 탈락한 피드백이라 이번 평가 항목과 겹칩니다."
         ],
         "card": {
           "card_id": "result-81b828a806",
@@ -1058,7 +1058,7 @@ export const sampleReport: JudgmentReport = {
         "label": "대응 사례 | 투입 인력의 교체나 보완 → 2영업일 이내에 같은 수준의 인력으로 대체안을 제출함",
         "reasons": [
           "E34 정성 평가 근거",
-          "LLM 추천: 인력 교체 대응 기준을 사업관리 항목의 인력투입 계획에 쓸 수 있습니다."
+          "AI 추천: 인력 교체 대응 기준을 사업관리 항목의 인력투입 계획에 쓸 수 있습니다."
         ],
         "card": {
           "card_id": "requirement-6d910d6161",
@@ -1094,7 +1094,7 @@ export const sampleReport: JudgmentReport = {
       "label": "결과 피드백 | 탈락 | 2025-09-02 | 플랫폼 고도화 사업(예시) 평가 결과 | 평가 항목: 수행 실적, 기술 방안, 사업 관리",
       "reasons": [
         "E34 같은 이름의 지난 평가의견",
-        "LLM 추천: 수행 실적 · 기술 방안 항목으로 탈락한 피드백이라 이번 평가 항목과 겹칩니다."
+        "AI 추천: 수행 실적 · 기술 방안 항목으로 탈락한 피드백이라 이번 평가 항목과 겹칩니다."
       ],
       "card": {
         "card_id": "result-81b828a806",
@@ -1184,7 +1184,7 @@ export const sampleReport: JudgmentReport = {
       },
       {
         "stage": "llm_judgment",
-        "stage_name": "LLM 판정",
+        "stage_name": "AI 판정",
         "started_at": "2026-12-01T08:27:42",
         "finished_at": "2026-12-01T08:29:47",
         "seconds": 125,

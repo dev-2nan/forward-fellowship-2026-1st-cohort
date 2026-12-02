@@ -1,5 +1,5 @@
 import { Check, ChevronRight, LoaderCircle, Minus, Trash2, TriangleAlert } from 'lucide-react'
-import { dateTime, took } from '../../app/format'
+import { aiText, dateTime, took } from '../../app/format'
 import { VERDICT_MARK } from '../../app/judgment'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import type { RecordSummary } from '../../data/back/types'
@@ -114,9 +114,9 @@ export function RecordLog({ list, onOpen, selected = [], onToggle, onToggleAll, 
                   >
                     {s.status === RUNNING && <LoaderCircle aria-hidden size={13} strokeWidth={2.5} className="animate-spin" />}
                     {isFailed(s) && <TriangleAlert aria-hidden size={13} strokeWidth={2.5} />}
-                    {s.status}
+                    {aiText(s.status)}
                   </span>
-                  {!target && <span className="block text-caption text-ink-3">{closedNote(s)}</span>}
+                  {!target && <span className="block text-caption text-ink-3">{aiText(closedNote(s))}</span>}
                 </span>
                 <span>{auto ? <StatusBadge size="sm" tone={VERDICT_MARK[auto].tone} icon={VERDICT_MARK[auto].icon} label={auto} /> : <span className="text-caption text-ink-3">없음</span>}</span>
                 <span>

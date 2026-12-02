@@ -27,12 +27,12 @@ export const sampleTeamFields = [
       "역량진단"
     ],
     "changed": false,
-    "effect": "다음 분석부터 판정에 씀 (LLM 판정을 새로 부름)"
+    "effect": "다음 분석부터 판정에 씀 (AI 판정을 새로 부름)"
   },
   {
     "key": "judgment_memo",
     "label": "판단 기준 메모",
-    "description": "팀의 판단 기준을 글로 적으면 LLM 판정에 참고로 붙고, 보고서에 어떤 메모로 판정했는지 남는다. 비어 있으면 쓰지 않는다.",
+    "description": "팀의 판단 기준을 글로 적으면 AI 판정에 참고로 붙고, 보고서에 어떤 메모로 판정했는지 남는다. 비어 있으면 쓰지 않는다.",
     "input": "long_text",
     "choices": [],
     "list_mode": "",
@@ -41,7 +41,7 @@ export const sampleTeamFields = [
     "default": "",
     "current": "",
     "changed": false,
-    "effect": "다음 분석부터 판정에 씀 (LLM 판정을 새로 부름)"
+    "effect": "다음 분석부터 판정에 씀 (AI 판정을 새로 부름)"
   },
   {
     "key": "similar_performance_years",

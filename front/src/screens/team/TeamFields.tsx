@@ -1,4 +1,5 @@
 import { Plus, RotateCcw, X } from 'lucide-react'
+import { aiText } from '../../app/format'
 import { ROLE_LABEL } from '../../app/roles'
 import { Button } from '../../components/ui/Button'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
@@ -25,7 +26,7 @@ type Props = {
  *  글자 하나짜리 칸은 TextField 하나, 역할 · 묶음 · 증빙처럼 여러 값을 갖는 칸은 칸 이름 아래에 TextField 를 쌓는다. */
 export function TeamField({ field: f, value, onChange, onReset, problem, sourceDir, companyFolder = '회사 자료' }: Props) {
   const changed = isChanged(f, value)
-  const copy = TEAM_COPY[f.key] ?? f.description
+  const copy = TEAM_COPY[f.key] ?? aiText(f.description)
   const reset = changed && (
     <Button onClick={onReset} icon={<RotateCcw aria-hidden size={14} />}>
       기본값으로

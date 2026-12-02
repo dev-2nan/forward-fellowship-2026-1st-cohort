@@ -46,7 +46,7 @@
   <a href="#log">JudgeLog</a>
   <a href="#recordlog">RecordLog</a>
   <a href="#evpanel">ItemPanel</a>
-  <a href="#decision">FinalDecisionBar</a>
+  <a href="#decision">FinalDecisionDialog</a>
   <a href="#vsummary">VerdictSummary</a>
   <a href="#progress">AgentProgress</a>
   <a href="#filedrop">FileDrop</a>
@@ -95,7 +95,7 @@
     <div class="rule-card"><b>하나의 머리</b><p>운송장 칸과 진행 노선은 head 면 하나를 공유하고, 칸 나눔은 ink/20 괘선으로만 한다.</p></div>
     <div class="rule-card"><b>고정폭 숫자</b><p>공고번호, R번호, 금액, 날짜와 시각, 건수는 JetBrains Mono로 쓴다. 전역에 tnum이 켜져 있다.</p></div>
     <div class="rule-card"><b>종이 한 장</b><p>모든 면은 평평한 서식이다. 그림자, 떠 있는 카드, 흐림 효과를 쓰지 않는다.</p></div>
-    <div class="rule-card"><b>자동 판정은 참고, 최종 판정은 사람</b><p>에이전트의 판정은 참고 의견이다. 최종 판정은 사람이 4단계 FinalDecisionBar에서만 고르고(처음 비어 있음), 자동과 다르면 이유를 남긴다. 요구별 판정을 바꾸는 버튼은 없다.</p></div>
+    <div class="rule-card"><b>자동 판정은 참고, 최종 판정은 사람</b><p>AI의 판정은 참고 의견이다. 최종 판정은 사람이 4단계 FinalDecisionDialog에서만 고르고(처음 비어 있음), 자동과 다르면 이유를 남긴다. 요구별 판정을 바꾸는 버튼은 없다.</p></div>
     <div class="rule-card"><b>점선은 없음에만</b><p>점선은 자료 없음, 출처 없음, 빈 상태에만 쓴다. 파일 놓을 자리도 실선이다.</p></div>
     <div class="rule-card"><b>토큰 정본은 하나</b><p>토큰은 src/index.css의 @theme에서만 바꾼다. 이 페이지와 DESIGN.md의 값은 npm run tokens가 생성한다.</p></div>
     <div class="rule-card"><b>이름은 미정</b><p>제품 이름을 임시로 만들어 쓰지 않는다. 앱 바에는 회사 이름만 둔다.</p></div>
@@ -247,7 +247,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="button">
   <div class="kind">원자</div>
   <h2>Button</h2>
-  <p class="lead">주요 버튼은 화면마다 하나("참여 판단 보고서로"). 보조 버튼은 원문 열기, 판정 근거로처럼 보조 동작. 판정을 정하는 자리는 FinalDecisionBar 하나다. shadcn/ui 대신 자체 컴포넌트 <code>Button</code>을 쓰고, <code>&lt;a&gt;</code>에는 <code>buttonClass()</code>를 쓴다.</p>
+  <p class="lead">주요 버튼은 화면마다 하나("저장하고 보고서로"). 보조 버튼은 원문 열기, 판정 근거로처럼 보조 동작. 판정을 정하는 자리는 FinalDecisionDialog 하나다. shadcn/ui 대신 자체 컴포넌트 <code>Button</code>을 쓰고, <code>&lt;a&gt;</code>에는 <code>buttonClass()</code>를 쓴다.</p>
   <div class="canvas sheet">
     <div class="matrix" style="grid-template-columns:110px repeat(4,max-content)">
       <span></span><span class="cap">default</span><span class="cap">hover</span><span class="cap">focus</span><span class="cap">disabled</span>
@@ -272,7 +272,7 @@ import { SourceChip } from '../components/SourceChip'
   </tbody></table>
   <div class="dd">
     <div><div class="dd-show"><button class="btn btn-secondary"><svg class="i" data-i="file"></svg>원문 열기</button><button class="btn btn-primary">참여 판단 보고서로<svg class="i" data-i="arrow"></svg></button></div><div class="dd-text"><b>이렇게</b>주요 버튼은 화면에 하나. 일어날 일을 그대로 적는다.</div></div>
-    <div class="no"><div class="dd-show"><button class="btn btn-primary">판정 승인</button><button class="btn btn-primary">반려</button><button class="btn btn-primary">확정</button></div><div class="dd-text"><b>이렇게 하지 않기</b>판정 승인 · 반려 버튼을 따로 두지 않는다(최종 판정은 FinalDecisionBar의 선택 원으로만). 주요 버튼을 여러 개 두지 않는다.</div></div>
+    <div class="no"><div class="dd-show"><button class="btn btn-primary">판정 승인</button><button class="btn btn-primary">반려</button><button class="btn btn-primary">확정</button></div><div class="dd-text"><b>이렇게 하지 않기</b>판정 승인 · 반려 버튼을 따로 두지 않는다(최종 판정은 FinalDecisionDialog의 선택 원으로만). 주요 버튼을 여러 개 두지 않는다.</div></div>
   </div>
 </section>
 
@@ -504,29 +504,25 @@ import { SourceChip } from '../components/SourceChip'
   <h2>AppBar</h2>
   <p class="lead">화면에서 유일하게 어두운 띠. 회사 이름과 링크. 제품 이름은 쓰지 않는다.</p>
   <div class="canvas flush"><div class="appbar"><nav><span class="brand"><svg class="i" data-i="building"></svg>러닝메이트랩</span><span class="btn btn-ghost-dark">공고 분석</span><span class="btn btn-ghost-dark">분석 기록</span><span class="btn btn-ghost-dark">설정</span></nav></div></div>
-  <table class="spec"><tbody><tr><td>크기</td><td class="v">높이 40px · 좌우 20px · 14px</td><td class="tw">h-10 bg-band px-5 text-band-ink</td></tr></tbody></table>
+  <table class="spec"><tbody><tr><td>크기</td><td class="v">높이 36px · 좌우 20px · 13px</td><td class="tw">h-9 bg-band px-5 text-body-sm text-band-ink</td></tr></tbody></table>
 </section>
 
 <!-- ======================================================================== WaybillHeader -->
 <section class="sec" id="waybill">
   <div class="kind">유기체 · src/components/WaybillHeader.tsx</div>
   <h2>WaybillHeader</h2>
-  <p class="lead">라벨 붙은 운송장 칸 다섯 개: 공고번호 | 공고명 | 사업금액 | 입찰 마감 | 공동수급. 공고명만 늘어나고 넘치면 말줄임. head 면 위에 놓인다.</p>
-  <div class="canvas head flush"><div class="waybill">
-    <div class="wf"><div class="l">공고번호</div><div class="v"><span class="dim">단천산 제</span><span class="code">2026-93</span><span class="dim">호</span></div></div>
-    <div class="wf"><div class="l">공고명</div><div class="v"><span class="title">시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영</span></div></div>
-    <div class="wf"><div class="l">사업금액 (부가세 포함)</div><div class="v"><span class="mono">47,200,000</span><span class="dim" style="font-size:14px"> 원</span></div></div>
-    <div class="wf"><div class="l">입찰 마감</div><div class="v"><span class="mono">2026-11-02 11:00</span></div></div>
-    <div class="wf"><div class="l">공동수급</div><div class="v">불허</div></div>
+  <p class="lead">경로(탐색 · 직접 업로드 · 분석 기록)와 무관하게 항상 존재하는 공고명만 인라인 라벨과 함께 얇은 한 줄(`py-1.5`)로 둔다. 넘치면 말줄임. head 면 위에 놓인다.</p>
+  <div class="canvas head flush"><div style="display:flex;align-items:center;gap:10px;padding:7px 20px;border-bottom:1px solid rgba(17,19,21,.2)">
+    <span class="cap" style="margin:0;white-space:nowrap">공고명</span><b style="font-size:15px">시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영</b>
   </div></div>
-  <table class="spec"><tbody><tr><td>격자</td><td class="v">auto | 1fr | auto | auto | auto</td><td class="tw">grid border-b border-ink/20</td></tr></tbody></table>
+  <table class="spec"><tbody><tr><td>구성</td><td class="v">공고명 한 줄 (인라인 라벨 + 15px 굵은 제목)</td><td class="tw">flex items-center gap-2.5 border-b border-ink/20 px-5 py-1.5</td></tr></tbody></table>
 </section>
 
 <!-- ======================================================================== TrackBar -->
 <section class="sec" id="trackbar">
   <div class="kind">유기체 · src/components/TrackBar.tsx</div>
   <h2>TrackBar</h2>
-  <p class="lead">5단계 진행 노선: 공고 탐색 → 공고 선택 → 파일 업로드 → 적합 판정 → 판단 보고서. 단계 수만큼 같은 폭으로 나뉜다. 운송장 칸과 같은 head 면을 쓴다.</p>
+  <p class="lead">5단계 진행 노선: 공고 탐색 → 공고 선택 → 파일 업로드 → 적합 판정 → 판단 보고서. 노선 아래 한 줄에 번호 · 단계 이름 · 도장 · 시각/메모를 함께 두어 세로 높이를 줄인다. 운송장 칸과 같은 head 면을 쓴다.</p>
   <div class="canvas head flush"><div class="track" style="grid-template-columns:repeat(5,1fr)">
     <div class="step"><div class="line"><span class="l"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>1</em><span>공고 탐색</span></div><div class="meta"><span class="mono">10-27 09:12</span></div></div>
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>2</em><span>공고 선택</span></div><div class="meta"><span class="mono">10-27 16:40</span></div></div>
@@ -544,18 +540,18 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="vbanner">
   <div class="kind">유기체 · src/screens/judge/VerdictBanner.tsx</div>
   <h2>VerdictBanner</h2>
-  <p class="lead">4단계 작업 영역 맨 위, 두 칸에 걸친 판정 띠. 판정을 가장 먼저 크게 보여 주고, 아래 판정 기록 · 근거 칸에서 항목별 이유와 출처를 본다. 운송장 칸 문법(라벨 붙은 칸 + 세로 괘선). 아래 값은 예시 보고서(mock/judgment.ts)이고 걸린 시간은 예시.</p>
+  <p class="lead">4단계 작업 영역 맨 위, 두 칸에 걸친 판정 띠. 아래 판정 기록 · 근거 칸이 세로로 넓게 보이도록 인라인 라벨과 세로 괘선의 얇은 한 줄로 압축한다. 아래 값은 예시 보고서(mock/judgment.ts)이고 걸린 시간은 예시.</p>
   <div class="canvas"><div style="display:grid;grid-template-columns:auto 1fr auto auto;background:#fff;border:1px solid var(--color-rule)">
-    <div style="padding:12px 20px"><div class="cap" style="margin:0 0 6px">자동 판정 · 참고 의견</div><span class="badge lg fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
-    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">판정 이유 3</div><b>1 사업 영역 부적합 · 2 자격 요구 미충족 · 3 자격 요구 미충족</b><div class="cap" style="margin:4px 0 0">이유마다의 설명과 근거 출처는 아래 "결론" 탭에서 봅니다.</div></div>
-    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">최종 판정 · 사람</div><span class="badge missing"><svg class="i" data-i="missing"></svg>최종 판정 전</span></div>
-    <div style="padding:12px 20px;border-left:1px solid var(--color-rule)"><div class="cap" style="margin:0 0 6px">분석에 걸린 시간</div><b class="mono" style="font-size:15px">5분 12초</b> <span class="cap">단계별 ▾</span></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 16px"><span class="cap" style="margin:0;white-space:nowrap">자동 판정 · 참고 의견</span><span class="badge fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 16px;border-left:1px solid var(--color-rule)"><span class="cap" style="margin:0;white-space:nowrap">판정 이유 3</span><b style="font-size:13px">1 사업 영역 부적합 · 2 자격 요구 미충족 · 3 자격 요구 미충족</b></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-left:1px solid var(--color-rule)"><span class="cap" style="margin:0;white-space:nowrap">최종 판정 · 사람</span><span class="badge sm missing"><svg class="i" data-i="missing"></svg>최종 판정 전</span></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 16px;border-left:1px solid var(--color-rule)"><span class="cap" style="margin:0;white-space:nowrap">분석 시간</span><b class="mono" style="font-size:14px">5분 12초</b> <span class="cap">단계별 ▾</span></div>
   </div></div>
   <table class="spec"><tbody>
-    <tr><td>칸</td><td class="v">자동 판정(lg) · 판정 이유 · 최종 판정 · 걸린 시간</td><td>최종 판정을 정하는 곳은 여전히 하단 FinalDecisionBar 하나</td></tr>
+    <tr><td>칸</td><td class="v">자동 판정(md) · 판정 이유 · 최종 판정(sm) · 분석 시간 + 다시 분석(sm)</td><td>얇은 한 줄로 압축해 아래 목록 · 근거 칸 높이 확보, 최종 판정은 여전히 4단계 FinalDecisionDialog 하나</td></tr>
     <tr><td>단계별</td><td class="v">aria-expanded · field 면 한 줄</td><td>백엔드 report.timing 의 단계마다 걸린 시간, 다시 쓴 단계는 "저장된 결과"</td></tr>
   </tbody></table>
-<pre class="code">&lt;VerdictBanner report={report} last={reviews.at(-1)} /&gt;   // split 격자에서 col-span-2</pre>
+<pre class="code">&lt;VerdictBanner report={report} last={reviews.at(-1)} again={againBannerButton} /&gt;   // split 격자에서 col-span-2</pre>
 </section>
 
 <!-- ======================================================================== JudgeLog -->
@@ -592,19 +588,24 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="evpanel">
   <div class="kind">유기체 · src/screens/judge/ItemPanel.tsx</div>
   <h2>ItemPanel (근거 칸)</h2>
-  <p class="lead">고른 줄의 근거와 출처. 종류마다 다르다. 판정 요약 = VerdictSummary. 요구 = 공고 요구 원문과 공고 원문 위치 → 판정 이유(LLM / 코드 판정, field 면) → 회사 근거 카드를 한 줄로 쌓는다. 평가 항목 = 평가 기준 → 에이전트 의견 → (정성) 강점 · 부족한 점 | 확인할 질문 · 지난 평가의견 → 근거 카드 → (정성) 내 평가. 원문 위치나 카드 내용이 보고서에 없으면 점선 칩 · "카드 내용 없음"으로 드러낸다. 판정을 바꾸는 버튼은 없다. 실제 모양은 아래 기준 화면 캡처.</p>
+  <p class="lead">고른 줄의 근거와 출처. 종류마다 다르다. 판정 요약 = VerdictSummary. 요구 = 공고 요구 원문과 공고 원문 위치 → 판정 이유(AI / 코드 판정, field 면) → 회사 근거 카드를 한 줄로 쌓는다. 평가 항목 = 평가 기준 → AI 의견 → (정성) 강점 · 부족한 점 | 확인할 질문 · 지난 평가의견 → 근거 카드 → (정성) 내 평가. 원문 위치나 카드 내용이 보고서에 없으면 점선 칩 · "카드 내용 없음"으로 드러낸다. 판정을 바꾸는 버튼은 없다. 실제 모양은 아래 기준 화면 캡처.</p>
 </section>
 
-<!-- ======================================================================== FinalDecisionBar -->
+<!-- ======================================================================== FinalDecisionDialog -->
 <section class="sec" id="decision">
-  <div class="kind">유기체 · src/screens/judge/FinalDecisionBar.tsx</div>
-  <h2>FinalDecisionBar</h2>
-  <p class="lead">4단계 맨 아래. 자동 판정(참고 의견) · 사람의 최종 판정(처음 비어 있음) · 이유 · 저장. 자동 판정과 다르게 고르면 이유가 꼭 있어야 하고, 빠지면 저장하지 않고 그 칸에 오류를 적는다. 사람이 판정하는 유일한 자리다.</p>
-  <div class="canvas flush"><div class="decision fdb">
-    <div class="cg"><span class="lbl">자동 판정 · 참고 의견</span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
-    <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o on"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span></div>
-    <div class="tf"><label>이유 · 자동 판정과 달라 꼭 적습니다</label><div class="in err ph">왜 다르게 정했는지</div><p class="err">자동 판정(비권장)과 다르게 골랐습니다. 이유를 적어 주세요.</p></div>
-    <button class="btn btn-primary">저장하고 보고서로<svg class="i" data-i="arrow"></svg></button>
+  <div class="kind">유기체 · src/screens/judge/FinalDecisionDialog.tsx</div>
+  <h2>FinalDecisionDialog</h2>
+  <p class="lead">4단계 하단 바에서 "저장하고 보고서로"를 누를 때 열리는 compact 팝업. 공통 하단 바 높이를 줄이고, 자동 판정(참고 의견) · 사람의 최종 판정(처음 비어 있음) · 이유 · 저장을 한 창에 모은다. 사람이 판정하는 유일한 자리다.</p>
+  <div class="canvas"><div style="max-width:560px;border:1px solid var(--color-ink);background:var(--color-ground)">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--color-head);border-bottom:1px solid rgba(17,19,21,.2)"><b>최종 판정 저장</b><span class="cap">Esc</span></div>
+    <div style="padding:16px"><div style="border:1px solid var(--color-rule);background:#fff">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--color-field);border-bottom:1px solid var(--color-rule)"><span class="lbl">자동 판정 · 참고 의견</span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></div>
+      <div style="display:flex;flex-direction:column;gap:14px;padding:16px">
+        <div class="cg"><span class="lbl">최종 판정</span><span class="cg-opts"><label class="cg-o"><i></i>권장</label><label class="cg-o on"><i></i>조건부 권장</label><label class="cg-o"><i></i>비권장</label></span></div>
+        <div class="tf"><label>이유 · 자동 판정과 달라 꼭 적습니다</label><div class="in err ph">왜 다르게 정했는지 적어 주세요</div><p class="err">자동 판정(비권장)과 다르게 골랐습니다. 이유를 적어 주세요.</p></div>
+      </div>
+    </div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#fff;border-top:1px solid var(--color-rule)"><span class="cap">자동 판정과 다르게 골랐습니다 · 이유 필수</span><span style="display:flex;gap:8px"><button class="btn">취소</button><button class="btn btn-primary">저장하고 보고서로<svg class="i" data-i="arrow"></svg></button></span></div>
   </div></div>
   <p class="cap" style="margin-top:8px">자동과 다르게 고르고 이유 없이 저장을 누른 상태</p>
 </section>
@@ -616,8 +617,8 @@ import { SourceChip } from '../components/SourceChip'
   <p class="lead">판정 요약: 자동 판정을 만든 이유 목록과 조건부일 때 할 일. 이유마다 규칙 · 도장 · 판정 주체 · 대상 · 설명, 공고 원문 위치와 회사 근거 출처. 출처가 없으면 점선 칩에 이유를 적는다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. 백엔드는 조건부 권장일 때 두 목록에 같은 항목을 주므로, 같으면 "판정 이유 · 확인할 것" 한 묶음으로 합쳐 두 번 보이지 않게 한다(`app/judgment.ts` reasonGroups, 2026-12-01). 아래 값은 실제 분석 보고서에서 가져왔고 회사 쪽 파일 이름은 예시다.</p>
   <div class="canvas sheet" style="max-width:680px"><div class="vs">
     <span class="lbl">판정 이유 2</span>
-    <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>LLM 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>
-    <div class="vs-i"><div class="vs-h"><span class="n">2</span><b>자격 요구 미충족</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span><small>LLM 판정</small></div><p class="sub">R20 ④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</p><p>최근 3년 안에 정보시스템 또는 유지보수 단일 실적 2.5억 원 이상은 없습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">2쪽 7줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip"><span class="ftag">XLSX</span><span class="file">실적정리(예시)</span><span class="at">시트 공공 C3</span></span></div></div>
+    <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>AI 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>
+    <div class="vs-i"><div class="vs-h"><span class="n">2</span><b>자격 요구 미충족</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span><small>AI 판정</small></div><p class="sub">R20 ④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</p><p>최근 3년 안에 정보시스템 또는 유지보수 단일 실적 2.5억 원 이상은 없습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">2쪽 7줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip"><span class="ftag">XLSX</span><span class="file">실적정리(예시)</span><span class="at">시트 공공 C3</span></span></div></div>
   </div></div>
 </section>
 
@@ -695,7 +696,7 @@ import { SourceChip } from '../components/SourceChip'
     <tr><td>2 공고 선택</td><td class="v">NoticeLog(선택 원) + 고른 공고 칸</td><td>원문 열기 · 첨부파일 받기는 보조 버튼. 첨부를 받아야 "이 공고로 파일 업로드"가 켜진다</td></tr>
     <tr><td>3 파일 업로드</td><td class="v">FileDrop(빼기) + 분석할 공고(FieldRow) + Callout error</td><td>목록에 남은 파일만 분석 백엔드에 올린다. 공고문에서 읽은 값 · 요건 수는 4단계에서 보인다</td></tr>
     <tr><td>4 처리 중</td><td class="v">AgentProgress</td><td>판정이 나오기 전. 셀 수 있는 것만 센다</td></tr>
-    <tr><td>4 적합 판정</td><td class="v">JudgeLog + ItemPanel + FinalDecisionBar</td><td>자동 판정은 참고 의견. 최종 판정은 처음 비어 있고 자동과 다르면 이유 필수</td></tr>
+    <tr><td>4 적합 판정</td><td class="v">JudgeLog + ItemPanel + FinalDecisionDialog</td><td>자동 판정은 참고 의견. 하단 저장 버튼 클릭 시 팝업에서 최종 판정 선택(자동과 다르면 이유 필수)</td></tr>
     <tr><td>5 판단 보고서</td><td class="v">문서 한 장 · 본문 최대 960px</td><td>판정 → 자격에서 걸린 것 → 평가 예상 → 제출 준비 → 활용 정보 → 확인할 것. 자동 · 최종 판정(검토자 · 시각)을 나란히, 화면 = 인쇄 순서</td></tr>
   </tbody></table>
   <h3>시연 (데모데이 2026-12-05)</h3>

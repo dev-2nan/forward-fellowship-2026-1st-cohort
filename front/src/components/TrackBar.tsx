@@ -20,10 +20,10 @@ export function TrackBar({ steps }: Props) {
           <li
             key={step.key}
             aria-current={current ? 'step' : undefined}
-            className="px-5 pt-2 pb-2.5"
+            className="min-w-0 px-5 py-1.5"
           >
             {/* 노선: 점과 이어지는 선. 글자와 겹치지 않도록 한 줄을 따로 쓴다 */}
-            <div className="flex h-3.5 items-center" aria-hidden>
+            <div className="flex h-3 items-center" aria-hidden>
               <span
                 className={
                   first
@@ -34,7 +34,7 @@ export function TrackBar({ steps }: Props) {
                 }
               />
               <span
-                className={`size-3.5 shrink-0 rounded-full border-2 ${
+                className={`size-3 shrink-0 rounded-full border-2 ${
                   reached ? 'border-track bg-track' : skipped ? 'border-dashed border-missing bg-transparent' : 'border-ink/45 bg-transparent'
                 }`}
               />
@@ -48,15 +48,23 @@ export function TrackBar({ steps }: Props) {
                 }
               />
             </div>
-            <div className="mt-1.5 flex items-center text-body font-semibold">
-              <span className={`mr-1.5 font-mono text-caption ${skipped ? 'text-ink-3' : 'text-ink-2'}`}>{i + 1}</span>
-              <span className={current ? 'text-track-ink' : reached ? 'text-ink' : skipped ? 'text-ink-3' : 'text-ink-2'}>{step.label}</span>
+            <div className="mt-1 flex min-w-0 items-center gap-1.5">
+              <span className={`shrink-0 font-mono text-caption ${skipped ? 'text-ink-3' : 'text-ink-2'}`}>{i + 1}</span>
+              <span className={`shrink-0 text-body-sm font-semibold ${current ? 'text-track-ink' : reached ? 'text-ink' : skipped ? 'text-ink-3' : 'text-ink-2'}`}>
+                {step.label}
+              </span>
               {/* 4단계의 판정 도장. 판정 상태색은 도장에만 쓰고 노선(주황)과 섞지 않는다 */}
-              {step.badge && <span className="ml-2">{step.badge}</span>}
-            </div>
-            <div className={`mt-0.5 flex gap-1 text-caption ${skipped ? 'text-ink-3' : 'text-ink-2'}`}>
-              {step.time && <span className="font-mono">{step.time}</span>}
-              {step.note && <span>{step.note}</span>}
+              {step.badge && <span className="shrink-0">{step.badge}</span>}
+              {(step.time || step.note) && (
+                <span
+                  className={`min-w-0 truncate text-label ${skipped ? 'text-ink-3' : 'text-ink-2'}`}
+                  title={[step.time, step.note].filter(Boolean).join(' ')}
+                >
+                  {step.time && <span className="font-mono">{step.time}</span>}
+                  {step.time && step.note && ' '}
+                  {step.note}
+                </span>
+              )}
             </div>
           </li>
         )

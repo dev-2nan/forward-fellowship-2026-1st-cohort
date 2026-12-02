@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { RotateCw } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
 import { sampleReport } from '../../data/mock/judgment'
 import { VerdictBanner } from './VerdictBanner'
 
@@ -18,6 +20,17 @@ type Story = StoryObj<typeof meta>
 
 /** 최종 판정을 저장하기 전: 최종 판정 칸은 점선 "최종 판정 전". "단계별"을 누르면 단계마다 걸린 시간이 펼쳐진다. */
 export const 최종_판정_전: Story = {}
+
+/** 실제 기록일 때 분석 시간 옆에 소형 "다시 분석" 버튼이 같은 줄에 놓인다. */
+export const 다시_분석_포함: Story = {
+  args: {
+    again: (
+      <Button size="sm" icon={<RotateCw aria-hidden size={13} />}>
+        다시 분석
+      </Button>
+    ),
+  },
+}
 
 /** 사람이 자동 판정과 다르게 최종 판정을 저장한 뒤. 검토자 · 시각은 예시. */
 export const 최종_판정_저장_후: Story = {

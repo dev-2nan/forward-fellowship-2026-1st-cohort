@@ -40,3 +40,15 @@ export function took(seconds: number): string {
 
 /** 두 ISO 시각 사이의 초 */
 export const secondsBetween = (from: string, to: string) => Math.max(0, (new Date(to).getTime() - new Date(from).getTime()) / 1000)
+
+/** 사용자 화면에 표시되는 문구의 "LLM" 표기를 한국어 조사에 맞춰 "AI"로 바꾼다. */
+export function aiText(text: string): string {
+  return text
+    .replace(/\bLLM이/g, 'AI가')
+    .replace(/\bLLM을/g, 'AI를')
+    .replace(/\bLLM은/g, 'AI는')
+    .replace(/\bLLM과/g, 'AI와')
+    .replace(/\bLLM으로/g, 'AI로')
+    .replace(/\bLLM\b/g, 'AI')
+    .replace(/LLM(?=[가-힣])/g, 'AI')
+}

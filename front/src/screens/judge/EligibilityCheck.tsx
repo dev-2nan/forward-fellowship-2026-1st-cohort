@@ -1,15 +1,15 @@
-import { RotateCw } from 'lucide-react'
+import { ArrowRight, RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { analyzeAgain } from '../../app/again'
 import { cardsById, llmGaps, reportChecks, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
-import { StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
+import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { saveReview } from '../../data/back/api'
 import type { JudgmentReport, QualitativeRating, Review, Verdict } from '../../data/back/types'
-import { FinalDecisionBar } from './FinalDecisionBar'
+import { FinalDecisionDialog } from './FinalDecisionDialog'
 import { EvaluationPanel, ReasonPanel, RequirementPanel, SummaryPanel } from './ItemPanel'
 import { findSelected, firstKey, groupsFor, type Tab, tabItems } from './items'
 import { JudgeLog } from './JudgeLog'
@@ -56,23 +56,26 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
   const [final, setFinal] = useState<Verdict | undefined>(last?.final_verdict)
   const [reason, setReason] = useState(last?.reason ?? '')
   const [ratings, setRatings] = useState<Record<string, QualitativeRating>>(last?.ratings ?? {})
+  const [decisionOpen, setDecisionOpen] = useState(false)
   const [errors, setErrors] = useState<{ verdict?: string; reason?: string }>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string>()
+  const [againError, setAgainError] = useState<string>()
   const [againing, setAgaining] = useState(false)
   const gaps = llmGaps(report)
   const checks = reportChecks(report)
+  const ratedCount = Object.values(ratings).filter((r) => r.rating || r.memo?.trim()).length
 
   // 같은 공고 파일로 새 기록을 만들어 다시 분석한다(예시 보고서는 백엔드에 기록이 없어 못 한다)
   const again =
     recordId && !sample && onAgain
       ? async () => {
           setAgaining(true)
-          setSaveError(undefined)
+          setAgainError(undefined)
           try {
             onAgain(await analyzeAgain(recordId))
           } catch (e) {
-            setSaveError(e instanceof Error ? e.message : String(e))
+            setAgainError(e instanceof Error ? e.message : String(e))
             setAgaining(false)
           }
         }
@@ -80,6 +83,11 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
   const againButton = again && (
     <Button onClick={() => void again()} disabled={againing} icon={<RotateCw aria-hidden size={15} />}>
       {againing ? '다시 분석을 시작하는 중' : '다시 분석'}
+    </Button>
+  )
+  const againBannerButton = again && (
+    <Button size="sm" onClick={() => void again()} disabled={againing} icon={<RotateCw aria-hidden size={13} />}>
+      {againing ? '시작하는 중' : '다시 분석'}
     </Button>
   )
 
@@ -126,24 +134,45 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
       note="자동 판정"
       badges={{ judge: <StatusBadge size="sm" tone={VERDICT_MARK[report.verdict].tone} icon={VERDICT_MARK[report.verdict].icon} label={report.verdict} /> }}
       footer={
-        <FinalDecisionBar
-          automatic={report.verdict}
-          value={final}
-          reason={reason}
-          onChange={(v) => {
-            setFinal(v)
-            setErrors({})
-          }}
-          onReason={setReason}
-          onSave={save}
-          saving={saving}
-          errors={errors}
+        <StepBar
+          summary={
+            <p>
+              자동 판정 {report.verdict}
+              <BarSep />
+              {last ? (
+                <>
+                  최종 판정 {last.final_verdict} · {last.reviewer}
+                </>
+              ) : (
+                '최종 판정 전 · 저장할 때 고릅니다'
+              )}
+              {ratedCount > 0 && (
+                <>
+                  <BarSep />
+                  정성 평가 <BarNum>{ratedCount}</BarNum>건
+                </>
+              )}
+            </p>
+          }
+          actions={
+            <Button
+              variant="primary"
+              onClick={() => {
+                setErrors({})
+                setSaveError(undefined)
+                setDecisionOpen(true)
+              }}
+              trailingIcon={<ArrowRight aria-hidden size={16} />}
+            >
+              저장하고 보고서로
+            </Button>
+          }
         />
       }
     >
       {/* 목록과 근거 칸이 각자 스크롤하므로 작업 영역 자체는 스크롤하지 않는다. 맨 위 판정 띠는 두 칸에 걸친다 */}
       <WorkArea layout="split" scroll={false} className="grid-rows-[auto_minmax(0,1fr)]">
-        <VerdictBanner report={report} last={last} again={againButton} />
+        <VerdictBanner report={report} last={last} again={againBannerButton} />
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           {sample && (
             <Callout kind="note" title="예시 보고서입니다">
@@ -171,15 +200,15 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
             </Callout>
           )}
           {gaps.count > 0 && (
-            <Callout kind="error" title={`판정이 불완전합니다 · LLM 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
+            <Callout kind="error" title={`판정이 불완전합니다 · AI 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
               {gaps.pending.length > 0 && `실행하지 못함 ${gaps.pending.length}건(로그인 만료 등): ${gaps.pending.slice(0, 3).join(', ')}${gaps.pending.length > 3 ? ' …' : ''}. `}
               {gaps.refused.length > 0 && `거절됨 ${gaps.refused.length}건: ${gaps.refused.slice(0, 3).join(', ')}${gaps.refused.length > 3 ? ' …' : ''}. `}
-              이 부분은 LLM 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
+              이 부분은 AI 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
             </Callout>
           )}
-          {saveError && (
+          {againError && (
             <Callout kind="error" title="요청을 처리하지 못했습니다">
-              {saveError}
+              {againError}
             </Callout>
           )}
           <JudgeLog tabs={tabItems(report)} tab={tab} onTab={changeTab} groups={groups} selectedKey={selectedKey} onSelect={setSelectedKey} numbered={tab !== 'conclusion'} />
@@ -200,6 +229,26 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
           <SummaryPanel report={report} />
         )}
       </WorkArea>
+      <FinalDecisionDialog
+        open={decisionOpen}
+        onClose={() => setDecisionOpen(false)}
+        automatic={report.verdict}
+        value={final}
+        reason={reason}
+        onChange={(v) => {
+          setFinal(v)
+          setErrors({})
+        }}
+        onReason={(nextReason) => {
+          setReason(nextReason)
+          if (errors.reason) setErrors((prev) => ({ ...prev, reason: undefined }))
+        }}
+        onSave={() => void save()}
+        saving={saving}
+        sample={sample}
+        errors={errors}
+        saveError={saveError}
+      />
     </StepFrame>
   )
 }

@@ -19,7 +19,7 @@ export function PageFrame({ title, description, figure, children, footer }: Prop
   return (
     <div className="flex h-screen min-w-[1280px] flex-col">
       <AppBar />
-      <header className="flex items-end justify-between gap-5 border-b border-ink/20 bg-head px-5 py-3">
+      <header className="flex items-end justify-between gap-5 border-b border-ink/20 bg-head px-5 py-2">
         <div className="min-w-0">
           <h1 className="text-headline font-bold text-ink">{title}</h1>
           {description && <p className="mt-0.5 text-body-sm text-ink-2">{description}</p>}

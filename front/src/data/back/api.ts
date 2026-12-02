@@ -2,6 +2,7 @@
    주소는 VITE_BACK_URL 로 바꿀 수 있고, 기본은 '/back' 이다(개발 서버가 127.0.0.1:8765 로 넘겨 준다. vite.config.ts).
    요청 목록과 칸의 뜻: back/handover/README.md 6절. 응답 모양: ./types.ts(스키마 생성물), ./models.ts.
    백엔드의 칸 이름(snake_case)과 한글 값은 바꾸지 않고 그대로 쓴다(handover README 8절 7). */
+import { aiText } from '../../app/format'
 import type { BuildRequest, EnvironmentView, FolderDialogResult, LoginStatus, Message, ReviewRequest, StartRequest, StartupView } from './models'
 import type {
   HistoryRecord,
@@ -49,7 +50,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, 
   if (res.status === 502 || res.status === 503 || res.status === 504) throw new BackOffline('분석기에 연결하지 못했습니다.')
   if (res.status === 204) return undefined as T
   const data: unknown = await res.json().catch(() => null)
-  if (!res.ok) throw new BackError(res.status, detail(data) ?? `분석기가 요청을 처리하지 못했습니다 (${res.status}).`)
+  if (!res.ok) throw new BackError(res.status, aiText(detail(data) ?? `분석기가 요청을 처리하지 못했습니다 (${res.status}).`))
   // 백엔드는 늘 JSON 을 준다. 성공인데 JSON 이 아니면 다른 서버(주소 설정 오류로 받은 웹 페이지 등)의 응답이다
   if (data === null) throw new BackError(res.status, '분석기의 응답을 읽지 못했습니다. 연결 설정을 확인하세요.')
   return data as T

@@ -1,5 +1,5 @@
 import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
-import { dateTime } from '../../app/format'
+import { aiText, dateTime } from '../../app/format'
 import { isTopicReason, llmGaps, reportChecks, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
@@ -52,8 +52,8 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
     ...(found.noCompany && !sample ? ['회사 자료 기초 정리 없이 분석됨: 회사 자료와 비교하지 못한 판정이므로 쓰지 마세요'] : []),
     ...found.warnings,
     ...found.notes,
-    ...gaps.pending.map((x) => `LLM 판정을 하지 못함(로그인 만료 등): ${x}`),
-    ...gaps.refused.map((x) => `LLM이 거절함: ${x}`),
+    ...gaps.pending.map((x) => `AI 판정을 하지 못함(로그인 만료 등): ${x}`),
+    ...gaps.refused.map((x) => `AI가 거절함: ${x}`),
   ]
   const topicInReasons = report.verdict_reasons.some(isTopicReason)
 
@@ -131,13 +131,13 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
           <Section no={1} title="판정" sub={`자동 판정은 참고 의견입니다 · 이유 ${report.verdict_reasons.length}개`}>
             {!topicInReasons && report.topic?.fit && (
               <p className="mb-2 flex flex-wrap items-center gap-2 text-body-sm text-ink">
-                사업 영역 <StatusBadge tone={TOPIC_MARK[report.topic.fit].tone} icon={TOPIC_MARK[report.topic.fit].icon} label={report.topic.fit} size="sm" /> {report.topic.reason}
+                사업 영역 <StatusBadge tone={TOPIC_MARK[report.topic.fit].tone} icon={TOPIC_MARK[report.topic.fit].icon} label={report.topic.fit} size="sm" /> {report.topic.reason ? aiText(report.topic.reason) : ''}
               </p>
             )}
             <VerdictSummary report={report} maxSources={1} />
             {report.judgment_memo && (
               <p className="mt-2 border-l-2 border-rule pl-3 text-body-sm text-ink">
-                <span className="text-ink-2">LLM이 참고한 판단 기준 메모(팀 설정): </span>
+                <span className="text-ink-2">AI가 참고한 판단 기준 메모(팀 설정): </span>
                 {report.judgment_memo}
               </p>
             )}
@@ -168,7 +168,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
             )}
             <p className="mt-2 text-caption text-ink-3">
               분석 <span className="font-mono">{dateTime(report.created_at)}</span> · 걸린 시간 <span className="font-mono">{report.timing?.seconds ?? '-'}</span>초 · 회사 자료 기초 정리{' '}
-              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · LLM 요청 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>건(저장된 결과 재사용 포함)
+              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · AI 요청 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>건(저장된 결과 재사용 포함)
             </p>
           </Section>
         </div>
