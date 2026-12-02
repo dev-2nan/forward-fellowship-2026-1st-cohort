@@ -9,8 +9,8 @@ import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResu
 /** 보고서의 절 하나: 번호 · 제목 · 덧붙임 줄, 그 아래 본문. 화면과 인쇄가 같은 순서다 */
 export function Section({ no, title, sub, children }: { no: number; title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className="border border-rule bg-sheet print:break-inside-avoid-page">
-      <header className="flex flex-wrap items-baseline gap-x-3 border-b border-rule px-5 py-3">
+    <section aria-label={title} className="border border-rule bg-sheet">
+      <header className="flex flex-wrap items-baseline gap-x-3 border-b border-rule px-5 py-3 print:break-after-avoid">
         <h2 className="text-headline font-bold text-ink">
           <span className="mr-2 font-mono text-title text-ink-3">{no}</span>
           {title}
@@ -46,7 +46,7 @@ export function QualificationTable({ items }: { items: RequirementResult[] }) {
       </thead>
       <tbody>
         {items.map((x) => (
-          <tr key={x.number}>
+          <tr key={x.number} className="print:break-inside-avoid">
             <td className={`${TD} font-mono font-semibold text-ink-2`}>{x.number}</td>
             <td className={TD}>{x.text}</td>
             <td className={TD}>
@@ -67,7 +67,7 @@ export function EvaluationSection({ report, ratings }: { report: JudgmentReport;
   const qual = evals.filter((x) => x.type === '정성')
   return (
     <>
-      <FieldLabel tone="dim">정량 {quant.length}</FieldLabel>
+      <FieldLabel tone="dim" className="print:break-after-avoid">정량 {quant.length}</FieldLabel>
       <table className="mt-1 w-full table-fixed border-collapse">
         <colgroup>
           <col className="w-14" />
@@ -85,7 +85,7 @@ export function EvaluationSection({ report, ratings }: { report: JudgmentReport;
         </thead>
         <tbody>
           {quant.map((x) => (
-            <tr key={x.number}>
+            <tr key={x.number} className="print:break-inside-avoid">
               <td className={`${TD} font-mono font-semibold text-ink-2`}>{x.number}</td>
               <td className={TD}>{evalTitle(x)}</td>
               <td className={`${TD} font-mono font-semibold`}>{evalSide(x)}</td>
@@ -94,7 +94,7 @@ export function EvaluationSection({ report, ratings }: { report: JudgmentReport;
           ))}
         </tbody>
       </table>
-      <FieldLabel tone="dim" className="mt-4">
+      <FieldLabel tone="dim" className="mt-4 print:break-after-avoid">
         정성 {qual.length}
       </FieldLabel>
       <ul className="mt-1">
@@ -143,14 +143,14 @@ export function SubmitSection({ items }: { items: RequirementResult[] }) {
     <>
       {groups.map(({ c, xs }) => (
         <div key={c} className="mb-3 last:mb-0">
-          <FieldLabel tone="dim">
+          <FieldLabel tone="dim" className="print:break-after-avoid">
             {c} {xs.length}
           </FieldLabel>
           <ul className="mt-1">
             {xs.map((x) => {
               const hide = !all && shown++ >= SHOW
               return (
-                <li key={x.number} className={`flex gap-2 border-b border-rule py-1.5 text-body-sm leading-relaxed text-ink last:border-b-0 ${hide ? 'hidden print:flex' : ''}`}>
+                <li key={x.number} className={`flex gap-2 border-b border-rule py-1.5 text-body-sm leading-relaxed text-ink last:border-b-0 print:break-inside-avoid ${hide ? 'hidden print:flex' : ''}`}>
                   <span aria-hidden className="mt-1 size-3 shrink-0 rounded-xs border border-control" />
                   <span className="font-mono font-semibold text-ink-2">{x.number}</span>
                   <span className="min-w-0">{x.text}</span>
@@ -179,7 +179,7 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
       <Tabs label="활용 정보 분류" className="print:hidden" value={tab} onChange={setTab} items={keys.map((k) => ({ key: k, label: k, count: useful[k].length }))} />
       {keys.map((k) => (
         <div key={k} className={tab === k ? 'mt-2' : 'mt-2 hidden print:block'}>
-          <FieldLabel tone="dim" className="hidden print:block">
+          <FieldLabel tone="dim" className="hidden print:block print:break-after-avoid">
             {k} {useful[k].length}
           </FieldLabel>
           {useful[k].length === 0 ? (

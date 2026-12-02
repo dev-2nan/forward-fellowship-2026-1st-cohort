@@ -94,14 +94,14 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
         />
       }
     >
-      <WorkArea layout="page" className="[scrollbar-gutter:stable] print:overflow-visible print:p-0">
-        <div className="flex w-full max-w-[960px] flex-col gap-3">
+      <WorkArea layout="page" className="[scrollbar-gutter:stable] print:block print:overflow-visible print:p-0">
+        <div className="flex w-full max-w-[960px] flex-col gap-3 print:block print:max-w-none print:space-y-3">
           {sample && (
             <Callout kind="note" title="예시 보고서입니다" className="print:hidden">
               분석한 기록이 없어 예시 공고의 보고서를 보여 줍니다(회사 쪽 값은 예시).
             </Callout>
           )}
-          <section aria-label="보고서 머리" className="border border-rule bg-sheet px-5 py-3">
+          <section aria-label="보고서 머리" className="border border-rule bg-sheet px-5 py-3 print:break-inside-avoid">
             <FieldLabel>참여 판단 보고서</FieldLabel>
             <h1 className="text-headline font-bold text-ink">{report.group_name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -158,7 +158,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
             {checks.length > 0 ? (
               <ul className="flex flex-col gap-1">
                 {checks.map((p, i) => (
-                  <li key={i} className="text-body-sm text-ink">
+                  <li key={i} className="text-body-sm text-ink print:break-inside-avoid">
                     · {p}
                   </li>
                 ))}

@@ -16,8 +16,8 @@ export function VerdictSummary({ report, maxSources = 3 }: Props) {
   // 백엔드가 두 칸에 같은 목록을 주면 한 묶음으로 합친다(app/judgment.ts reasonGroups)
   const { title, reasons, conditions, merged } = reasonGroups(report)
   return (
-    <div className="flex flex-col">
-      <FieldLabel tone="dim">
+    <div className="flex flex-col print:block">
+      <FieldLabel tone="dim" className="print:break-after-avoid">
         {title} {reasons.length}
       </FieldLabel>
       <ol className="mt-1">
@@ -27,7 +27,7 @@ export function VerdictSummary({ report, maxSources = 3 }: Props) {
       </ol>
       {!merged && (
         <>
-          <FieldLabel tone="dim" className="mt-3">
+          <FieldLabel tone="dim" className="mt-3 print:break-after-avoid">
             조건부일 때 할 일 {conditions.length}
           </FieldLabel>
           {conditions.length > 0 ? (
@@ -51,7 +51,7 @@ export function VerdictReason({ n, report, item, maxSources = 3 }: { n: number; 
   const notice = (item.notice_sources ?? []).slice(0, maxSources)
   const company = (item.company_sources ?? []).slice(0, maxSources)
   return (
-    <li className="border-b border-rule py-2.5 last:border-b-0">
+    <li className="border-b border-rule py-2.5 last:border-b-0 print:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-mono text-caption font-semibold text-ink-3">{n}</span>
         <span className="text-body font-semibold text-ink">{item.rule}</span>
