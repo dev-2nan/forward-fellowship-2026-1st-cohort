@@ -66,7 +66,7 @@ export function SetupScreen({ onNext }: Props) {
                 다시 확인
               </Button>
               <Button variant="primary" disabled={!ready} onClick={onNext} trailingIcon={<ArrowRight aria-hidden size={17} />}>
-                공고 탐색 시작
+                공고 분석 시작
               </Button>
             </>
           }

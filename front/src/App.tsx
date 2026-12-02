@@ -14,11 +14,13 @@ import { openTarget } from './screens/history/records'
 import { SelectScreen } from './screens/select/SelectScreen'
 import { needsPerson } from './screens/setup/setup'
 import { SetupScreen } from './screens/setup/SetupScreen'
+import { StartScreen } from './screens/start/StartScreen'
 import { TeamSettingsScreen } from './screens/team/TeamSettingsScreen'
 import { CollectSettingsScreen } from './screens/collect/CollectSettingsScreen'
 import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
+  start: '공고 분석',
   setup: '처음 실행 확인 · 설정',
   team: '팀 설정',
   collect: '공고 수집 설정',
@@ -64,8 +66,22 @@ export default function App() {
 
   function screen() {
     switch (route) {
+      case 'start':
+        return (
+          <StartScreen
+            onSearch={() => {
+              flow.startSearch()
+              go('search')
+            }}
+            onUpload={() => {
+              flow.startDirectUpload()
+              go('upload')
+            }}
+            onHistory={() => go('history')}
+          />
+        )
       case 'setup':
-        return <SetupScreen onNext={() => go('search')} />
+        return <SetupScreen onNext={() => go('start')} />
       case 'team':
         return <TeamSettingsScreen />
       case 'collect':
@@ -73,7 +89,7 @@ export default function App() {
       case 'history':
         return (
           <HistoryScreen
-            onSearch={() => go('search')}
+            onSearch={() => go('start')}
             onOpen={(s) => {
               const target = openTarget(s)
               if (!target) return

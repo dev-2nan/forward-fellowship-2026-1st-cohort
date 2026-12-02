@@ -8,8 +8,15 @@ import type { Route } from './route'
 import type { StepKey } from './steps'
 import { useStoredState } from './stored'
 
-// setup(처음 실행 확인 · 설정) · team(팀 설정) · collect(공고 수집 설정) · history(분석 기록)는 공고의 단계가 아니라 시각을 남기지 않는다
-const STEP_OF: Record<Exclude<Route, 'setup' | 'team' | 'collect' | 'history'>, StepKey> = { search: 'search', select: 'select', upload: 'upload', judging: 'judge', judge: 'judge', report: 'result' }
+// start(시작 선택) · setup(처음 실행 확인 · 설정) · team(팀 설정) · collect(공고 수집 설정) · history(분석 기록)는 공고의 단계가 아니라 시각을 남기지 않는다
+const STEP_OF: Record<Exclude<Route, 'start' | 'setup' | 'team' | 'collect' | 'history'>, StepKey> = {
+  search: 'search',
+  select: 'select',
+  upload: 'upload',
+  judging: 'judge',
+  judge: 'judge',
+  report: 'result',
+}
 
 const toHeader = (n: FoundNotice): HeaderNotice => ({ numberCode: n.noticeId, title: n.title, deadline: dateTime(n.closeAt) || undefined })
 
@@ -49,9 +56,9 @@ export function useFlow(route: Route) {
   const [seen, setSeen] = useState<Route>()
   if (seen !== route) {
     setSeen(route)
-    if (route !== 'setup' && route !== 'team' && route !== 'collect' && route !== 'history') {
+    if (route !== 'start' && route !== 'setup' && route !== 'team' && route !== 'collect' && route !== 'history') {
       const key = STEP_OF[route]
-      setStamps((prev) => (prev[key] ? prev : { ...prev, [key]: { time: stampNow() } }))
+      setStamps((prev) => (prev[key] && !prev[key].skipped ? prev : { ...prev, [key]: { time: stampNow() } }))
     }
   }
 
@@ -109,6 +116,21 @@ export function useFlow(route: Route) {
       setOpened(o)
       setRecordId(o.recordId)
       setStamps(openedStamps(o))
+    },
+    /** 1단계(공고 탐색)부터 새 흐름을 시작한다. 앞서 3단계 직행으로 건너뛴 표기가 남아 있으면 지운다 */
+    startSearch: () => {
+      setStamps((prev) => (prev.search?.skipped ? { search: { time: stampNow() } } : prev))
+    },
+    /** 1·2단계를 건너뛰고 3단계(파일 바로 업로드)부터 시작한다. 이전에 고른 공고 · 기록은 비우고 1·2단계는 건너뜀으로 남긴다 */
+    startDirectUpload: () => {
+      setChosen(undefined)
+      setRecordId(undefined)
+      setOpened(undefined)
+      setStamps({
+        search: { time: '', skipped: true },
+        select: { time: '', skipped: true },
+        upload: { time: stampNow() },
+      })
     },
     choose: (n: FoundNotice) => {
       setChosen(n)
