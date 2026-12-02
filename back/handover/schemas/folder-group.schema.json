@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "폴더 안의 공고 하나: 하위 폴더 하나 (폴더 바로 아래 파일들은 폴더 이름의 공고 하나). 고르기 전이라 아직 기록이 아니다.",
+  "$defs": {
+    "FolderRecord": {
+      "additionalProperties": false,
+      "description": "폴더의 공고 하나로 이미 넣은 기록.",
+      "properties": {
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "status"
+      ],
+      "title": "FolderRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "files": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "unsupported": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Unsupported",
+      "type": "array"
+    },
+    "modified_at": {
+      "title": "Modified At",
+      "type": "string"
+    },
+    "records": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/FolderRecord"
+      },
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "files",
+    "modified_at"
+  ],
+  "title": "FolderGroup",
+  "type": "object"
+}

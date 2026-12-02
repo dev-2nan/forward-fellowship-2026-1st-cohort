@@ -65,6 +65,7 @@ from .schemas import (
     ENVIRONMENT_PROGRESS_FILE,
     PROGRESS_FILE,
     EnvironmentInfo,
+    FolderGroup,
     HistoryRecord,
     JudgmentReport,
     ProgressEvent,
@@ -78,10 +79,11 @@ from .schemas import (
 from .workflows import (
     REFRESH_STAGES,
     EnvironmentBusy,
+    add_chosen_groups,
     build_environment,
     environment_progress,
     environment_status,
-    folder_groups,
+    folder_choices,
     load_environment_info,
     run_records,
     startup_status,
@@ -162,8 +164,9 @@ class BuildRequest(BaseModel):
 
 
 class FolderRequest(BaseModel):
-    """폴더째 넣기."""
+    """폴더에서 고른 공고 넣기."""
     folder: str = ""               # 비우면 자료 폴더 안의 검토할 공고 폴더
+    names: list[str] = []          # 고른 공고 이름들 (GET /records/folder/groups의 name). 꼭 하나 이상
 
 
 class StartRequest(BaseModel):
@@ -430,20 +433,33 @@ def create_app(
             except ValueError as error:
                 raise HTTPException(400, str(error)) from error
 
-    @app.post("/records/folder", response_model=list[HistoryRecord], status_code=201, tags=["분석 기록"])
-    def post_folder(request: FolderRequest) -> list[HistoryRecord]:
-        """폴더 안의 하위 폴더마다 공고 묶음 하나씩 넣는다 (이 컴퓨터의 폴더 경로)."""
-        if request.folder:
-            folder = Path(request.folder)
+    def notice_folder(folder: str) -> Path:
+        """공고를 고를 폴더 (비우면 자료 폴더 안의 검토할 공고 폴더). 없으면 400."""
+        if folder:
+            chosen = Path(folder)
         else:
             source = load_local_settings().source_dir
             if not source:
                 raise HTTPException(400, "폴더를 주거나 내 컴퓨터 설정에서 자료 폴더를 정하세요")
-            folder = Path(source) / rules().input_folders.target_notices
-        groups = folder_groups(folder)
-        if not groups:
-            raise HTTPException(400, f"넣을 공고 묶음이 없음: {folder}")
-        return [add_record(workspace(), name, paths, current_user()) for name, paths in groups]
+            chosen = Path(source) / rules().input_folders.target_notices
+        if not chosen.is_dir():
+            raise HTTPException(400, f"폴더가 없음: {chosen}")
+        return chosen
+
+    @app.get("/records/folder/groups", response_model=list[FolderGroup], tags=["분석 기록"])
+    def get_folder_groups(folder: str = "") -> list[FolderGroup]:
+        """폴더 안의 공고 목록 (기록을 만들지 않음): 하위 폴더 하나가 공고 하나. 화면은 체크박스로 보여 주고
+        고른 것만 POST /records/folder로 넣는다. records가 있으면 이미 넣은 공고 (기본으로 체크를 빼 두기)."""
+        return folder_choices(workspace(), notice_folder(folder))
+
+    @app.post("/records/folder", response_model=list[HistoryRecord], status_code=201, tags=["분석 기록"])
+    def post_folder(request: FolderRequest) -> list[HistoryRecord]:
+        """폴더 안에서 고른 공고만 넣는다 (분석 대기 기록들. 분석은 돌려준 ID로 /records/start).
+        names가 비었거나 폴더에 없는 이름이 있으면 400 (폴더 전체를 한꺼번에 넣지 않음)."""
+        try:
+            return add_chosen_groups(workspace(), notice_folder(request.folder), request.names, current_user())
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
 
     @app.post("/records/start", response_model=Message, status_code=202, tags=["분석 기록"])
     def start(request: StartRequest) -> Message:
