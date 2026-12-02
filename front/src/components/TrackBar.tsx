@@ -57,7 +57,6 @@ export function TrackBar({ steps }: Props) {
             <div className={`mt-0.5 flex gap-1 text-caption ${skipped ? 'text-ink-3' : 'text-ink-2'}`}>
               {step.time && <span className="font-mono">{step.time}</span>}
               {step.note && <span>{step.note}</span>}
-              {last && <span className="ml-auto">시각은 시안용 예시</span>}
             </div>
           </li>
         )

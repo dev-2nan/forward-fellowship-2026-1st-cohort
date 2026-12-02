@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { useCurrent } from '../app/current'
-import { type StepKey, stepsAt } from '../app/steps'
+import { type StepKey, type StepStamps, stepsAt } from '../app/steps'
 import { stepStamps } from '../data/mock/notice'
 import { AppBar } from './AppBar'
 import { TrackBar } from './TrackBar'
 import { WaybillHeader } from './WaybillHeader'
+
+const EMPTY_STAMPS: StepStamps = { search: { time: '' }, select: { time: '' }, upload: { time: '' }, judge: { time: '' }, result: { time: '' } }
 
 type Props = {
   /** 진행 노선에서 현재 단계 */
@@ -23,8 +25,10 @@ type Props = {
 /** 모든 단계가 공유하는 화면 틀: 앱 바 → 공고 머리(운송장 칸 + 진행 노선) → 작업 영역 → 하단 바.
  *  작업 영역(children)만 단계마다 바뀐다. 인쇄할 때는 작업 영역만 남는다. */
 export function StepFrame({ step, note, notes = {}, badges = {}, children, footer }: Props) {
-  // 이번에 실제로 지나간 단계는 그 시각을, 나머지는 예시 시각을 쓴다
-  const stamps = { ...stepStamps, ...useCurrent().stamps }
+  // 스토리(CurrentContext notice === undefined)만 예시 시각을 쓰고, 실제 앱에서는 기록되지 않은 단계 시각을 빈 값으로 둔다
+  const current = useCurrent()
+  const base = current.notice === undefined ? stepStamps : EMPTY_STAMPS
+  const stamps: StepStamps = { ...base, ...current.stamps }
   for (const [key, text] of Object.entries(notes) as Array<[StepKey, string]>) stamps[key] = { ...stamps[key], note: text }
   return (
     <div className="flex h-screen min-w-[1280px] flex-col print:block print:h-auto print:min-w-0">
