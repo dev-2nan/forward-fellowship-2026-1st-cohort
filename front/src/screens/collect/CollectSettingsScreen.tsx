@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { SettingsModalProps } from '../../app/settingsModal'
 import { CollectorOffline, type CollectorSettings, type CollectorSettingsInput, fetchCollectorSettings, pickCollectorFolder, saveCollectorSettings } from '../../data/api'
 import { CollectSettings } from './CollectSettings'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 설정 › 공고 수집 탭(#/collect). 수집기 상태를 읽고(GET /api/state) 저장한다(POST /api/settings). */
-export function CollectSettingsScreen() {
+export function CollectSettingsScreen({ modal }: { modal?: SettingsModalProps } = {}) {
   const [settings, setSettings] = useState<CollectorSettings>()
   const [offline, setOffline] = useState(false)
   const [error, setError] = useState<string>()
@@ -76,6 +77,7 @@ export function CollectSettingsScreen() {
       warning={warning}
       savedNote={savedNote}
       saving={saving}
+      modal={modal}
       onSave={(s) => void save(s)}
       onPick={pick}
       onRetry={() => void load()}

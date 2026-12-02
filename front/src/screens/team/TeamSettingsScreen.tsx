@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { go } from '../../app/route'
+import type { SettingsModalProps } from '../../app/settingsModal'
 import { checkTeamSettings, localSettings, saveTeamSettings, startup, teamSettings } from '../../data/back/api'
 import type { SettingProblem, TeamSettingsView, WorkspaceSettings } from '../../data/back/types'
 import { TeamSettings } from './TeamSettings'
@@ -11,7 +12,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 팀 설정 탭(#/team). GET /settings 로 불러와 그리고, 입력하는 동안 확인하고, PUT /settings 로 저장한다.
  *  저장한 뒤에는 처음 실행 확인(POST /startup)을 다시 불러, 자료 읽기 항목이 바뀌었으면 백엔드가 기초 정리를 스스로 시작하게 한다. */
-export function TeamSettingsScreen() {
+export function TeamSettingsScreen({ modal }: { modal?: SettingsModalProps } = {}) {
   const [view, setView] = useState<TeamSettingsView>()
   const [sourceDir, setSourceDir] = useState<string>()
   const [problems, setProblems] = useState<SettingProblem[]>([])
@@ -90,7 +91,8 @@ export function TeamSettingsScreen() {
       fields={view?.fields}
       problems={problems}
       sourceDir={sourceDir}
-      onOpenLocal={() => go('setup')}
+      onOpenLocal={() => (modal ? modal.onTab('setup') : go('setup'))}
+      modal={modal}
       onDraft={check}
       onSave={(s) => void save(s)}
       saving={saving}

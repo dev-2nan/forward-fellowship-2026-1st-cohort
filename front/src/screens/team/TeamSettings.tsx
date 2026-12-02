@@ -1,8 +1,8 @@
 import { RotateCcw, Save } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { cleanRoleText } from '../../app/roles'
-import { PageFrame } from '../../components/PageFrame'
-import { SettingsTabs } from '../../components/SettingsTabs'
+import type { SettingsModalProps } from '../../app/settingsModal'
+import { SettingsShell } from '../../components/SettingsShell'
 import { BarNum, BarSep, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
@@ -18,6 +18,8 @@ type Props = {
   sourceDir?: string
   /** 내 컴퓨터 설정 탭(#/setup)으로 이동 */
   onOpenLocal?: () => void
+  /** 설정 팝업 안에서 열렸을 때 */
+  modal?: SettingsModalProps
   /** 스토리용: 처음부터 바꿔 둔 입력 */
   initial?: Partial<TeamDraft>
   /** 입력이 바뀔 때마다(저장할 값). 화면이 잠시 뒤 확인(POST /settings/check)을 보낸다 */
@@ -31,9 +33,9 @@ type Props = {
 }
 
 /** 팀 설정. 설정 화면의 두 번째 탭(#/team). 작업 폴더의 settings.json 에 저장돼 팀원 모두가 같은 기준으로 판정받는다.
- *  PageFrame 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드.
+ *  SettingsShell 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드.
  *  묶음은 바꿨을 때 생기는 일로 나눈다. 백엔드 주고받기는 TeamSettingsScreen 이 한다. */
-export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
+export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
   const [draft, setDraft] = useState<TeamDraft>(() => ({ ...(fields ? draftFrom(fields) : {}), ...initial }) as TeamDraft)
   const list = fields ?? []
   const byKey = new Map(list.map((f) => [f.key, f]))
@@ -53,8 +55,9 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial
   }
 
   return (
-    <PageFrame
-      title="설정"
+    <SettingsShell
+      tab="team"
+      modal={modal}
       description="팀 설정은 AI가 공고를 판정할 때 쓰는 기준이에요. 작업 폴더에 저장돼 팀원 모두에게 같이 적용돼요. 아무것도 바꾸지 않으면 기본값으로 판정해요."
       figure={
         fields && {
@@ -97,7 +100,6 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial
         />
       }
     >
-      <SettingsTabs current="team" />
       <WorkArea layout="page" className="[scrollbar-gutter:stable]">
         <div className="flex w-full min-w-0 flex-col gap-3">
           {error && (
@@ -163,6 +165,6 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial
             })}
         </div>
       </WorkArea>
-    </PageFrame>
+    </SettingsShell>
   )
 }

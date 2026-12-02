@@ -100,6 +100,7 @@ scripts/                tokens.mjs(토큰 동기화), design-lint.mjs(디자인 
 | 파일 형식 표시 | `ui/FormatTag` (형식을 모르면 `format` 없이 → 점선 "?") |
 | 라벨 · 값 줄(공고 정보 칸) | `ui/FieldRow` (`<dl>` 안에 쌓는다) |
 | 빈 상태 · 오류 · 안내 | `ui/Callout` (empty · error · note) |
+| 팝업 · 모달 창 | `ui/Dialog` (`wide` · `compact`, 그림자·blur 없이 `ink/45` 가림막 + 1px `ink` 경계 + 우상단 × · Esc 닫기). 설정은 `SettingsDialog` / `useSettingsModal()` |
 | 화면 틀 · 작업 영역 · 하단 바 | 단계 화면 `StepFrame`(진행 노선 메모 `note` · `notes`, 판정 도장 `badges`), 단계 밖 화면 `PageFrame`, `WorkArea`, `StepBar`, `BarSep`, `BarNum` |
 | 화면 머리 | `AppBar`, `WaybillHeader`, `TrackBar` |
 | 선택 원 묶음(최종 판정, 상 · 중 · 하) | `ui/ChoiceGroup` (처음 비어 있음) |

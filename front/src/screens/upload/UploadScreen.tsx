@@ -8,7 +8,7 @@ import { Callout } from '../../components/ui/Callout'
 import type { FoundNotice, ReceivedFile } from '../../data/types'
 import { ChosenNotice } from './ChosenNotice'
 import { ensureReady, NotReady } from '../../app/ready'
-import { go } from '../../app/route'
+import { useSettingsModal } from '../../app/settingsModal'
 import { startAnalysis, startError, uploadFiles } from './start'
 
 const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만'
@@ -36,6 +36,7 @@ type Props = {
 /** 3단계 공고 파일 업로드. 목록에 남은 파일을 분석 백엔드(bidkit)에 올리고 분석을 시작한 뒤 4단계 처리 중으로 넘어간다.
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
 export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
+  const { openSettings } = useSettingsModal()
   // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않아 올릴 수 없다. 숨기지 않고 오류로 남긴다
   const [files, setFiles] = useState<Entry[]>(() =>
     (received ?? []).map((f) =>
@@ -138,7 +139,7 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
             <Callout
               kind="error"
               title="분석을 시작하지 못했습니다"
-              action={notReady ? <Button onClick={() => go('setup')}>설정에서 확인</Button> : undefined}
+              action={notReady ? <Button onClick={() => openSettings('setup')}>설정에서 확인</Button> : undefined}
             >
               {error}
             </Callout>
