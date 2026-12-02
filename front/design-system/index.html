@@ -592,7 +592,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="evpanel">
   <div class="kind">유기체 · src/screens/judge/ItemPanel.tsx</div>
   <h2>ItemPanel (근거 칸)</h2>
-  <p class="lead">고른 줄의 근거와 출처. 종류마다 다르다. 판정 요약 = VerdictSummary. 요구 = 공고 요구 원문과 공고 원문 위치 → 판정 이유(LLM / 코드 판정, field 면) → 회사 근거 카드를 한 줄로 쌓는다. 평가 항목 = 평가 기준 → 에이전트 의견 → (정성) 강점 · 부족한 점 | 확인할 질문 · 지난 평가의견 → 근거 카드 → (정성) 내 평가. 원문 위치나 카드 내용이 보고서에 없으면 점선 칩 · "카드 내용 없음"으로 드러낸다. 판정을 바꾸는 버튼은 없다. 실제 모양은 아래 기준 화면 캡처.</p>
+  <p class="lead">고른 줄의 근거와 출처. 종류마다 다르다. 판정 요약 = VerdictSummary. 요구 = 공고 요구 원문과 공고 원문 위치 → 판정 이유(AI / 코드 판정, field 면) → 회사 근거 카드를 한 줄로 쌓는다. 평가 항목 = 평가 기준 → AI 의견 → (정성) 강점 · 부족한 점 | 확인할 질문 · 지난 평가의견 → 근거 카드 → (정성) 내 평가. 원문 위치나 카드 내용이 보고서에 없으면 점선 칩 · "카드 내용 없음"으로 드러낸다. 판정을 바꾸는 버튼은 없다. 실제 모양은 아래 기준 화면 캡처.</p>
 </section>
 
 <!-- ======================================================================== FinalDecisionDialog -->
@@ -621,8 +621,8 @@ import { SourceChip } from '../components/SourceChip'
   <p class="lead">판정 요약: 자동 판정을 만든 이유 목록과 조건부일 때 할 일. 이유마다 규칙 · 도장 · 판정 주체 · 대상 · 설명, 공고 원문 위치와 회사 근거 출처. 출처가 없으면 점선 칩에 이유를 적는다. 4단계 결론 칸과 5단계 보고서 1절이 같이 쓴다. 백엔드는 조건부 권장일 때 두 목록에 같은 항목을 주므로, 같으면 "판정 이유 · 확인할 것" 한 묶음으로 합쳐 두 번 보이지 않게 한다(`app/judgment.ts` reasonGroups, 2026-12-01). 아래 값은 실제 분석 보고서에서 가져왔고 회사 쪽 파일 이름은 예시다.</p>
   <div class="canvas sheet" style="max-width:680px"><div class="vs">
     <span class="lbl">판정 이유 2</span>
-    <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>LLM 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>
-    <div class="vs-i"><div class="vs-h"><span class="n">2</span><b>자격 요구 미충족</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span><small>LLM 판정</small></div><p class="sub">R20 ④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</p><p>최근 3년 안에 정보시스템 또는 유지보수 단일 실적 2.5억 원 이상은 없습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">2쪽 7줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip"><span class="ftag">XLSX</span><span class="file">실적정리(예시)</span><span class="at">시트 공공 C3</span></span></div></div>
+    <div class="vs-i"><div class="vs-h"><span class="n">1</span><b>사업 영역 부적합</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>AI 판정</small></div><p>중심 과업은 종합정보시스템(그룹웨어) 운영과 시스템인프라 유지보수입니다. 회사의 사업 영역에 들지 않습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">1쪽 3줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip none">회사 근거 없음</span></div></div>
+    <div class="vs-i"><div class="vs-h"><span class="n">2</span><b>자격 요구 미충족</b><span class="badge sm fail"><svg class="i" data-i="fail"></svg>미충족</span><small>AI 판정</small></div><p class="sub">R20 ④ 공고일 기준 최근 3년 이내에 동종 정보시스템 또는 유지보수 수행준공실적이 2.5억 원 이상인 업체</p><p>최근 3년 안에 정보시스템 또는 유지보수 단일 실적 2.5억 원 이상은 없습니다.</p><div class="vs-s"><span class="lb">공고</span><span class="chip"><span class="ftag">PDF</span><span class="file">입찰공고문</span><span class="at">2쪽 7줄</span></span></div><div class="vs-s"><span class="lb">회사</span><span class="chip"><span class="ftag">XLSX</span><span class="file">실적정리(예시)</span><span class="at">시트 공공 C3</span></span></div></div>
   </div></div>
 </section>
 

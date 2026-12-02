@@ -1,5 +1,6 @@
 import { CircleAlert, CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { aiText } from '../../app/format'
 import { cardDifferences, cardLabel, cardSources, decidedBy, evalFields, evalPoints, formatDifferences, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
@@ -50,7 +51,7 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
       {!topicInReasons && fit && (
         <Cell label="사업 영역" field>
           <StatusBadge tone={TOPIC_MARK[fit].tone} icon={TOPIC_MARK[fit].icon} label={fit} size="sm" />
-          {report.topic?.reason && <div className="mt-1"><Text>{report.topic.reason}</Text></div>}
+          {report.topic?.reason && <div className="mt-1"><Text>{aiText(report.topic.reason)}</Text></div>}
         </Cell>
       )}
       <div className="px-5 py-2.5">
@@ -59,7 +60,7 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
       {report.judgment_memo && (
         <Cell label="판단 기준 메모 · 팀 설정" field>
           <Text>{report.judgment_memo}</Text>
-          <p className="mt-1 text-caption text-ink-3">LLM이 이 메모를 참고해 판정했어요.</p>
+          <p className="mt-1 text-caption text-ink-3">AI가 이 메모를 참고해 판정했어요.</p>
         </Cell>
       )}
     </Panel>
@@ -151,7 +152,7 @@ export function RequirementPanel({ report, item, cards }: { report: JudgmentRepo
         <NoticeSources direct={item.notice_sources} report={report} number={item.number} />
       </Cell>
       <Cell label={`판정 이유 · ${decidedBy(item.decided_by) || '코드'} 판정`} field>
-        {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">이유 없음 (코드가 해당 없음으로 정한 항목)</p>}
+        {item.reason ? <Text>{aiText(item.reason)}</Text> : <p className="text-body-sm text-ink-3">이유 없음 (코드가 해당 없음으로 정한 항목)</p>}
       </Cell>
       <Cell label={`회사 근거 ${(item.card_ids ?? []).length}`}>
         <Cards ids={item.card_ids ?? []} cards={cards} />
@@ -234,7 +235,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
         <NoticeSources direct={item.notice_sources} />
       </Cell>
       <Cell label={`AI 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
-        {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}
+        {item.reason ? <Text>{aiText(item.reason)}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}
       </Cell>
       {item.type === '정성' && (
         <div className="border-b border-rule">

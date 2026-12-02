@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, CircleMinus } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { took } from '../../app/format'
+import { aiText, took } from '../../app/format'
 import { VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -96,7 +96,7 @@ export function VerdictBanner({ report, last, again }: Props) {
           {stages.map((s, i) => (
             <li key={s.stage} className="text-caption text-ink-2">
               <span className="mr-1 font-mono text-ink-3">{i + 1}</span>
-              {s.stage_name} <span className="font-mono font-semibold text-ink">{took(s.seconds)}</span>
+              {aiText(s.stage_name)} <span className="font-mono font-semibold text-ink">{took(s.seconds)}</span>
               {s.reused && <span className="ml-1 text-ink-3">저장된 결과</span>}
             </li>
           ))}

@@ -1,4 +1,5 @@
 import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, Play, RotateCw } from 'lucide-react'
+import { aiText } from '../../app/format'
 import { Button } from '../../components/ui/Button'
 import type { StartupView } from '../../data/back/models'
 import { cleanRoleText } from '../../app/roles'
@@ -49,7 +50,7 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
               <div className="min-w-0 py-3">
                 <div className="flex items-baseline gap-2">
                   <span className="font-mono text-caption font-semibold text-ink-2">{i + 1}</span>
-                  <span className={`text-title ${current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}`}>{c.name}</span>
+                  <span className={`text-title ${current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}`}>{aiText(c.name)}</span>
                   {building ? (
                     <span className="inline-flex items-center gap-1 self-center text-caption font-semibold text-track-ink">
                       <LoaderCircle aria-hidden size={14} strokeWidth={2.25} className="animate-spin" />
@@ -68,7 +69,7 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 break-all text-body-sm text-ink-2">{cleanRoleText(c.message)}</p>
+                <p className="mt-0.5 break-all text-body-sm text-ink-2">{aiText(cleanRoleText(c.message))}</p>
                 {notInstalled && (
                   <p className="mt-1 text-body-sm text-ink-2">
                     Claude Code를 설치한 뒤 "다시 확인"을 누르세요. 설치 명령{' '}

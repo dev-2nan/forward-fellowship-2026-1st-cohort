@@ -5,7 +5,7 @@
    단계 이름은 백엔드가 주는 한글을 그대로 쓰고, 아직 줄이 없는 단계는 번호만 보인다(이름 표를 front 에 두지 않는다). */
 import type { ProgressStep } from '../components/AgentProgress'
 import { finished } from '../data/back/api'
-import { secondsBetween, took } from './format'
+import { aiText, secondsBetween, took } from './format'
 import type { ProgressEvent } from '../data/back/types'
 
 export type ProgressView = {
@@ -37,10 +37,10 @@ export function progressView(events: ProgressEvent[]): ProgressView {
     }
     const current = last.state === '진행' && !end.done
     const spent = !current && start ? took(secondsBetween(start, last.time)) : undefined
-    steps.push({ label: last.stage_name, detail: last.message, time: clock(last.time), took: spent, state: current ? 'current' : 'done' })
+    steps.push({ label: aiText(last.stage_name), detail: aiText(last.message), time: clock(last.time), took: spent, state: current ? 'current' : 'done' })
     start = last.time
-    if (current && last.total) bar = { done: last.current ?? 0, total: last.total, unit: last.stage_name }
+    if (current && last.total) bar = { done: last.current ?? 0, total: last.total, unit: aiText(last.stage_name) }
   }
   const total = end.done && events.length > 0 ? took(secondsBetween(events[0].time, events[events.length - 1].time)) : undefined
-  return { steps, bar, total, done: end.done, failed: end.failed }
+  return { steps, bar, total, done: end.done, failed: end.failed ? aiText(end.failed) : undefined }
 }

@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>
 const idle = { state: 'idle', message: '' } as const
 
 function view(checks: Array<[boolean, string]>, extra: Partial<StartupView['status']> = {}, job: StartupView['job'] = idle): StartupView {
-  const names = ['LLM 로그인', '자료 폴더', '팀 설정', '회사 자료 기초 정리']
+  const names = ['AI 로그인', '자료 폴더', '팀 설정', '회사 자료 기초 정리']
   const list = checks.map(([ok, message], i) => ({ name: names[i], ok, message }))
   const first = list.find((c) => !c.ok)
   return {

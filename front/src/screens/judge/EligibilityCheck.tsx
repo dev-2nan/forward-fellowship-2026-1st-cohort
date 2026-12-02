@@ -200,10 +200,10 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
             </Callout>
           )}
           {gaps.count > 0 && (
-            <Callout kind="error" title={`판정이 불완전합니다 · LLM 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
+            <Callout kind="error" title={`판정이 불완전합니다 · AI 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
               {gaps.pending.length > 0 && `실행하지 못함 ${gaps.pending.length}건(로그인 만료 등): ${gaps.pending.slice(0, 3).join(', ')}${gaps.pending.length > 3 ? ' …' : ''}. `}
               {gaps.refused.length > 0 && `거절됨 ${gaps.refused.length}건: ${gaps.refused.slice(0, 3).join(', ')}${gaps.refused.length > 3 ? ' …' : ''}. `}
-              이 부분은 LLM 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
+              이 부분은 AI 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
             </Callout>
           )}
           {againError && (

@@ -109,7 +109,7 @@ export const AI_처리_끝_걸린_시간: Story = {
       steps={[
         { time: '14:02', label: '파일 읽기', detail: '파일 42개 가운데 42개 읽음', took: '21초', state: 'done' },
         { time: '14:02', label: '코드 정리', detail: '카드 286개', took: '4초', state: 'done' },
-        { time: '14:03', label: 'LLM 정리', detail: '요청 3개', took: '1분 7초', state: 'done' },
+        { time: '14:03', label: 'AI 정리', detail: '요청 3개', took: '1분 7초', state: 'done' },
         { time: '14:03', label: '카드 저장', detail: '카드 312개', took: '1초', state: 'done' },
       ]}
     />

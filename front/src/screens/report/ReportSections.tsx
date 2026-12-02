@@ -1,5 +1,6 @@
 import { CircleAlert } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { aiText } from '../../app/format'
 import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, formatDifferences, sourceRef, STATUS_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { SourceChip } from '../../components/ui/SourceChip'
@@ -54,7 +55,7 @@ export function QualificationTable({ items }: { items: RequirementResult[] }) {
             <td className={TD}>
               <StatusBadge tone={STATUS_MARK[x.status].tone} icon={STATUS_MARK[x.status].icon} label={x.status} size="sm" />
             </td>
-            <td className={TD}>{x.reason || <span className="text-ink-3">이유 없음</span>}</td>
+            <td className={TD}>{x.reason ? aiText(x.reason) : <span className="text-ink-3">이유 없음</span>}</td>
           </tr>
         ))}
       </tbody>
@@ -91,7 +92,7 @@ export function EvaluationSection({ report, ratings }: { report: JudgmentReport;
               <td className={`${TD} font-mono font-semibold text-ink-2`}>{x.number}</td>
               <td className={TD}>{evalTitle(x)}</td>
               <td className={`${TD} font-mono font-semibold`}>{evalSide(x)}</td>
-              <td className={TD}>{x.reason}</td>
+              <td className={TD}>{x.reason ? aiText(x.reason) : ''}</td>
             </tr>
           ))}
         </tbody>
@@ -199,7 +200,7 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
                     {(c.reasons ?? []).length > 0 && (
                       <p className="mt-1 text-caption leading-relaxed text-ink-2">
                         <span className="text-ink-3">고른 이유: </span>
-                        {c.reasons!.join(' · ')}
+                        {aiText(c.reasons!.join(' · '))}
                       </p>
                     )}
                     {diffs.length > 0 && (
