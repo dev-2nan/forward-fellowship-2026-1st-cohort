@@ -1,5 +1,6 @@
+import { CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cardLabel, cardSources, decidedBy, evalSide, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardLabel, cardSources, decidedBy, evalFields, evalPoints, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
@@ -147,26 +148,47 @@ export function RequirementPanel({ report, item, cards }: { report: JudgmentRepo
   )
 }
 
-function Lines({ label, items }: { label: string; items?: string[] }) {
+function Lines({ label, icon: Icon, items }: { label: string; icon: LucideIcon; items?: string[] }) {
+  const list = items ?? []
+  if (list.length === 0)
+    return (
+      <div className="flex items-center justify-between border-b border-rule px-5 py-2 last:border-b-0">
+        <div className="flex items-center gap-1.5">
+          <Icon aria-hidden size={13} strokeWidth={2} className="shrink-0 text-ink-3" />
+          <FieldLabel tone="dim" inline>
+            {label} <span className="font-mono">0</span>
+          </FieldLabel>
+        </div>
+        <span className="text-caption text-ink-3">없음</span>
+      </div>
+    )
   return (
-    <Cell label={`${label} ${(items ?? []).length}`}>
-      {(items ?? []).length > 0 ? (
-        <ul className="flex flex-col gap-1">
-          {items!.map((x, i) => (
-            <li key={i} className="text-body-sm leading-relaxed text-ink">
-              · {x}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-body-sm text-ink-3">없음</p>
-      )}
-    </Cell>
+    <div className="border-b border-rule px-5 py-3 last:border-b-0">
+      <div className="flex items-center gap-1.5">
+        <Icon aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-ink-3" />
+        <FieldLabel tone="dim" inline>
+          {label} <span className="font-mono">{list.length}</span>
+        </FieldLabel>
+      </div>
+      <ul className="mt-2 flex flex-col gap-2">
+        {list.map((x, i) => (
+          <li key={i} className="grid grid-cols-[10px_minmax(0,1fr)] gap-x-2 text-body-sm leading-relaxed text-ink">
+            <span aria-hidden className="select-none text-ink-3">
+              ·
+            </span>
+            <span>
+              <NumText text={x} mono={false} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
 export function EvaluationPanel({ item, cards, rating, onRating, saving }: { item: EvaluationItem; cards: Map<string, UsefulCard>; rating?: QualitativeRating; onRating: (r: QualitativeRating) => void; saving?: boolean }) {
-  const points = item.type === '정량' ? evalSide(item) : item.text.match(/배점기준: ([\d.]+)/)?.[1] ? `배점 ${item.text.match(/배점기준: ([\d.]+)/)![1]}점` : ''
+  const points = evalPoints(item)
+  const fields = evalFields(item.text)
   return (
     <Panel
       label={`${item.number} 근거`}
@@ -179,21 +201,34 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
       right={points && <span className="font-mono text-body font-semibold whitespace-nowrap text-ink-2">{points}</span>}
     >
       <Cell label="평가 기준 (원문)">
-        <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
+        {fields.length > 0 ? (
+          <dl className="flex flex-col">
+            {fields.map((f, i) => (
+              <div key={i} className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-rule py-1.5 first:pt-0 last:border-b-0 last:pb-0">
+                <dt>
+                  <FieldLabel tone="dim" inline>
+                    {f.label}
+                  </FieldLabel>
+                </dt>
+                <dd className={`min-w-0 text-body-sm leading-relaxed text-ink ${f.label.includes('평가항목') ? 'font-semibold' : ''}`}>
+                  <NumText text={f.value} mono={false} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
+        )}
       </Cell>
       <Cell label={`에이전트 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
         {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}
       </Cell>
       {item.type === '정성' && (
-        <div className="grid grid-cols-2">
-          <div className="min-w-0 border-r border-rule">
-            <Lines label="강점" items={item.strengths} />
-            <Lines label="부족한 점" items={item.gaps} />
-          </div>
-          <div className="min-w-0">
-            <Lines label="확인할 질문" items={item.questions} />
-            <Lines label="지난 평가의견" items={item.past_opinions} />
-          </div>
+        <div className="border-b border-rule">
+          <Lines label="강점" icon={Plus} items={item.strengths} />
+          <Lines label="부족한 점" icon={Minus} items={item.gaps} />
+          <Lines label="확인할 질문" icon={CircleHelp} items={item.questions} />
+          <Lines label="지난 평가의견" icon={MessageSquareText} items={item.past_opinions} />
         </div>
       )}
       <Cell label={`근거 카드 ${(item.card_ids ?? []).length}`}>

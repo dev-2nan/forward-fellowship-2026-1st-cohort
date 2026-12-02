@@ -88,6 +88,32 @@ export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
 /** 평가 기준 원문에서 "평가항목:" 부분만 줄 제목으로 */
 export const evalTitle = (x: EvaluationItem) => x.text.split('평가항목: ')[1]?.split(' | ')[0] ?? x.text
 
+/** 정량은 예상 / 배점, 정성은 원문의 배점(배점기준: 20, 배점: 15, 배점기준: (6)) */
+export function evalPoints(x: EvaluationItem): string {
+  if (x.type === '정량') return evalSide(x)
+  const m = x.text.match(/(?:배점기준|배점)\s*:\s*\(?([\d.]+)\)?/)
+  return m ? `배점 ${m[1]}점` : ''
+}
+
+/** 평가 기준 원문이 "키: 값 | 키: 값" 구조면 라벨 · 값 줄로 나눈다. 아니면 빈 목록(원문 그대로 출력) */
+export function evalFields(text: string): Array<{ label: string; value: string }> {
+  const parts = text
+    .split(' | ')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length < 2) return []
+  const parsed: Array<{ label: string; value: string }> = []
+  for (const p of parts) {
+    const idx = p.indexOf(':')
+    if (idx <= 0) return []
+    const label = p.slice(0, idx).trim()
+    const value = p.slice(idx + 1).trim()
+    if (!label || !value) return []
+    parsed.push({ label, value })
+  }
+  return parsed
+}
+
 /** 판정 이유와 조건부일 때 할 일을 화면에 어떻게 나눌지.
  *  백엔드는 조건부 권장일 때 두 칸에 같은 목록을 넣고(back/bidkit/judging/verdict.py decide_verdict), 그 밖의 판정에는 할 일을 비워 준다.
  *  같으면 한 묶음("판정 이유 · 확인할 것")으로 합쳐 두 번 보이지 않게 한다. 백엔드가 다르게 주면 지금처럼 두 묶음으로 나눈다 */
