@@ -1,5 +1,5 @@
 import { CircleMinus, FileText, LoaderCircle, Plus, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useCurrent, type WorkspaceTabItem } from '../app/current'
 import { VERDICT_MARK } from '../app/judgment'
 import { Button } from './ui/Button'
@@ -38,12 +38,21 @@ export function NoticeTabBar({ detached = false }: Props) {
   const [closingId, setClosingId] = useState<string | null>(null)
   const [cancellingClose, setCancellingClose] = useState(false)
   const [closeError, setCloseError] = useState<string>()
+  const stripRef = useRef<HTMLDivElement | null>(null)
   const tabEls = useRef<Record<string, HTMLDivElement | null>>({})
+  const tabBtnEls = useRef<Record<string, HTMLButtonElement | null>>({})
 
+  // scrollIntoView 는 창 전체를 움직여 상단 앱 바를 자르므로(AGENTS.md 함정), 탭 줄의 scrollLeft 만 직접 옮긴다
   const activeId = workspace?.items.find((t) => t.active)?.id
   useEffect(() => {
     if (!activeId) return
-    tabEls.current[activeId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+    const strip = stripRef.current
+    const el = tabEls.current[activeId]
+    if (!strip || !el) return
+    const left = el.offsetLeft
+    const right = left + el.offsetWidth
+    if (left < strip.scrollLeft) strip.scrollLeft = left
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth
   }, [activeId])
 
   if (!workspace) return <WaybillHeader />
@@ -52,6 +61,20 @@ export function NoticeTabBar({ detached = false }: Props) {
   const runningCount = items.filter(isLiveRunning).length
   const single = items.length === 1
   const closingItem = closingId ? items.find((t) => t.id === closingId) : undefined
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % items.length
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + items.length) % items.length
+    else if (e.key === 'Home') nextIndex = 0
+    else if (e.key === 'End') nextIndex = items.length - 1
+    if (nextIndex < 0) return
+    e.preventDefault()
+    const target = items[nextIndex]
+    if (!target) return
+    onSelect(target.id)
+    tabBtnEls.current[target.id]?.focus()
+  }
 
   const requestClose = (item: WorkspaceTabItem) => {
     if (isLiveRunning(item)) {
@@ -97,8 +120,8 @@ export function NoticeTabBar({ detached = false }: Props) {
         aria-label="열린 공고 탭"
         className="flex items-end justify-between gap-2 border-b border-ink/20 bg-field px-4 pt-1"
       >
-        <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
-          {items.map((item) => {
+        <div ref={stripRef} className="relative flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
+          {items.map((item, i) => {
             const isCurrent = !detached && item.active
             const showClose = items.length > 1 || !item.empty
             const widthCls = single ? 'max-w-[680px] min-w-[180px]' : 'min-w-[140px] max-w-[260px] flex-1'
@@ -122,11 +145,16 @@ export function NoticeTabBar({ detached = false }: Props) {
                 }`}
               >
                 <button
+                  ref={(el) => {
+                    tabBtnEls.current[item.id] = el
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isCurrent}
+                  tabIndex={isCurrent || (detached && i === 0) ? 0 : -1}
                   title={item.title}
                   onClick={() => onSelect(item.id)}
+                  onKeyDown={(e) => onTabKeyDown(e, i)}
                   className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-track"
                 >
                   <TabIcon item={item} />
@@ -159,14 +187,9 @@ export function NoticeTabBar({ detached = false }: Props) {
           })}
         </div>
         <div className="mb-1 flex shrink-0 items-center gap-2 border-l border-rule pl-2">
-          <button
-            type="button"
-            onClick={onNew}
-            title="새 공고 탭 열기 (병렬 분석)"
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-xs border border-control bg-sheet px-2 text-caption font-semibold text-ink-2 transition-colors hover:bg-ground hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track"
-          >
-            <Plus aria-hidden size={13} strokeWidth={2.25} />새 공고
-          </button>
+          <Button size="sm" onClick={onNew} title="새 공고 탭 열기 (병렬 분석)" icon={<Plus aria-hidden size={13} strokeWidth={2.25} />}>
+            새 공고
+          </Button>
           {runningCount > 0 && (
             <span className="hidden shrink-0 items-center gap-1 font-mono text-label font-semibold text-track-ink sm:inline-flex">
               <LoaderCircle aria-hidden size={12} strokeWidth={2.25} className="animate-spin" />
@@ -183,24 +206,30 @@ export function NoticeTabBar({ detached = false }: Props) {
         title="분석 중인 탭을 닫을까요?"
         description="탭만 닫아도 분석은 서버에서 계속 진행되며 분석 기록에서 언제든 다시 열 수 있습니다."
         footer={
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule bg-sheet px-5 py-3">
-            <Button size="sm" onClick={dismissDialog} disabled={cancellingClose}>
-              그대로 두기
-            </Button>
-            {onCancelAndClose && closingItem?.recordId && (
-              <Button
-                size="sm"
-                onClick={() => void cancelAndClose()}
-                disabled={cancellingClose}
-                icon={cancellingClose ? <LoaderCircle aria-hidden size={14} className="animate-spin" /> : <X aria-hidden size={14} />}
-              >
-                {cancellingClose ? '취소 요청 중' : '분석 취소하고 닫기'}
+          <footer className="flex min-h-[48px] flex-wrap items-center gap-4 border-t border-rule bg-sheet px-5 py-1.5">
+            <p role="status" className="min-w-0 text-caption text-ink-2">
+              {cancellingClose ? '분석 취소를 요청하는 중' : '실행 중 · 분석 기록에서 다시 열 수 있음'}
+            </p>
+            <span className="flex-1" />
+            <div className="flex shrink-0 items-center gap-2">
+              <Button size="sm" onClick={dismissDialog} disabled={cancellingClose}>
+                그대로 두기
               </Button>
-            )}
-            <Button size="sm" variant="primary" onClick={keepRunningAndClose} disabled={cancellingClose}>
-              탭만 닫기 (계속 분석)
-            </Button>
-          </div>
+              {onCancelAndClose && closingItem?.recordId && (
+                <Button
+                  size="sm"
+                  onClick={() => void cancelAndClose()}
+                  disabled={cancellingClose}
+                  icon={cancellingClose ? <LoaderCircle aria-hidden size={14} className="animate-spin" /> : <X aria-hidden size={14} />}
+                >
+                  {cancellingClose ? '취소 요청 중' : '취소하고 닫기'}
+                </Button>
+              )}
+              <Button size="sm" variant="primary" onClick={keepRunningAndClose} disabled={cancellingClose}>
+                탭만 닫기
+              </Button>
+            </div>
+          </footer>
         }
       >
         <div className="flex flex-col gap-3 p-5">
@@ -210,11 +239,11 @@ export function NoticeTabBar({ detached = false }: Props) {
             </Callout>
           )}
           {closingItem && (
-            <div className="border border-rule bg-field px-4 py-3">
+            <div className="border border-rule bg-sheet px-4 py-3">
               <p className="truncate text-body font-semibold text-ink">{closingItem.title}</p>
               <p className="mt-1 text-body-sm text-ink-2">
                 분석을 계속 진행하려면 <strong className="font-semibold text-ink">탭만 닫기</strong>를, 분석 자체를 멈추려면{' '}
-                <strong className="font-semibold text-ink">분석 취소하고 닫기</strong>를 고르세요.
+                <strong className="font-semibold text-ink">취소하고 닫기</strong>를 고르세요.
               </p>
             </div>
           )}

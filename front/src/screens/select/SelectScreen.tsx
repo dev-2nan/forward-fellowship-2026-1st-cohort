@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, FileText, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { NoticeLog } from '../../components/NoticeLog'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
@@ -102,13 +102,26 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
             onPress={(n) => onPick?.(n.noticeId)}
             status={(n) => {
               const tabState = openNotices[n.noticeId]
-              if (tabState === 'running') return <StateText tone="check">다른 탭에서 분석 중</StateText>
-              if (tabState === 'done') return <StateText tone="ok">다른 탭 분석 완료</StateText>
+              if (tabState === 'running')
+                return (
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-caption font-semibold text-track-ink">
+                    <LoaderCircle aria-hidden size={12} strokeWidth={2.5} className="animate-spin" />
+                    다른 탭에서 분석 중
+                  </span>
+                )
+              if (tabState === 'done')
+                return (
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-caption font-semibold text-ink-2">
+                    <Check aria-hidden size={12} strokeWidth={2.5} />
+                    다른 탭 분석 완료
+                  </span>
+                )
               if (tabState === 'open')
-                return received(n) > 0 ? (
-                  <StateText tone="plain">다른 탭 열림 · 파일 {received(n)}개</StateText>
-                ) : (
-                  <StateText tone="plain">다른 탭에 열림</StateText>
+                return (
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-caption font-semibold text-ink-2">
+                    <FileText aria-hidden size={12} strokeWidth={2} className="text-ink-3" />
+                    {received(n) > 0 ? `다른 탭 열림 · 파일 ${received(n)}개` : '다른 탭에 열림'}
+                  </span>
                 )
               return received(n) > 0 ? (
                 <StateText tone="ok">받음 · 파일 {received(n)}개</StateText>

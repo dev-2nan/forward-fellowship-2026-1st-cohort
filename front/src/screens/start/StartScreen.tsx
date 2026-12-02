@@ -55,25 +55,23 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
             1단계에서 찾아 받은 파일이나 3단계에서 직접 올린 파일 모두 같은 기준(팀 설정)으로 적합 판정을 내리고, 결과는 분석 기록에 함께 저장됩니다.
           </Callout>
           {shortlistCount > 0 && onSelectShortlist && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-track bg-track-soft px-5 py-3">
-              <div className="min-w-0">
-                <p className="text-body font-bold text-ink">
-                  2단계에 담아 둔 공고 <span className="font-mono">{shortlistCount}</span>건이 있습니다
-                </p>
-                <p className="mt-0.5 text-caption text-ink-2">
-                  1단계를 다시 거치지 않고 바로 다음 공고를 골라 병렬 분석할 수 있습니다.
-                  {openNoticeCount > 0 && (
-                    <>
-                      {' '}
-                      (다른 탭에 열림 <span className="font-mono font-semibold text-ink">{openNoticeCount}</span>건)
-                    </>
-                  )}
-                </p>
-              </div>
-              <Button variant="primary" size="sm" onClick={onSelectShortlist} trailingIcon={<ArrowRight aria-hidden size={14} />}>
-                2단계 공고 선택 바로 가기
-              </Button>
-            </div>
+            <Callout
+              kind="note"
+              title={`2단계에 담아 둔 공고 ${shortlistCount}건이 있습니다`}
+              action={
+                <Button size="sm" onClick={onSelectShortlist} trailingIcon={<ArrowRight aria-hidden size={14} />}>
+                  2단계 공고 선택 바로 가기
+                </Button>
+              }
+            >
+              1단계를 다시 거치지 않고 바로 다음 공고를 골라 병렬 분석할 수 있습니다.
+              {openNoticeCount > 0 && (
+                <>
+                  {' '}
+                  (다른 탭에 열림 <span className="font-mono font-semibold text-ink">{openNoticeCount}</span>건)
+                </>
+              )}
+            </Callout>
           )}
           <div className="grid w-full min-w-0 grid-cols-2 gap-3">
           {/* 좌측: 1단계부터 시작 */}
