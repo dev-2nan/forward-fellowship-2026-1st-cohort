@@ -52,7 +52,13 @@ from .judging.records import (
     record_dir,
 )
 from .judging.verdict import CompanyCards, find_notice_date, judge_group
-from .llm_client import LLMProvider, run_requests
+from .llm_client import (
+    Cancelled,
+    LLMProvider,
+    current_cancel,
+    run_requests,
+    stop_if_cancelled,
+)
 from .reading.read_files import (
     list_local_files,
     load_documents_by_type,
@@ -396,12 +402,15 @@ def startup_status(
 def run_record(
     workspace_dir: Path | str, record: HistoryRecord, rules: Rules, company: CompanyCards,
     provider_for: Callable[[str], LLMProvider] | None, report: Progress, environment_notes: list[str],
-    refresh: set[str],
+    refresh: set[str], cancel: threading.Event | None = None,
 ) -> JudgmentReport | None:
-    """기록 하나를 판정한다 (모듈 설명의 1~8, 근거 준비는 run_records가 이미 함). 오류가 나면 진행 알림에 남기고 None."""
+    """기록 하나를 판정한다 (모듈 설명의 1~8, 근거 준비는 run_records가 이미 함). 오류가 나면 진행 알림에 남기고 None.
+    cancel이 켜지면 단계 사이·AI 요청마다(기다리는 claude -p는 끄고) 멈추고 진행 알림에 취소로 남긴다 (보고서 없음)."""
     directory = record_dir(workspace_dir, record.record_id)
     usage: list[str] = []
+    current_cancel.set(cancel)   # 이 스레드에서 부르는 AI 요청이 취소를 본다
     try:
+        stop_if_cancelled()
         upload = directory / UPLOAD_DIR
         named_files = [(file, f"{record.name}/{file.relative_to(upload).as_posix()}") for file in list_local_files(upload)]
         input_store = directory / INPUT_STORE_DIR
@@ -410,6 +419,7 @@ def run_record(
 
         documents = load_documents_by_type(input_store, set(rules.requirements.notice_document_types))
         group = make_group(record.name, documents, rules)
+        stop_if_cancelled()
         cards, unread = read_group_requirements(group, rules)
         report.done(READ_REQUIREMENTS, f"공고 문서 {len(group.documents)}개에서 요구 {len(cards)}개")
 
@@ -422,6 +432,7 @@ def run_record(
                     ("요구 종류 AI 미실행" if label_pending else "요구 종류 반영"),
                     State.WAITING if label_pending else State.DONE)
 
+        stop_if_cancelled()
         environment = load_environment_info(workspace_dir)
         result = judge_group(record.record_id, record.name, cards, find_notice_date(group.documents, rules), company,
                              rules, workspace_dir, provider_for, report, environment.built_at if environment else "",
@@ -435,9 +446,13 @@ def run_record(
         llm = LLMUsage(pending=label_pending + result.llm.pending, calls=usage)
         result = result.model_copy(update={"llm": llm, "problems": notes + result.problems, "timing": report.timing(),
                                            "environment_notes": environment_notes})
+        stop_if_cancelled()   # 판정이 끝났어도 보고서를 쓰기 전에 취소했으면 남기지 않는다
         write_model(directory / REPORT_FILE, result)
         report.done(FINISHED, f"판정: {result.verdict}")
         return result
+    except Cancelled:
+        report.emit(FINISHED, "사람이 분석을 취소함", State.CANCELLED)
+        return None
     except Exception as error:  # 한 기록의 실패가 다른 기록을 멈추지 않게 한다
         report.emit(FINISHED, f"오류: {type(error).__name__}: {error}", State.FAILED)
         return None
@@ -485,6 +500,7 @@ def run_records(
     workspace_dir: Path | str, record_ids: list[str], rules: Rules,
     provider_for: Callable[[str], LLMProvider] | None, sink: Sink, source_dir: Path | str | None = None,
     refresh: set[str] | None = None, user: str = "", max_parallel: int = 0,
+    cancels: dict[str, threading.Event] | None = None,
 ) -> dict[str, JudgmentReport | None]:
     """기록들을 동시에 판정한다. 기록 ID → 보고서.
     동시에 도는 수는 max_parallel(내 컴퓨터 설정), 0이면 config judgment.max_parallel_groups.
@@ -493,6 +509,7 @@ def run_records(
     (바뀐 파일만 다시 읽고, 같은 내용의 LLM 결과는 다시 쓴다). source_dir는 이 컴퓨터에서의 자료 폴더 위치이고,
     주지 않으면 환경세팅한 위치를 쓴다. 갱신할 수 없으면(자료 폴더가 없음, 다른 사람이 환경세팅 중) 저장된 카드로
     분석하고 보고서에 남긴다. 이미 자동 판정이 있는 기록이 섞여 있으면 하나도 돌리지 않고 AlreadyAnalyzed.
+    cancels는 기록 ID → 취소 신호 (켜면 그 기록만 멈추고 취소로 남김. 다른 기록은 계속).
     다시 분석한 기록(source_record가 있음)은 refresh와 상관없이 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다
     (같은 공고·같은 설정이면 저장본이 그대로 맞아 이전 판정을 되풀이할 뿐이므로). 파일 추출 저장본과 회사 카드는 그대로 쓴다.
     """
@@ -519,6 +536,7 @@ def run_records(
     company = CompanyCards(load_all_cards(workspace_dir))
     with ThreadPoolExecutor(max_workers=max_parallel or rules.judgment.max_parallel_groups) as pool:
         futures = {record.record_id: pool.submit(run_record, workspace_dir, record, rules, company, provider_for,
-                                                 reports[record.record_id], notes, record_refresh(record, refresh))
+                                                 reports[record.record_id], notes, record_refresh(record, refresh),
+                                                 (cancels or {}).get(record.record_id))
                    for record in records}
         return {record_id: future.result() for record_id, future in futures.items()}

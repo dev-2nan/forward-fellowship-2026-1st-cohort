@@ -90,6 +90,7 @@ EXTENSION_TO_FORMAT = {
     ".txt": "txt",
     ".docx": "docx",
     ".xlsx": "xlsx",
+    ".xlsm": "xlsx",   # 매크로가 든 엑셀: 셀 값은 xlsx와 같이 읽는다
     ".hwpx": "hwpx",
     ".hwp": "hwp",
     ".pdf": "pdf",
