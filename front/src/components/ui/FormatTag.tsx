@@ -1,12 +1,12 @@
-import type { SourceRef } from '../../data/types'
+import type { FormatTagKind } from '../../data/types'
 
 type Props = {
   /** 비어 있으면 받지 않는 형식이다. 형식을 지어 붙이지 않고 점선 "?"(없음)로 그린다 */
-  format?: SourceRef['format']
+  format?: FormatTagKind
   standalone?: boolean
 }
 
-/** 파일 형식 태그(HWP, HWPX, PDF, XLSX, DOCX, TXT). 출처 칩 안에서는 왼쪽 칸이 되고, 단독으로 쓰면 테두리를 두른다. */
+/** 파일 형식 태그(HWP, HWPX, PDF, DOCX, XLSX, XLSM, TXT, ZIP). 출처 칩 안에서는 왼쪽 칸이 되고, 단독으로 쓰면 테두리를 두른다. */
 export function FormatTag({ format, standalone = false }: Props) {
   if (!format)
     return (

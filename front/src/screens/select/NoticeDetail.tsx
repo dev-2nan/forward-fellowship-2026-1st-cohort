@@ -1,6 +1,6 @@
 import { Check, Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { dDay, dateTime, daysLeft, fileFormat, kb } from '../../app/format'
+import { attachmentFormat, dDay, dateTime, daysLeft, kb } from '../../app/format'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Callout } from '../../components/ui/Callout'
@@ -98,7 +98,7 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
 
 /** 파일 한 줄: 형식 태그(모르는 형식은 점선 "?") · 이름 · 오른쪽 덧붙임 */
 function File({ name, right, done }: { name: string; right?: ReactNode; done?: boolean }) {
-  const format = fileFormat(name)
+  const format = attachmentFormat(name)
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 border-b border-rule py-1.5 last:border-b-0">
       <span className="flex h-5">

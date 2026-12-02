@@ -1,9 +1,13 @@
-import type { SourceRef } from '../data/types'
+import type { FormatTagKind, SourceRef } from '../data/types'
 
 const FORMATS: Record<string, SourceRef['format']> = { hwp: 'HWP', hwpx: 'HWPX', pdf: 'PDF', docx: 'DOCX', xlsx: 'XLSX', xlsm: 'XLSM', txt: 'TXT' }
+const ATTACHMENT_FORMATS: Record<string, FormatTagKind> = { ...FORMATS, zip: 'ZIP' }
 
-/** 파일 이름의 확장자로 형식을 정한다. 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
+/** 파일 이름의 확장자로 분석 가능 형식을 정한다. 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
 export const fileFormat = (name: string): SourceRef['format'] | undefined => FORMATS[name.split('.').pop()?.toLowerCase() ?? '']
+
+/** 2단계 공고 첨부 목록용 형식. 분석 가능 형식에 더해 수집기가 자동으로 푸는 ZIP도 표시한다 */
+export const attachmentFormat = (name: string): FormatTagKind | undefined => ATTACHMENT_FORMATS[name.split('.').pop()?.toLowerCase() ?? '']
 
 /** 바이트 → 화면용 크기(KB · MB) */
 export const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`)

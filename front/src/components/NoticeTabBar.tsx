@@ -55,6 +55,21 @@ export function NoticeTabBar({ detached = false }: Props) {
     else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth
   }, [activeId])
 
+  // 탭이 많아 가로로 넘칠 때는 네이티브 스크롤바 대신 마우스 휠로 좌우 이동한다
+  const hasWorkspace = Boolean(workspace)
+  useEffect(() => {
+    if (!hasWorkspace) return
+    const strip = stripRef.current
+    if (!strip) return
+    const onWheel = (e: globalThis.WheelEvent) => {
+      if (strip.scrollWidth <= strip.clientWidth || e.deltaY === 0) return
+      e.preventDefault()
+      strip.scrollLeft += e.deltaY
+    }
+    strip.addEventListener('wheel', onWheel, { passive: false })
+    return () => strip.removeEventListener('wheel', onWheel)
+  }, [hasWorkspace])
+
   if (!workspace) return <WaybillHeader />
 
   const { items, onSelect, onClose, onCancelAndClose, onNew } = workspace
@@ -120,7 +135,10 @@ export function NoticeTabBar({ detached = false }: Props) {
         aria-label="열린 공고 탭"
         className="flex items-end justify-between gap-2 border-b border-ink/20 bg-field px-4 pt-1"
       >
-        <div ref={stripRef} className="relative flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
+        <div
+          ref={stripRef}
+          className="relative -mb-px flex min-w-0 flex-1 items-end gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {items.map((item, i) => {
             const isCurrent = !detached && item.active
             const showClose = items.length > 1 || !item.empty
@@ -138,10 +156,19 @@ export function NoticeTabBar({ detached = false }: Props) {
                 ref={(el) => {
                   tabEls.current[item.id] = el
                 }}
-                className={`flex h-8 shrink-0 items-center border-x border-t transition-colors ${widthCls} ${
+                onMouseDown={(e) => {
+                  // 휠 클릭 시 브라우저 기본 자동 스크롤 커서가 뜨는 것을 막는다
+                  if (showClose && e.button === 1) e.preventDefault()
+                }}
+                onAuxClick={(e) => {
+                  if (!showClose || e.button !== 1) return
+                  e.preventDefault()
+                  requestClose(item)
+                }}
+                className={`flex shrink-0 items-center border-x border-t transition-colors ${widthCls} ${
                   isCurrent
-                    ? '-mb-px border-x-ink/20 border-t-2 border-t-track bg-head text-ink'
-                    : 'border-rule bg-ground text-ink-2 hover:bg-sheet hover:text-ink'
+                    ? 'h-[33px] border-x-ink/20 border-t-2 border-t-track bg-head pb-px text-ink'
+                    : 'mb-px h-8 border-rule bg-ground text-ink-2 hover:bg-sheet hover:text-ink'
                 }`}
               >
                 <button

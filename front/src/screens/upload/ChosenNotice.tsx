@@ -18,7 +18,7 @@ type Props = {
 export function ChosenNotice({ notice, customTitle = '', defaultTitle = '', onCustomTitle, disabled = false }: Props) {
   if (!notice)
     return (
-      <section aria-label="분석할 공고" className="flex min-h-0 flex-col self-start border border-rule bg-sheet">
+      <section aria-label="분석할 공고" className="flex min-h-0 flex-col border border-rule bg-sheet">
         <header className="border-b border-rule px-5 py-3">
           <h2 className="text-headline font-bold text-ink">직접 올린 공고</h2>
           <p className="mt-0.5 text-caption text-ink-3">
@@ -38,7 +38,7 @@ export function ChosenNotice({ notice, customTitle = '', defaultTitle = '', onCu
       </section>
     )
   return (
-    <section aria-label="분석할 공고" className="flex min-h-0 flex-col self-start border border-rule bg-sheet">
+    <section aria-label="분석할 공고" className="flex min-h-0 flex-col border border-rule bg-sheet">
       <header className="border-b border-rule px-5 py-3">
         <h2 className="text-headline font-bold text-ink">{notice.title}</h2>
         <p className="mt-0.5 text-caption text-ink-3">

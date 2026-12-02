@@ -361,7 +361,7 @@ components:
 3단계 업로드. 놓을 자리는 control 실선 + field 면, 끌어 오는 동안만 track 윤곽 + track-soft. 받는 형식을 FormatTag로 나열하고 보조 버튼 "파일 고르기"를 둔다. 파일 줄: 형식 태그 | 파일명 | 크기(고정폭) | 상태 | (빼기). 상태는 올릴 준비(파일 올림 아이콘, 어디서 온 파일인지) · 읽는 중 · 추출 완료 · 읽지 못함. 읽지 못한 파일은 fail 글자와 경고 아이콘으로 원인과 할 일을 적는다. `onRemove`를 주면 줄 끝에 "빼기"(줄 높이에 맞춘 밑줄 글자 버튼)가 생기고, 올리는 동안(`disabled`)은 더하기 · 빼기를 막는다.
 
 ### Format Tag (`FormatTag.tsx`)
-원본 파일 형식(HWP · HWPX · PDF · DOCX · XLSX · XLSM · TXT), Mono 11px 600, field 바탕. 출처 칩의 맨 앞 칸이거나, 단독(`standalone`)이면 1px rule 테두리와 2px 모서리. **형식을 모르면**(`format` 없음: zip, pptx 등) 형식을 지어 붙이지 않고 점선 missing 테두리의 "?"(없음)를 그린다. 2단계 첨부 목록과 3단계 파일 줄이 이 한 부품을 쓴다.
+원본 파일 형식(HWP · HWPX · PDF · DOCX · XLSX · XLSM · TXT, 그리고 2단계 공고 첨부의 ZIP), Mono 11px 600, field 바탕. 출처 칩의 맨 앞 칸이거나, 단독(`standalone`)이면 1px rule 테두리와 2px 모서리. **형식을 모르면**(`format` 없음: pptx 등) 형식을 지어 붙이지 않고 점선 missing 테두리의 "?"(없음)를 그린다. 2단계 첨부 목록과 3단계 파일 줄이 이 한 부품을 쓴다.
 
 ### Field Row (`FieldRow.tsx`)
 라벨 · 값 한 줄(`<dl>` 안). 왼쪽 88px 칸에 11px 라벨(FieldLabel), 오른쪽에 14px 값과 덧붙임(출처 칩 등)을 위에서 아래로. 줄 여백 10px 20px, 줄 사이 1px rule. 값이 없으면 "공고일 없음"처럼 ink-3 글자로 비어 있다고 적는다("—"로 메우지 않는다). 3단계 "읽어 낸 공고 정보"와 2단계 "고른 공고" 칸이 함께 쓴다.
