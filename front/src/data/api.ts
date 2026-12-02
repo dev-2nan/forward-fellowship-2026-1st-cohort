@@ -152,16 +152,24 @@ export type CollectorSettings = {
   /** 키 만료일(YYYY-MM-DD)과 남은 날. 넣지 않았으면 없다 */
   keyExpiry?: string
   daysLeft?: number
-  /** 공고 파일을 받아 두는 폴더 */
+  /** 직접 지정한 저장 폴더(받는 방식이 custom 일 때 쓴다) */
   downloadDir: string
+  /** 받는 곳. auto: 자료 폴더/검토할 공고 폴더(팀 설정, 예: 06_성능테스트)로 자동 · custom: downloadDir.
+   *  path 는 지금 실제로 받는 곳. 자동인데 자료 폴더를 아직 정하지 않았거나 분석 백엔드가 꺼져 있으면
+   *  fallback 이 참이고 수집기의 나라장터_공고 폴더에 받으며, autoProblem 에 이유가 있다 */
+  download: DownloadPlace
   /** 오늘(한국 시각) 나라장터 API 를 부른 횟수와 하루 한도 */
   usage: { today: number; limit: number }
 }
+
+export type DownloadMode = 'auto' | 'custom'
+export type DownloadPlace = { mode: DownloadMode; path: string; autoPath?: string; autoProblem?: string; fallback: boolean }
 
 export async function fetchCollectorSettings(): Promise<CollectorSettings> {
   type Raw = {
     sources: { id: string; has_key: boolean; key_expiry?: string | null; days_left?: number | null }[]
     download_dir: string
+    download?: { mode: DownloadMode; path: string; auto_path?: string | null; auto_problem?: string | null; fallback?: boolean }
     api_usage: { today: number; limit: number }
   }
   const d = await call<Raw>('/api/state')
@@ -171,12 +179,16 @@ export async function fetchCollectorSettings(): Promise<CollectorSettings> {
     keyExpiry: g2b?.key_expiry ?? undefined,
     daysLeft: g2b?.days_left ?? undefined,
     downloadDir: d.download_dir,
+    // 예전 수집기(받는 방식이 없던 버전)는 직접 지정으로 본다
+    download: d.download
+      ? { mode: d.download.mode, path: d.download.path, autoPath: d.download.auto_path ?? undefined, autoProblem: d.download.auto_problem ?? undefined, fallback: !!d.download.fallback }
+      : { mode: 'custom', path: d.download_dir, fallback: false },
     usage: d.api_usage,
   }
 }
 
 /** 저장할 것만 담는다. apiKey 를 비우면 저장된 키를 그대로 둔다. keyExpiry 를 빈 글자로 주면 만료일을 지운다 */
-export type CollectorSettingsInput = { apiKey?: string; keyExpiry?: string; dailyLimit?: number; downloadDir?: string }
+export type CollectorSettingsInput = { apiKey?: string; keyExpiry?: string; dailyLimit?: number; downloadDir?: string; downloadMode?: DownloadMode }
 
 /** 나라장터 설정 저장(POST /api/settings). 새 키는 수집기가 바로 나라장터에 확인하고, 아직 통하지 않으면 저장한 뒤 warning 을 준다(막 승인된 키는 1~2시간 뒤 통함) */
 export async function saveCollectorSettings(s: CollectorSettingsInput): Promise<{ warning?: string }> {
@@ -186,6 +198,7 @@ export async function saveCollectorSettings(s: CollectorSettingsInput): Promise<
     ...(s.keyExpiry !== undefined ? { key_expiry: s.keyExpiry } : {}),
     ...(s.dailyLimit !== undefined ? { api_daily_limit: s.dailyLimit } : {}),
     ...(s.downloadDir ? { download_dir: s.downloadDir } : {}),
+    ...(s.downloadMode ? { download_mode: s.downloadMode } : {}),
   })
   return { warning: d.warning ?? undefined }
 }

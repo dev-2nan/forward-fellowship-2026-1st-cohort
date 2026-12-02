@@ -5,8 +5,10 @@ import { SettingsShell } from '../../components/SettingsShell'
 import { StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
+import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
+import { FieldLabel } from '../../components/ui/FieldLabel'
 import { TextField } from '../../components/ui/TextField'
-import type { CollectorSettings, CollectorSettingsInput } from '../../data/api'
+import type { CollectorSettings, CollectorSettingsInput, DownloadMode } from '../../data/api'
 
 type Props = {
   /** 수집기 상태(GET /api/state). 불러오기 전이거나 수집기가 꺼져 있으면 없다 */
@@ -34,6 +36,7 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
   const [apiKey, setApiKey] = useState('')
   const [expiry, setExpiry] = useState(settings?.keyExpiry ?? '')
   const [dir, setDir] = useState(settings?.downloadDir ?? '')
+  const [mode, setMode] = useState<DownloadMode>(settings?.download.mode ?? 'auto')
   const [limit, setLimit] = useState(settings ? String(settings.usage.limit) : '')
   const [picking, setPicking] = useState(false)
 
@@ -41,7 +44,8 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
     ? {
         apiKey: apiKey.trim() !== '',
         expiry: expiry.trim() !== (settings.keyExpiry ?? ''),
-        dir: dir.trim() !== settings.downloadDir,
+        dir: mode === 'custom' && dir.trim() !== settings.downloadDir,
+        mode: mode !== settings.download.mode,
         limit: limit.trim() !== String(settings.usage.limit),
       }
     : undefined
@@ -55,6 +59,7 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
       apiKey: changed.apiKey ? apiKey.trim() : undefined,
       keyExpiry: changed.expiry ? expiry.trim() : undefined,
       downloadDir: changed.dir ? dir.trim() : undefined,
+      downloadMode: changed.mode ? mode : undefined,
       dailyLimit: changed.limit ? limitNumber : undefined,
     })
   }
@@ -142,20 +147,35 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
                   hint={expiryHint(settings)}
                   onChange={(e) => setExpiry(e.target.value)}
                 />
-                <TextField
-                  label="공고 파일 저장 폴더"
-                  mono
-                  value={dir}
-                  hint="2단계에서 받은 첨부파일이 이 폴더 아래 '공고명_마감일' 폴더에 쌓여요."
-                  trailing={
-                    onPick && (
-                      <Button onClick={() => void pick()} disabled={picking} icon={<FolderOpen aria-hidden size={15} />}>
-                        {picking ? '창에서 고르는 중…' : '폴더 고르기'}
-                      </Button>
-                    )
-                  }
-                  onChange={(e) => setDir(e.target.value)}
-                />
+                <div className="flex flex-col gap-2">
+                  <ChoiceGroup<DownloadMode>
+                    legend="공고 파일 받는 곳"
+                    options={[
+                      { value: 'auto', label: '검토할 공고 폴더로 자동' },
+                      { value: 'custom', label: '직접 지정' },
+                    ]}
+                    value={mode}
+                    onChange={setMode}
+                  />
+                  {mode === 'auto' ? (
+                    <AutoPlace settings={settings} />
+                  ) : (
+                    <TextField
+                      label="공고 파일 저장 폴더"
+                      mono
+                      value={dir}
+                      hint="2단계에서 받은 첨부파일이 이 폴더 아래 '공고명_마감일' 폴더에 쌓여요."
+                      trailing={
+                        onPick && (
+                          <Button onClick={() => void pick()} disabled={picking} icon={<FolderOpen aria-hidden size={15} />}>
+                            {picking ? '창에서 고르는 중…' : '폴더 고르기'}
+                          </Button>
+                        )
+                      }
+                      onChange={(e) => setDir(e.target.value)}
+                    />
+                  )}
+                </div>
                 <TextField
                   label="하루 API 호출 한도"
                   type="number"
@@ -173,6 +193,28 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
         </div>
       </WorkArea>
     </SettingsShell>
+  )
+}
+
+/** 자동: 자료 폴더(내 컴퓨터 설정) 아래 검토할 공고 폴더(팀 설정). 분석 백엔드가 이 폴더의 공고 폴더를 분석 대상으로 읽는다.
+ *  아직 그 폴더를 알 수 없으면(자료 폴더 없음 · 분석 백엔드 꺼짐) 수집기의 나라장터_공고에 받는다는 것과 이유를 알린다. */
+function AutoPlace({ settings }: { settings: CollectorSettings }) {
+  const d = settings.download
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <FieldLabel>지금 받는 곳</FieldLabel>
+        <p className="mt-0.5 font-mono text-body break-all text-ink">{d.autoPath ?? d.path}</p>
+        <p className="mt-1 text-caption text-ink-3">
+          자료 폴더(내 컴퓨터 설정) 아래 팀 설정의 검토할 공고 폴더예요. 공고마다 '공고명_마감일' 폴더가 생기고, 분석 백엔드가 그 폴더를 공고 하나로 읽어요. 팀 설정에서 폴더 이름을 바꾸면 따라가요.
+        </p>
+      </div>
+      {d.fallback && (
+        <Callout kind="note" title="자료 폴더를 정하면 검토할 공고 폴더로 받습니다">
+          {d.autoProblem} 그동안은 수집기의 나라장터_공고 폴더({d.path})에 받아요.
+        </Callout>
+      )}
+    </div>
   )
 }
 
