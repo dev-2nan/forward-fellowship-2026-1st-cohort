@@ -1,9 +1,10 @@
-import { CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cardDifferences, cardLabel, cardSources, decidedBy, evalFields, evalPoints, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardDifferences, cardLabel, cardSources, decidedBy, evalFields, evalPoints, formatDifferences, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
+import { StateText } from '../../components/ui/StateText'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { VerdictReason, VerdictSummary } from '../../components/VerdictSummary'
 import type { EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, UsefulCard } from '../../data/back/types'
@@ -97,9 +98,10 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
         <span className="shrink-0 text-caption text-ink-3">{card.origin || card.category}</span>
       </div>
       {diffs.length > 0 && (
-        <p className="mt-1 text-caption text-check">
-          다른 자료와 값 차이:{' '}
-          {diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')}
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
+          <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
+          <StateText tone="check">다른 자료와 값 차이</StateText>
+          <span>{formatDifferences(diffs)}</span>
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap gap-1.5">

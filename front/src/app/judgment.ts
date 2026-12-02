@@ -84,6 +84,10 @@ export type CardDifference = { kind?: string; field?: string; other_value?: unkn
 /** 다른 자료와 값이 다른 항목들(card.differences). 예: 실적증명서와 엑셀 정리의 기간 차이 */
 export const cardDifferences = (c: UsefulCard) => ((c.card as { differences?: CardDifference[] } | undefined)?.differences ?? []) as CardDifference[]
 
+/** 다른 자료와 값이 다른 항목들을 한 줄 설명으로 잇는다 */
+export const formatDifferences = (diffs: CardDifference[]) =>
+  diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')
+
 /** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
 export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
   if (x.type === '정량' && x.max_points != null) return `${x.expected_points ?? '-'} / ${x.max_points}점`

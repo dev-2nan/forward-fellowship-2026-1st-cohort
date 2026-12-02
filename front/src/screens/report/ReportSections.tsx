@@ -1,7 +1,9 @@
+import { CircleAlert } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, sourceRef, STATUS_MARK } from '../../app/judgment'
+import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, formatDifferences, sourceRef, STATUS_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { SourceChip } from '../../components/ui/SourceChip'
+import { StateText } from '../../components/ui/StateText'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Tabs } from '../../components/ui/Tabs'
 import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult, UsefulCard } from '../../data/back/types'
@@ -201,9 +203,10 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
                       </p>
                     )}
                     {diffs.length > 0 && (
-                      <p className="mt-1 text-caption leading-relaxed text-check">
-                        다른 자료와 값 차이:{' '}
-                        {diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')}
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
+                        <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
+                        <StateText tone="check">다른 자료와 값 차이</StateText>
+                        <span>{formatDifferences(diffs)}</span>
                       </p>
                     )}
                     <div className="mt-1.5 flex flex-wrap gap-1.5">

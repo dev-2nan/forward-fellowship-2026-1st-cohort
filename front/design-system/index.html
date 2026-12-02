@@ -327,7 +327,7 @@ import { SourceChip } from '../components/SourceChip'
   <div class="kind">원자 · src/components/ui/FormatTag.tsx</div>
   <h2>FormatTag</h2>
   <p class="lead">원본 파일 형식. 출처 칩의 맨 앞 칸으로 쓰고, 파일 업로드에서는 테두리를 두른 단독 태그(<code>standalone</code>)로 쓴다.</p>
-  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span><span class="ftag solo" style="border-style:dashed;border-color:var(--color-missing);color:var(--color-missing);background:transparent">?</span></div></div>
+  <div class="canvas sheet"><div class="row"><span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">XLSX</span><span class="ftag solo">DOCX</span><span class="ftag solo">TXT</span><span class="ftag solo" style="border-style:dashed;border-color:var(--color-missing);color:var(--color-missing);background:transparent">?</span></div></div>
   <table class="spec"><tbody><tr><td>글자</td><td class="v">Mono 11px 600 · 자간 0.025em</td><td>field 바탕, 오른쪽 1px rule</td></tr>
     <tr><td>모르는 형식</td><td class="v">format 없음 → 점선 "?"</td><td>zip · pptx처럼 받지 않는 형식. 형식을 지어 붙이지 않는다(점선은 "없음"에만). 2단계 첨부 목록과 3단계 파일 줄이 같은 부품을 쓴다</td></tr></tbody></table>
 </section>
@@ -648,7 +648,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="recordlog">
   <div class="kind">유기체 · src/screens/history/RecordLog.tsx</div>
   <h2>RecordLog</h2>
-  <p class="lead">분석 기록 목록(#/history). 판정 기록 · 공고 목록과 같은 줄 문법. 상태는 백엔드 글자 그대로이고 실행 중만 주황 회전, 오류만 fail. 줄 높이 64px로 맞춘다. 줄을 누르면 그 기록이 와 있는 단계(처리 중 · 4단계 · 5단계)로 연다. 아래 시각 · 걸린 시간은 예시.</p>
+  <p class="lead">분석 기록 목록(#/history). 판정 기록 · 공고 목록과 같은 줄 문법. 상태는 백엔드 글자 그대로이고 실행 중만 주황 회전, 오류만 fail. 줄 높이 64px로 맞춘다. 줄을 누르면 그 기록이 와 있는 단계(처리 중 · 4단계 · 5단계)로 열고, 왼쪽 체크박스(다중 선택)와 오른쪽 단건 삭제 버튼 · 확인 팝업(DeleteConfirmDialog)으로 불필요한 기록을 삭제한다(실행 중 기록은 비활성). 아래 시각 · 걸린 시간은 예시.</p>
   <div class="canvas flush"><div class="log">
     <div class="log-cols log-head" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span>넣은 시각</span><span>공고 · 파일</span><span>상태</span><span>자동 판정</span><span>최종 판정</span><span>걸린 시간</span></div>
     <div class="log-cols log-row" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span class="mono">12-01 13:35</span><span class="t">2027년 직업교육훈련 시스템 운영 프로그램 관리용역</span><span>사람 판단 대기</span><span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></span><span>저장 전</span><span class="mono">3분 34초</span></div>
@@ -663,7 +663,7 @@ import { SourceChip } from '../components/SourceChip'
   <h2>FileDrop</h2>
   <p class="lead">3단계 공고 파일 업로드. 놓을 자리는 실선(점선은 "없음" 전용)이고, 끌어 오는 동안만 주황으로 바뀐다. 읽지 못한 파일은 숨기지 않고 원인과 할 일을 적는다.</p>
   <div class="canvas"><div class="fd">
-    <div class="fd-zone"><svg class="i" data-i="upload" style="width:20px;height:20px;color:var(--color-ink-2)"></svg><b>입찰공고문 · 제안요청서 · 제출서식을 끌어 놓으세요</b><div class="fmts">받는 형식 <span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">DOCX</span><span class="ftag solo">XLSX</span></div><button class="btn btn-secondary">파일 고르기</button></div>
+    <div class="fd-zone"><svg class="i" data-i="upload" style="width:20px;height:20px;color:var(--color-ink-2)"></svg><b>입찰공고문 · 제안요청서 · 제출서식을 끌어 놓으세요</b><div class="fmts">받는 형식 <span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">DOCX</span><span class="ftag solo">XLSX</span><span class="ftag solo">TXT</span></div><button class="btn btn-secondary">파일 고르기</button></div>
     <div class="fd-row"><span class="ftag solo">HWP</span><span>입찰공고문(유의서 포함).hwp</span><span class="sz">412KB</span><span class="st"><svg class="i" data-i="done"></svg>요건 5건 추출</span></div>
     <div class="fd-row"><span class="ftag solo">HWPX</span><span>제안요청서.hwpx</span><span class="sz">1.2MB</span><span class="st cur"><svg class="i" data-i="loader"></svg>텍스트 추출 중</span></div>
     <div class="fd-row"><span class="ftag solo">HWP</span><span>제출서식.hwp</span><span class="sz">96KB</span><span class="st err"><svg class="i" data-i="alert"></svg>암호가 걸린 파일 · 암호를 풀고 다시 올리세요</span></div>
@@ -710,7 +710,7 @@ import { SourceChip } from '../components/SourceChip'
   <table class="spec"><thead><tr><th>화면</th><th>작업 영역</th><th>규칙</th></tr></thead><tbody>
     <tr><td>공고 분석 시작 (#/start)</td><td class="v">Callout note + 1단계 · 3단계 2단 시작 카드</td><td>기본 진입 화면. 좌측 1단계(공고 탐색) · 우측 3단계(파일 바로 업로드)를 대등한 Secondary 버튼으로 제공, 3단계 직행 시 TrackBar 1·2단계는 점선 "건너뜀"</td></tr>
     <tr><td>처음 실행 확인 · 설정 (#/setup · 팝업)</td><td class="v">ui/Dialog(헤더 "설정") 또는 PageFrame · 준비 확인 / 팀 설정 / 공고 수집 3탭</td><td>헤더 "설정"이나 화면 내 설정 링크는 작업 화면을 유지한 채 평면 서식 팝업(ink/45 가림막, 1px ink 테두리, 우상단 × · Esc 닫기)으로 연다. 준비 상태는 판정이 아니라 상태색 · 도장을 쓰지 않는다(✓ 됨 · ⓘ 할 일 · 대기). 폴더 칸은 "폴더 고르기"와 입력 중 확인</td></tr>
-    <tr><td>분석 기록 (#/history)</td><td class="v">RecordLog</td><td>기록을 열면 운송장 칸은 기록 이름만, 나머지는 "공고문 확인 전". 진행 노선 시각은 분석 시작 때 저장해 둔 실제 시각, 없으면 비워 둔다(예시 시각 금지)</td></tr>
+    <tr><td>분석 기록 (#/history)</td><td class="v">RecordLog + DeleteConfirmDialog</td><td>기록을 열면 운송장 칸은 기록 이름만, 나머지는 "공고문 확인 전". 진행 노선 시각은 분석 시작 때 저장해 둔 실제 시각, 없으면 비워 둔다(예시 시각 금지). 단건 · 다중 선택 삭제 시 확인 팝업(5건 이상 스크롤)으로 확인하며 실행 중 기록은 비활성</td></tr>
   </tbody></table>
 </section>
 
