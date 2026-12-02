@@ -9,6 +9,8 @@ export type TabLiveStatus = {
   progress?: string
   /** 완료 시 표시할 판정 (최종 판정 우선, 없으면 자동 판정) */
   verdict?: Verdict
+  /** 사용자가 이 기록의 분석 취소를 요청해 중단 대기 중인지 */
+  cancelling?: boolean
 }
 
 export type WorkspaceTabItem = {
@@ -25,6 +27,8 @@ export type WorkspaceTabs = {
   items: WorkspaceTabItem[]
   onSelect: (tabId: string) => void
   onClose: (tabId: string) => void
+  /** 실행 중인 탭을 "분석 취소하고 닫기" 할 때 호출 */
+  onCancelAndClose?: (tabId: string) => Promise<void>
   onNew: () => void
 }
 

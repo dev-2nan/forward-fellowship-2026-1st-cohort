@@ -91,6 +91,12 @@ export default function App() {
               go('upload')
             }}
             onHistory={() => go('history')}
+            shortlistCount={flow.shortlist.length}
+            openNoticeCount={flow.shortlist.filter((n) => Boolean(flow.openNotices[n.noticeId])).length}
+            onSelectShortlist={() => {
+              flow.startSelect()
+              go('select')
+            }}
           />
         )
       case 'setup':
@@ -102,7 +108,7 @@ export default function App() {
       case 'history':
         return (
           <HistoryScreen
-            onSearch={() => flow.newTab()}
+            onSearch={flow.openFreshTab}
             onDeleted={flow.forgetRecords}
             onOpen={(s) => {
               const target = openTarget(s)
@@ -122,6 +128,7 @@ export default function App() {
             onPick={flow.pick}
             downloads={flow.downloads}
             onDownloaded={flow.setDownload}
+            openNotices={flow.openNotices}
             onBack={() => go('search')}
             onNext={(n) => {
               flow.choose(n)
@@ -147,6 +154,10 @@ export default function App() {
           <JudgingScreen
             key={flow.recordId ?? flow.activeTabId}
             recordId={flow.recordId}
+            cancelling={flow.cancelling}
+            onCancelRequested={flow.markCancelling}
+            onCancelFailed={flow.unmarkCancelling}
+            otherRunningCount={flow.otherRunningCount}
             onNext={() => go('judge')}
             onBack={() => go('upload')}
             onAgain={again}

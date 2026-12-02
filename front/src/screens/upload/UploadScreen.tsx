@@ -193,7 +193,14 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
             }}
             disabled={busy !== undefined}
           />
-          {onBatchStarted && <FolderBatchCard onBatchStarted={onBatchStarted} disabled={busy !== undefined} />}
+          {onBatchStarted && (
+            <FolderBatchCard
+              onBatchStarted={onBatchStarted}
+              disabled={busy !== undefined}
+              primary={ready.length === 0}
+              defaultCollapsed={Boolean(effectiveNotice)}
+            />
+          )}
         </div>
       </WorkArea>
     </StepFrame>

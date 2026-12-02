@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { cancelRecord } from '../data/back/api'
 import type { HistoryRecord, RecordSummary, Review } from '../data/back/types'
 import type { DownloadResult, FoundNotice, HeaderNotice, SearchResult } from '../data/types'
 import type { Current, WorkspaceTabItem } from './current'
@@ -82,6 +83,8 @@ export function useFlow(route: Route) {
   const [downloads, setDownloads] = useStoredState<Record<string, DownloadResult>>('downloads', {})
   const [tabs, setTabs] = useStoredState<NoticeTab[]>('tabs', [INITIAL_TAB])
   const [activeTabId, setActiveTabId] = useStoredState<string>('activeTab', INITIAL_TAB.id)
+  /** 사용자가 취소를 요청해 중단 대기 중인 기록 ID 목록(탭을 오가도 유지된다) */
+  const [cancellingIds, setCancellingIds] = useStoredState<string[]>('cancelling', [])
 
   const activeTab = useMemo(() => tabs.find((t) => t.id === activeTabId) ?? tabs[0] ?? INITIAL_TAB, [tabs, activeTabId])
 
@@ -124,12 +127,13 @@ export function useFlow(route: Route) {
   )
   const statuses = useTabStatuses(tabRecordIds, handleCompleted)
 
-  // 현재 탭의 경로와 단계 도달 시각을 동기화한다(렌더 단계에서 바로 보정해 추가 효과를 피한다)
-  const [syncKey, setSyncKey] = useState('')
-  const curSyncKey = `${activeTab.id}:${route}`
-  if (syncKey !== curSyncKey) {
-    setSyncKey(curSyncKey)
-    if (isTabRoute(route) && !(route === 'start' && (activeTab.chosen || activeTab.recordId))) {
+  // 같은 탭 안에서 경로가 바뀌었을 때(또는 최초 진입 시)만 현재 탭의 경로와 단계 도달 시각을 동기화한다.
+  // 탭 전환으로 activeTab.id 가 바뀐 직후에는 이전 탭의 route 로 새 탭의 경로·시각을 덮어쓰지 않는다.
+  const [syncPrev, setSyncPrev] = useState<{ tabId: string; route: Route }>()
+  if (!syncPrev || syncPrev.tabId !== activeTab.id || syncPrev.route !== route) {
+    const switchedTab = Boolean(syncPrev && syncPrev.tabId !== activeTab.id)
+    setSyncPrev({ tabId: activeTab.id, route })
+    if (!switchedTab && isTabRoute(route) && !(route === 'start' && (activeTab.chosen || activeTab.recordId))) {
       const stepKey = STEP_OF[route]
       setTabs((prev) =>
         prev.map((t) => {
@@ -179,6 +183,22 @@ export function useFlow(route: Route) {
     go('start')
   }, [setActiveTabId, setTabs])
 
+  const markCancelling = useCallback(
+    (recordId: string) => {
+      setCancellingIds((prev) => (prev.includes(recordId) ? prev : [...prev, recordId]))
+    },
+    [setCancellingIds],
+  )
+
+  const unmarkCancelling = useCallback(
+    (recordId: string) => {
+      setCancellingIds((prev) => (prev.includes(recordId) ? prev.filter((id) => id !== recordId) : prev))
+    },
+    [setCancellingIds],
+  )
+
+  const cancellingSet = useMemo(() => new Set(cancellingIds), [cancellingIds])
+
   const closeTab = useCallback(
     (tabId: string) => {
       const idx = tabs.findIndex((t) => t.id === tabId)
@@ -201,23 +221,79 @@ export function useFlow(route: Route) {
     [activeTab.id, route, setActiveTabId, setTabs, tabs],
   )
 
+  /** 실행 중인 탭의 × 팝업에서 "분석 취소하고 닫기"를 골랐을 때 */
+  const cancelAndCloseTab = useCallback(
+    async (tabId: string) => {
+      const target = tabs.find((t) => t.id === tabId)
+      if (target?.recordId) {
+        await cancelRecord(target.recordId)
+        markCancelling(target.recordId)
+      }
+      closeTab(tabId)
+    },
+    [closeTab, markCancelling, tabs],
+  )
+
+  /** 분석 기록 등 전역 화면에서 "새 공고 분석"을 누를 때: 이미 열린 빈 시작 탭이 있으면 재사용한다 */
+  const openFreshTab = useCallback(() => {
+    const emptyStart = tabs.find((t) => !t.chosen && !t.recordId && t.route === 'start')
+    if (emptyStart) {
+      setActiveTabId(emptyStart.id)
+      go('start')
+      return
+    }
+    newTab()
+  }, [newTab, setActiveTabId, tabs])
+
   const workspaceItems: WorkspaceTabItem[] = useMemo(
     () =>
       tabs.map((t) => {
         const active = t.id === activeTab.id
         const { title, empty } = tabLabel(t, active, picked)
         const live = t.recordId ? statuses[t.recordId] : undefined
-        const status =
-          live ??
-          (t.savedReview && t.savedReview.recordId === t.recordId
-            ? { state: 'done' as const, verdict: t.savedReview.review.final_verdict }
-            : t.route === 'judging' && t.recordId
-              ? { state: 'running' as const }
-              : undefined)
+        const savedVerdict = t.savedReview && t.savedReview.recordId === t.recordId ? t.savedReview.review.final_verdict : undefined
+        const baseStatus = savedVerdict
+          ? { state: 'done' as const, verdict: savedVerdict }
+          : (live ?? (t.route === 'judging' && t.recordId ? { state: 'running' as const } : undefined))
+        const isPendingCancel = Boolean(
+          t.recordId && cancellingSet.has(t.recordId) && (baseStatus?.state === 'running' || baseStatus?.state === 'waiting'),
+        )
+        const status = baseStatus ? (isPendingCancel ? { ...baseStatus, cancelling: true } : baseStatus) : undefined
         return { id: t.id, title, empty, active, recordId: t.recordId, status }
       }),
-    [activeTab.id, picked, statuses, tabs],
+    [activeTab.id, cancellingSet, picked, statuses, tabs],
   )
+
+  /** 현재 활성 탭 외에 실행 중(대기 포함)인 다른 공고 탭 수 — 4단계 대기열 안내에 쓴다 */
+  const otherRunningCount = useMemo(
+    () =>
+      workspaceItems.filter(
+        (item) =>
+          !item.active &&
+          item.status &&
+          (item.status.state === 'running' || item.status.state === 'waiting') &&
+          !item.status.cancelling,
+      ).length,
+    [workspaceItems],
+  )
+
+  /** 2단계 목록에서 이미 다른 탭에 열려 있거나 분석 중인 공고를 표시하기 위한 맵(noticeId → 상태) */
+  const openNotices = useMemo(() => {
+    const map: Record<string, 'running' | 'done' | 'open'> = {}
+    for (const t of tabs) {
+      if (t.id === activeTab.id || !t.chosen) continue
+      const live = t.recordId ? statuses[t.recordId] : undefined
+      const state: 'running' | 'done' | 'open' =
+        live?.state === 'running' || live?.state === 'waiting' || (t.route === 'judging' && t.recordId && !live)
+          ? 'running'
+          : live?.state === 'done' || (t.savedReview && t.savedReview.recordId === t.recordId)
+            ? 'done'
+            : 'open'
+      const prev = map[t.chosen.noticeId]
+      if (!prev || state === 'running' || (state === 'done' && prev === 'open')) map[t.chosen.noticeId] = state
+    }
+    return map
+  }, [activeTab.id, statuses, tabs])
 
   const current: Current = {
     notice,
@@ -227,6 +303,7 @@ export function useFlow(route: Route) {
       items: workspaceItems,
       onSelect: selectTab,
       onClose: closeTab,
+      onCancelAndClose: cancelAndCloseTab,
       onNew: newTab,
     },
   }
@@ -246,7 +323,13 @@ export function useFlow(route: Route) {
     recordId: activeTab.recordId,
     uploadSession: activeTab.uploadSession,
     savedReview: activeTab.savedReview,
+    cancelling: Boolean(activeTab.recordId && cancellingSet.has(activeTab.recordId)),
+    otherRunningCount,
+    openNotices,
+    markCancelling,
+    unmarkCancelling,
     newTab,
+    openFreshTab,
     selectTab,
     closeTab,
     saveReview: (review: Review) => {
@@ -337,16 +420,49 @@ export function useFlow(route: Route) {
         ),
       )
     },
-    /** 1단계(공고 탐색)부터 시작 */
+    /** 1단계(공고 탐색)부터 시작. 현재 탭에 이미 다른 공고나 분석 기록이 묶여 있으면 새 탭으로 연다 */
     startSearch: () => {
+      if (activeTab.chosen || activeTab.recordId) {
+        const created = makeTab('search', { stamps: { search: { time: stampNow() } } })
+        setTabs((prev) => [...prev, created])
+        setActiveTabId(created.id)
+        return
+      }
       updateActive((t) => ({
         ...t,
         route: 'search',
-        stamps: t.stamps.search?.skipped ? { search: { time: stampNow() } } : t.stamps,
+        stamps: t.stamps.search?.skipped || !t.stamps.search ? { ...t.stamps, search: { time: stampNow() } } : t.stamps,
       }))
     },
-    /** 1·2단계를 건너뛰고 3단계(파일 바로 업로드)부터 시작 */
+    /** 2단계(담아 둔 공고 선택)로 바로 이동. 현재 탭에 다른 공고·기록이 있으면 새 탭으로 연다 */
+    startSelect: () => {
+      const now = stampNow()
+      const stamps: Partial<StepStamps> = { search: { time: now }, select: { time: now } }
+      if (activeTab.chosen || activeTab.recordId) {
+        const created = makeTab('select', { stamps })
+        setTabs((prev) => [...prev, created])
+        setActiveTabId(created.id)
+        return
+      }
+      updateActive((t) => ({
+        ...t,
+        route: 'select',
+        stamps: { ...t.stamps, search: t.stamps.search && !t.stamps.search.skipped ? t.stamps.search : { time: now }, select: { time: now } },
+      }))
+    },
+    /** 1·2단계를 건너뛰고 3단계(파일 바로 업로드)부터 시작. 현재 탭에 이미 공고·기록이 있으면 새 탭으로 연다 */
     startDirectUpload: () => {
+      const stamps: Partial<StepStamps> = {
+        search: { time: '', skipped: true },
+        select: { time: '', skipped: true },
+        upload: { time: stampNow() },
+      }
+      if (activeTab.chosen || activeTab.recordId) {
+        const created = makeTab('upload', { stamps })
+        setTabs((prev) => [...prev, created])
+        setActiveTabId(created.id)
+        return
+      }
       updateActive((t) => ({
         ...t,
         route: 'upload',
@@ -355,11 +471,7 @@ export function useFlow(route: Route) {
         opened: undefined,
         savedReview: undefined,
         uploadSession: t.uploadSession + 1,
-        stamps: {
-          search: { time: '', skipped: true },
-          select: { time: '', skipped: true },
-          upload: { time: stampNow() },
-        },
+        stamps,
       }))
     },
     choose: (n: FoundNotice) => {

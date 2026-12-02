@@ -1,4 +1,4 @@
-import { ArrowRight, Check, FolderOpen, FolderSearch, LoaderCircle } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, FolderOpen, FolderSearch, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { dateTime } from '../../app/format'
 import { ensureReady, NotReady } from '../../app/ready'
@@ -14,6 +14,17 @@ type Props = {
   onBatchStarted?: (created: HistoryRecord[]) => void
   /** 상위 화면에서 업로드/시작이 도는 중이면 잠근다 */
   disabled?: boolean
+  /** 단건 업로드 파일이 없을 때만 폴더 시작 버튼을 주황 primary 로 강조한다(화면당 primary 1개 유지) */
+  primary?: boolean
+  /** 2단계에서 공고 1건을 골라 내려왔을 때는 기본 접힘 상태로 두고 필요할 때 펼친다 */
+  defaultCollapsed?: boolean
+}
+
+function pastLabel(status?: string): string {
+  if (!status) return '이전 기록 있음'
+  if (status === '실행 중') return '분석 중'
+  if (status === '대기' || status === '취소됨' || status === '오류') return `이전 기록 · ${status}`
+  return `이미 분석함 · ${status}`
 }
 
 function Box({ checked }: { checked: boolean }) {
@@ -29,13 +40,17 @@ function Box({ checked }: { checked: boolean }) {
   )
 }
 
+/** 폴더 그룹 안의 실제 읽을 수 있는 파일 수(g.files 에는 미지원 파일도 포함된다) */
+const readableCount = (g: FolderGroup) => Math.max(0, g.files.length - (g.unsupported?.length ?? 0))
+
 /** 3단계 폴더 단위 병렬 분석 카드 (PR #21 연동).
  *  1) GET /records/folder/groups 로 폴더 안 공고 목록을 미리 읽고(기록 생성 안 함),
  *     이미 분석 기록이 있는 공고는 기본으로 체크를 빼 둔다.
  *  2) 사용자가 체크한 공고만 POST /records/folder + POST /records/start 로 병렬 실행하고
  *     각 공고를 크롬 탭으로 열어 실시간 진행을 보여 준다. */
-export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
+export function FolderBatchCard({ onBatchStarted, disabled = false, primary = true, defaultCollapsed = false }: Props) {
   const { openSettings } = useSettingsModal()
+  const [open, setOpen] = useState(!defaultCollapsed)
   const [folder, setFolder] = useState('')
   const [folderLabel, setFolderLabel] = useState('')
   const [groups, setGroups] = useState<FolderGroup[]>()
@@ -43,6 +58,8 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
   const [busy, setBusy] = useState<'pick' | 'load' | 'start'>()
   const [error, setError] = useState<string>()
   const [notReady, setNotReady] = useState(false)
+  // POST /records/folder 는 성공했는데 POST /records/start 가 실패(로그인 만료 등)했을 때 재시도하면 같은 기록으로 시작만 한다
+  const [createdBatch, setCreatedBatch] = useState<{ key: string; records: HistoryRecord[] }>()
 
   const loadFolder = async (path: string, label: string) => {
     setError(undefined)
@@ -53,8 +70,9 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
       setFolder(path)
       setFolderLabel(label)
       setGroups(list)
-      // 이미 넣은 기록이 있는 공고(records.length > 0)는 기본으로 체크를 빼 둔다(handover README 5절)
-      setSelected(list.filter((g) => (g.records ?? []).length === 0 && g.files.length > 0).map((g) => g.name))
+      setCreatedBatch(undefined)
+      // 이미 넣은 기록이 있는 공고(records.length > 0)와 읽을 파일이 없는 공고는 기본으로 체크를 빼 둔다(handover README 5절)
+      setSelected(list.filter((g) => (g.records ?? []).length === 0 && readableCount(g) > 0).map((g) => g.name))
     } catch (e) {
       setError(startError(e))
     } finally {
@@ -81,12 +99,14 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
     setSelected((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]))
   }
 
-  const selectable = (groups ?? []).filter((g) => g.files.length > 0)
+  const selectable = (groups ?? []).filter((g) => readableCount(g) > 0)
   const allSelected = selectable.length > 0 && selectable.every((g) => selected.includes(g.name))
 
   const toggleAll = () => {
     setSelected(allSelected ? [] : selectable.map((g) => g.name))
   }
+
+  const selectionKey = `${folder}\n${[...selected].sort().join('\n')}`
 
   const startBatch = async () => {
     if (selected.length === 0) return
@@ -95,8 +115,13 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
     setBusy('start')
     try {
       await ensureReady()
-      const created = await addFolderRecords(selected, folder)
+      let created = createdBatch?.key === selectionKey ? createdBatch.records : undefined
+      if (!created) {
+        created = await addFolderRecords(selected, folder)
+        setCreatedBatch({ key: selectionKey, records: created })
+      }
       await startRecords({ record_ids: created.map((r) => r.record_id) })
+      setCreatedBatch(undefined)
       onBatchStarted?.(created)
     } catch (e) {
       setError(startError(e))
@@ -110,13 +135,25 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
 
   return (
     <section aria-label="폴더로 여러 공고 병렬 분석" className="flex min-h-0 flex-col border border-rule bg-sheet">
-      <header className="border-b border-rule px-5 py-3">
-        <h2 className="text-headline font-bold text-ink">폴더로 여러 공고 병렬 분석</h2>
-        <p className="mt-0.5 text-caption text-ink-3">
-          공고별 하위 폴더를 미리 확인하고, 체크한 공고만 각각 크롬 탭으로 열어 동시에 분석합니다.
-        </p>
+      <header className={`flex items-center justify-between gap-3 px-5 py-3 ${open ? 'border-b border-rule' : ''}`}>
+        <div className="min-w-0">
+          <h2 className="text-headline font-bold text-ink">폴더로 여러 공고 병렬 분석</h2>
+          <p className="mt-0.5 text-caption text-ink-3">
+            공고별 하위 폴더를 미리 확인하고, 체크한 공고만 각각 크롬 탭으로 열어 동시에 분석합니다.
+          </p>
+        </div>
+        {defaultCollapsed && (
+          <Button
+            size="sm"
+            onClick={() => setOpen((v) => !v)}
+            icon={open ? <ChevronDown aria-hidden size={14} /> : <ChevronRight aria-hidden size={14} />}
+          >
+            {open ? '접기' : '펼치기'}
+          </Button>
+        )}
       </header>
-      <div className="flex flex-col gap-3 px-5 py-4">
+      {open && (
+        <div className="flex flex-col gap-3 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={locked} onClick={() => void loadFolder('', '검토할 공고 폴더')} icon={<FolderSearch aria-hidden size={14} />}>
             {busy === 'load' && !folder ? '불러오는 중' : '검토할 공고 폴더 보기'}
@@ -162,7 +199,8 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
               <ul className="max-h-60 overflow-y-auto border border-rule bg-sheet">
                 {groups.map((g) => {
                   const checked = selected.includes(g.name)
-                  const empty = g.files.length === 0
+                  const readable = readableCount(g)
+                  const empty = readable === 0
                   const past = g.records ?? []
                   const unsupported = g.unsupported ?? []
                   return (
@@ -183,16 +221,29 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
                             {g.name}
                           </span>
                           <span className="mt-0.5 block text-caption text-ink-3">
-                            파일 <span className="font-mono">{g.files.length}</span>개
-                            {unsupported.length > 0 && (
+                            {empty ? (
                               <>
-                                {' · '}미지원 <span className="font-mono">{unsupported.length}</span>개
+                                <span className="font-semibold text-fail">읽을 파일 없음</span>
+                                {unsupported.length > 0 && (
+                                  <>
+                                    {' · '}미지원 <span className="font-mono">{unsupported.length}</span>개
+                                  </>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {unsupported.length > 0 ? '읽을 파일' : '파일'} <span className="font-mono">{readable}</span>개
+                                {unsupported.length > 0 && (
+                                  <>
+                                    {' · '}미지원 <span className="font-mono">{unsupported.length}</span>개
+                                  </>
+                                )}
                               </>
                             )}
                             {' · '}
                             <span className="font-mono">{dateTime(g.modified_at).slice(5)}</span>
                             {past.length > 0 && (
-                              <span className="ml-1.5 font-semibold text-ink-2">· 이미 분석함 ({past.at(-1)?.status})</span>
+                              <span className="ml-1.5 font-semibold text-ink-2">· {pastLabel(past.at(-1)?.status)}</span>
                             )}
                           </span>
                         </span>
@@ -209,19 +260,28 @@ export function FolderBatchCard({ onBatchStarted, disabled = false }: Props) {
                   선택 <strong className="font-mono font-semibold text-ink">{selected.length}</strong>건
                 </span>
                 <Button
-                  variant="primary"
+                  variant={primary ? 'primary' : 'secondary'}
                   size="sm"
                   disabled={locked || selected.length === 0}
                   onClick={() => void startBatch()}
                   trailingIcon={busy === 'start' ? <LoaderCircle aria-hidden size={14} className="animate-spin" /> : <ArrowRight aria-hidden size={14} />}
                 >
-                  {busy === 'start' ? '병렬 분석 시작 중' : `${selected.length}건 병렬 분석 시작`}
+                  {busy === 'start'
+                    ? selected.length === 1
+                      ? '분석 시작 중'
+                      : '병렬 분석 시작 중'
+                    : selected.length === 0
+                      ? '분석할 공고 선택'
+                      : selected.length === 1
+                        ? '1건 분석 시작'
+                        : `${selected.length}건 병렬 분석 시작`}
                 </Button>
               </div>
             )}
           </div>
         )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }

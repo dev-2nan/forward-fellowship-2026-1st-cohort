@@ -1,6 +1,10 @@
 import { CircleMinus, FileText, LoaderCircle, Plus, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useCurrent, type WorkspaceTabItem } from '../app/current'
 import { VERDICT_MARK } from '../app/judgment'
+import { Button } from './ui/Button'
+import { Callout } from './ui/Callout'
+import { Dialog } from './ui/Dialog'
 import { StatusBadge } from './ui/StatusBadge'
 import { WaybillHeader } from './WaybillHeader'
 
@@ -9,9 +13,14 @@ type Props = {
   detached?: boolean
 }
 
+const isLiveRunning = (item: WorkspaceTabItem) =>
+  Boolean(item.status && (item.status.state === 'running' || item.status.state === 'waiting') && !item.status.cancelling)
+
 function TabIcon({ item }: { item: WorkspaceTabItem }) {
   const st = item.status
-  if (st?.state === 'running') return <LoaderCircle aria-hidden size={13} strokeWidth={2.25} className="shrink-0 animate-spin text-track-ink" />
+  if (st?.cancelling) return <CircleMinus aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-missing" />
+  if (st?.state === 'running' || st?.state === 'waiting')
+    return <LoaderCircle aria-hidden size={13} strokeWidth={2.25} className="shrink-0 animate-spin text-track-ink" />
   if (st?.state === 'failed') return <TriangleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-fail" />
   if (st?.state === 'cancelled') return <CircleMinus aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-missing" />
   if (st?.state === 'done' && st.verdict) {
@@ -22,81 +31,195 @@ function TabIcon({ item }: { item: WorkspaceTabItem }) {
 }
 
 /** 크롬 탭형 멀티 공고 바. 기존 공고명 1줄(WaybillHeader) 자리를 그대로 대체해 세로 높이를 늘리지 않는다.
- *  여러 공고를 병렬로 올려 두고 탭을 오가며 진행 상태(6/9) · 완료 판정 도장을 실시간으로 확인한다.
+ *  여러 공고를 병렬로 올려 두고 탭을 오가며 진행 상태(6/9 · 대기 · 취소 중) · 완료 판정 도장을 실시간으로 확인한다.
  *  스토리북처럼 workspace 상태가 없을 때는 기존 WaybillHeader 로 안전하게 폴백한다. */
 export function NoticeTabBar({ detached = false }: Props) {
   const { workspace } = useCurrent()
+  const [closingId, setClosingId] = useState<string | null>(null)
+  const [cancellingClose, setCancellingClose] = useState(false)
+  const [closeError, setCloseError] = useState<string>()
+  const tabEls = useRef<Record<string, HTMLDivElement | null>>({})
+
+  const activeId = workspace?.items.find((t) => t.active)?.id
+  useEffect(() => {
+    if (!activeId) return
+    tabEls.current[activeId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+  }, [activeId])
+
   if (!workspace) return <WaybillHeader />
 
-  const { items, onSelect, onClose, onNew } = workspace
-  const runningCount = items.filter((t) => t.status?.state === 'running').length
+  const { items, onSelect, onClose, onCancelAndClose, onNew } = workspace
+  const runningCount = items.filter(isLiveRunning).length
   const single = items.length === 1
+  const closingItem = closingId ? items.find((t) => t.id === closingId) : undefined
+
+  const requestClose = (item: WorkspaceTabItem) => {
+    if (isLiveRunning(item)) {
+      setCloseError(undefined)
+      setClosingId(item.id)
+      return
+    }
+    onClose(item.id)
+  }
+
+  const dismissDialog = () => {
+    if (cancellingClose) return
+    setClosingId(null)
+    setCloseError(undefined)
+  }
+
+  const keepRunningAndClose = () => {
+    if (!closingItem || cancellingClose) return
+    const id = closingItem.id
+    setClosingId(null)
+    setCloseError(undefined)
+    onClose(id)
+  }
+
+  const cancelAndClose = async () => {
+    if (!closingItem || !onCancelAndClose) return
+    setCancellingClose(true)
+    setCloseError(undefined)
+    try {
+      await onCancelAndClose(closingItem.id)
+      setClosingId(null)
+    } catch (e) {
+      setCloseError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setCancellingClose(false)
+    }
+  }
 
   return (
-    <div
-      role="tablist"
-      aria-label="열린 공고 탭"
-      className="flex items-end justify-between gap-2 border-b border-ink/20 bg-field px-4 pt-1"
-    >
-      <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
-        {items.map((item) => {
-          const isCurrent = !detached && item.active
-          const showClose = items.length > 1 || !item.empty
-          const widthCls = single ? 'max-w-[680px] min-w-[180px]' : 'min-w-[140px] max-w-[260px] flex-1'
-          return (
-            <div
-              key={item.id}
-              className={`flex h-8 shrink-0 items-center border-x border-t transition-colors ${widthCls} ${
-                isCurrent
-                  ? '-mb-px border-x-ink/20 border-t-2 border-t-track bg-head text-ink'
-                  : 'border-rule bg-ground text-ink-2 hover:bg-sheet hover:text-ink'
-              }`}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                title={item.title}
-                onClick={() => onSelect(item.id)}
-                className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-track"
+    <>
+      <div
+        role="tablist"
+        aria-label="열린 공고 탭"
+        className="flex items-end justify-between gap-2 border-b border-ink/20 bg-field px-4 pt-1"
+      >
+        <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
+          {items.map((item) => {
+            const isCurrent = !detached && item.active
+            const showClose = items.length > 1 || !item.empty
+            const widthCls = single ? 'max-w-[680px] min-w-[180px]' : 'min-w-[140px] max-w-[260px] flex-1'
+            const progressLabel = item.status?.cancelling
+              ? '취소 중'
+              : item.status?.state === 'running'
+                ? item.status.progress
+                : item.status?.state === 'waiting'
+                  ? '대기'
+                  : undefined
+            return (
+              <div
+                key={item.id}
+                ref={(el) => {
+                  tabEls.current[item.id] = el
+                }}
+                className={`flex h-8 shrink-0 items-center border-x border-t transition-colors ${widthCls} ${
+                  isCurrent
+                    ? '-mb-px border-x-ink/20 border-t-2 border-t-track bg-head text-ink'
+                    : 'border-rule bg-ground text-ink-2 hover:bg-sheet hover:text-ink'
+                }`}
               >
-                <TabIcon item={item} />
-                <span className={`min-w-0 flex-1 truncate text-body-sm ${isCurrent ? 'font-bold text-ink' : 'font-medium'}`}>
-                  {item.title}
-                </span>
-                {item.status?.state === 'running' && item.status.progress && (
-                  <span className="shrink-0 font-mono text-label font-semibold text-track-ink">{item.status.progress}</span>
-                )}
-              </button>
-              {showClose && (
                 <button
                   type="button"
-                  aria-label={`${item.title} 탭 닫기`}
-                  title="탭 닫기"
-                  onClick={() => onClose(item.id)}
-                  className="mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  title={item.title}
+                  onClick={() => onSelect(item.id)}
+                  className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-track"
                 >
-                  <X aria-hidden size={12} strokeWidth={2.25} />
+                  <TabIcon item={item} />
+                  <span className={`min-w-0 flex-1 truncate text-body-sm ${isCurrent ? 'font-bold text-ink' : 'font-medium'}`}>
+                    {item.title}
+                  </span>
+                  {progressLabel && (
+                    <span
+                      className={`shrink-0 font-mono text-label font-semibold ${
+                        item.status?.cancelling ? 'text-missing' : 'text-track-ink'
+                      }`}
+                    >
+                      {progressLabel}
+                    </span>
+                  )}
                 </button>
-              )}
-            </div>
-          )
-        })}
-        <button
-          type="button"
-          onClick={onNew}
-          title="새 공고 탭 열기 (병렬 분석)"
-          className="mb-1 ml-0.5 inline-flex h-7 shrink-0 items-center gap-1 rounded-xs border border-control bg-sheet px-2 text-caption font-semibold text-ink-2 transition-colors hover:bg-ground hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track"
-        >
-          <Plus aria-hidden size={13} strokeWidth={2.25} />새 공고
-        </button>
+                {showClose && (
+                  <button
+                    type="button"
+                    aria-label={`${item.title} 탭 닫기`}
+                    title={isLiveRunning(item) ? '탭 닫기 또는 분석 취소' : '탭 닫기'}
+                    onClick={() => requestClose(item)}
+                    className="mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                  >
+                    <X aria-hidden size={12} strokeWidth={2.25} />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <div className="mb-1 flex shrink-0 items-center gap-2 border-l border-rule pl-2">
+          <button
+            type="button"
+            onClick={onNew}
+            title="새 공고 탭 열기 (병렬 분석)"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-xs border border-control bg-sheet px-2 text-caption font-semibold text-ink-2 transition-colors hover:bg-ground hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-track"
+          >
+            <Plus aria-hidden size={13} strokeWidth={2.25} />새 공고
+          </button>
+          {runningCount > 0 && (
+            <span className="hidden shrink-0 items-center gap-1 font-mono text-label font-semibold text-track-ink sm:inline-flex">
+              <LoaderCircle aria-hidden size={12} strokeWidth={2.25} className="animate-spin" />
+              {runningCount}건 분석 중
+            </span>
+          )}
+        </div>
       </div>
-      {runningCount > 0 && (
-        <span className="mb-1.5 hidden shrink-0 items-center gap-1 font-mono text-label font-semibold text-track-ink sm:inline-flex">
-          <LoaderCircle aria-hidden size={12} strokeWidth={2.25} className="animate-spin" />
-          {runningCount}건 분석 중
-        </span>
-      )}
-    </div>
+
+      <Dialog
+        open={Boolean(closingItem)}
+        onClose={dismissDialog}
+        size="compact"
+        title="분석 중인 탭을 닫을까요?"
+        description="탭만 닫아도 분석은 서버에서 계속 진행되며 분석 기록에서 언제든 다시 열 수 있습니다."
+        footer={
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule bg-sheet px-5 py-3">
+            <Button size="sm" onClick={dismissDialog} disabled={cancellingClose}>
+              그대로 두기
+            </Button>
+            {onCancelAndClose && closingItem?.recordId && (
+              <Button
+                size="sm"
+                onClick={() => void cancelAndClose()}
+                disabled={cancellingClose}
+                icon={cancellingClose ? <LoaderCircle aria-hidden size={14} className="animate-spin" /> : <X aria-hidden size={14} />}
+              >
+                {cancellingClose ? '취소 요청 중' : '분석 취소하고 닫기'}
+              </Button>
+            )}
+            <Button size="sm" variant="primary" onClick={keepRunningAndClose} disabled={cancellingClose}>
+              탭만 닫기 (계속 분석)
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3 p-5">
+          {closeError && (
+            <Callout kind="error" title="분석을 취소하지 못했습니다">
+              {closeError}
+            </Callout>
+          )}
+          {closingItem && (
+            <div className="border border-rule bg-field px-4 py-3">
+              <p className="truncate text-body font-semibold text-ink">{closingItem.title}</p>
+              <p className="mt-1 text-body-sm text-ink-2">
+                분석을 계속 진행하려면 <strong className="font-semibold text-ink">탭만 닫기</strong>를, 분석 자체를 멈추려면{' '}
+                <strong className="font-semibold text-ink">분석 취소하고 닫기</strong>를 고르세요.
+              </p>
+            </div>
+          )}
+        </div>
+      </Dialog>
+    </>
   )
 }

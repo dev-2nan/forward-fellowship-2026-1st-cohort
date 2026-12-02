@@ -17,11 +17,17 @@ type Props = {
   onUpload: () => void
   /** 지난 분석 기록으로 이동 */
   onHistory: () => void
+  /** 2단계에 이미 담아 둔 공고 건수(1건 이상이면 빠른 진입 바를 보여 준다) */
+  shortlistCount?: number
+  /** 담아 둔 공고 중 이미 다른 탭에 열려 있는 건수 */
+  openNoticeCount?: number
+  /** 2단계 공고 선택 화면으로 바로 이동 */
+  onSelectShortlist?: () => void
 }
 
 /** 공고 분석 시작 선택 화면(#/start). 앱 바 "공고 분석"과 기본 진입 화면.
  *  나라장터에서 공고를 찾는 1단계 흐름과, 이미 보유한 파일을 바로 올리는 3단계 흐름을 나란히 두고 고른다. */
-export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
+export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0, openNoticeCount = 0, onSelectShortlist }: Props) {
   return (
     <PageFrame
       title="공고 분석"
@@ -48,6 +54,27 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
           <Callout kind="note" title="어느 방식으로 시작해도 판정과 보고서는 같습니다">
             1단계에서 찾아 받은 파일이나 3단계에서 직접 올린 파일 모두 같은 기준(팀 설정)으로 적합 판정을 내리고, 결과는 분석 기록에 함께 저장됩니다.
           </Callout>
+          {shortlistCount > 0 && onSelectShortlist && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-track bg-track-soft px-5 py-3">
+              <div className="min-w-0">
+                <p className="text-body font-bold text-ink">
+                  2단계에 담아 둔 공고 <span className="font-mono">{shortlistCount}</span>건이 있습니다
+                </p>
+                <p className="mt-0.5 text-caption text-ink-2">
+                  1단계를 다시 거치지 않고 바로 다음 공고를 골라 병렬 분석할 수 있습니다.
+                  {openNoticeCount > 0 && (
+                    <>
+                      {' '}
+                      (다른 탭에 열림 <span className="font-mono font-semibold text-ink">{openNoticeCount}</span>건)
+                    </>
+                  )}
+                </p>
+              </div>
+              <Button variant="primary" size="sm" onClick={onSelectShortlist} trailingIcon={<ArrowRight aria-hidden size={14} />}>
+                2단계 공고 선택 바로 가기
+              </Button>
+            </div>
+          )}
           <div className="grid w-full min-w-0 grid-cols-2 gap-3">
           {/* 좌측: 1단계부터 시작 */}
           <article aria-labelledby="start-search-title" className="flex flex-col border border-rule bg-sheet">

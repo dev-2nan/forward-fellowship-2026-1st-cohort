@@ -16,13 +16,15 @@ type Props = {
   onPick?: (noticeId: string) => void
   downloads?: Record<string, DownloadResult>
   onDownloaded?: (noticeId: string, d: DownloadResult) => void
+  /** 이미 다른 탭에 열려 있거나 분석 중인 공고 상태(noticeId → 상태) */
+  openNotices?: Record<string, 'running' | 'done' | 'open'>
   onBack?: () => void
   onNext?: (n: FoundNotice) => void
 }
 
 /** 2단계 공고 선택. 1단계에서 체크한 공고 중 한 건을 골라 원문과 첨부를 확인하고, 첨부파일을 받은 뒤 3단계로 넘긴다.
  *  파일은 수집기(collector/)가 '공고명_마감일' 폴더에 받는다. */
-export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDownloaded, onBack, onNext }: Props) {
+export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDownloaded, openNotices = {}, onBack, onNext }: Props) {
   const [busyId, setBusyId] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -98,13 +100,22 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
             mode="pick"
             selected={picked ? [picked.noticeId] : []}
             onPress={(n) => onPick?.(n.noticeId)}
-            status={(n) =>
-              received(n) > 0 ? (
+            status={(n) => {
+              const tabState = openNotices[n.noticeId]
+              if (tabState === 'running') return <StateText tone="check">다른 탭에서 분석 중</StateText>
+              if (tabState === 'done') return <StateText tone="ok">다른 탭 분석 완료</StateText>
+              if (tabState === 'open')
+                return received(n) > 0 ? (
+                  <StateText tone="plain">다른 탭 열림 · 파일 {received(n)}개</StateText>
+                ) : (
+                  <StateText tone="plain">다른 탭에 열림</StateText>
+                )
+              return received(n) > 0 ? (
                 <StateText tone="ok">받음 · 파일 {received(n)}개</StateText>
               ) : (
                 <StateText tone="dim">아직 받지 않음</StateText>
               )
-            }
+            }}
             empty="1단계에서 체크한 공고가 없습니다. 1단계로 돌아가 살펴볼 공고를 체크하세요."
           />
         </div>
