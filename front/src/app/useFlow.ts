@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { RecordSummary, Review } from '../data/back/types'
+import type { HistoryRecord, RecordSummary, Review } from '../data/back/types'
 import type { DownloadResult, FoundNotice, HeaderNotice, SearchResult } from '../data/types'
 import type { Current, WorkspaceTabItem } from './current'
 import { dateTime, stampNow } from './format'
@@ -263,6 +263,33 @@ export function useFlow(route: Route) {
         if (id) saveRecordStamps(id, t.stamps)
         return { ...t, recordId: id, opened: nextOpened, savedReview: undefined }
       })
+    },
+    /** 3단계에서 폴더 일괄 병렬 분석을 시작했을 때: 생성된 기록마다 크롬 탭을 열고 첫 번째 기록으로 전환한다 */
+    openBatchRecords: (created: HistoryRecord[]) => {
+      if (created.length === 0) return
+      const now = stampNow()
+      const makeBatchTab = (r: HistoryRecord): NoticeTab => {
+        const stamps: Partial<StepStamps> = {
+          search: { time: '', skipped: true },
+          select: { time: '', skipped: true },
+          upload: { time: now, note: `파일 ${r.files.length}개` },
+          judge: { time: now },
+        }
+        saveRecordStamps(r.record_id, stamps)
+        return makeTab('judging', {
+          recordId: r.record_id,
+          opened: { recordId: r.record_id, name: r.name, addedAt: r.added_at, files: r.files.length },
+          stamps,
+        })
+      }
+      const newTabs = created.map(makeBatchTab)
+      const replaceActive = !activeTab.chosen && !activeTab.recordId
+      setTabs((prev) => {
+        const base = replaceActive ? prev.filter((t) => t.id !== activeTab.id) : prev
+        return [...base, ...newTabs]
+      })
+      setActiveTabId(newTabs[0].id)
+      go('judging')
     },
     /** 다시 분석으로 만든 새 기록으로 현재 탭을 갱신한다 */
     againRecord: (id: string) => {

@@ -4,7 +4,7 @@ import type { HeaderNotice } from '../data/types'
 import type { StepStamps } from './steps'
 
 export type TabLiveStatus = {
-  state: 'running' | 'done' | 'failed' | 'waiting'
+  state: 'running' | 'done' | 'failed' | 'cancelled' | 'waiting'
   /** 진행 단계 요약 (예: "6/9") */
   progress?: string
   /** 완료 시 표시할 판정 (최종 판정 우선, 없으면 자동 판정) */

@@ -5,6 +5,7 @@
 import { aiText } from '../../app/format'
 import type { BuildRequest, EnvironmentView, FolderDialogResult, LoginStatus, Message, ReviewRequest, StartRequest, StartupView } from './models'
 import type {
+  FolderGroup,
   HistoryRecord,
   JudgmentReport,
   LocalSettings,
@@ -113,12 +114,17 @@ export function uploadRecord(name: string, files: File[]): Promise<HistoryRecord
   return call<HistoryRecord>('POST', '/records', { form })
 }
 
-/** 이 컴퓨터의 폴더를 넣는다. 하위 폴더 하나가 기록 하나, 폴더 바로 아래 파일들은 폴더 이름의 기록 하나.
- *  folder 를 비우면 자료 폴더 안의 '검토할 공고' 폴더 */
-export const addFolderRecords = (folder = '') => call<HistoryRecord[]>('POST', '/records/folder', json({ folder }))
+/** 폴더 안의 공고(하위 폴더) 목록을 미리 본다(기록을 만들지 않음). folder 를 비우면 자료 폴더 안의 '검토할 공고' 폴더 */
+export const folderGroups = (folder = '') =>
+  call<FolderGroup[]>('GET', `/records/folder/groups${folder ? `?folder=${encodeURIComponent(folder)}` : ''}`)
+
+/** 폴더 안에서 사용자가 체크해 고른 공고(names)만 기록으로 넣는다(201). 분석은 돌려받은 ID로 startRecords */
+export const addFolderRecords = (names: string[], folder = '') => call<HistoryRecord[]>('POST', '/records/folder', json({ folder, names }))
 
 /** 분석 시작(202, 여러 기록 동시에). 진행은 recordProgress. 이미 분석했거나 도는 중이면 BackError(409) */
 export const startRecords = (req: StartRequest) => call<Message>('POST', '/records/start', json(req))
+/** 진행 중인 분석을 취소한다(202). 이 서버가 돌리는 분석이 아니면 409 */
+export const cancelRecord = (recordId: string) => call<Message>('POST', `/records/${id(recordId)}/cancel`)
 export const record = (recordId: string) => call<HistoryRecord>('GET', `/records/${id(recordId)}`)
 /** 같은 파일로 새 기록을 만든다(다시 분석). 이전 기록은 그대로 */
 export const recordAgain = (recordId: string) => call<HistoryRecord>('POST', `/records/${id(recordId)}/again`)
@@ -134,9 +140,10 @@ export const reviews = (recordId: string) => call<Review[]>('GET', `/records/${i
 export const saveReview = (recordId: string, req: ReviewRequest) => call<Review>('POST', `/records/${id(recordId)}/reviews`, json(req))
 
 /** 진행 알림 목록이 끝났는지: 마지막 줄의 stage 가 finished */
-export function finished(events: ProgressEvent[]): { done: boolean; failed?: string } {
+export function finished(events: ProgressEvent[]): { done: boolean; failed?: string; cancelled?: boolean } {
   const last = events.at(-1)
   if (last?.stage !== 'finished') return { done: false }
+  if (last.state === '취소') return { done: true, cancelled: true }
   return last.state === '오류' ? { done: true, failed: last.message } : { done: true }
 }
 

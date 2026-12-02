@@ -19,6 +19,18 @@ export type EnvironmentInfo = {
 }
 
 /**
+ * 폴더 안의 공고 하나: 하위 폴더 하나 (폴더 바로 아래 파일들은 폴더 이름의 공고 하나). 고르기 전이라 아직 기록이 아니다.
+ * 최상위 모양 (folder-group.schema.json)
+ */
+export type FolderGroup = {
+  name: string
+  files: string[]
+  unsupported?: string[]
+  modified_at: string
+  records?: FolderRecord[]
+}
+
+/**
  * 내 컴퓨터 설정 화면: 저장된 것, 항목 설명, 항목별 문제.
  * 최상위 모양 (local-settings-view.schema.json)
  */
@@ -224,6 +236,12 @@ export type Evidence = {
   personal_info?: PersonalInfo[]
 }
 
+/** 폴더의 공고 하나로 이미 넣은 기록. */
+export type FolderRecord = {
+  record_id: string
+  status: string
+}
+
 /** LLM을 어떻게 썼는지 (환경세팅, 분석 기록 하나). */
 export type LLMUsage = {
   pending?: string[]
@@ -353,7 +371,7 @@ export type StartupCheck = {
 }
 
 /** 단계나 대상 하나의 상태. */
-export type State = "진행" | "완료" | "저장된 결과 사용" | "AI 미실행" | "거절" | "오류"
+export type State = "진행" | "완료" | "저장된 결과 사용" | "AI 미실행" | "거절" | "오류" | "취소"
 
 /** 흐름 하나(환경세팅, 분석 기록 하나)에 걸린 시간. */
 export type Timing = {

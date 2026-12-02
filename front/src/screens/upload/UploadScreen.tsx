@@ -5,13 +5,15 @@ import { FileDrop, type UploadFile } from '../../components/FileDrop'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
+import type { HistoryRecord } from '../../data/back/types'
 import type { FoundNotice, ReceivedFile } from '../../data/types'
 import { ChosenNotice } from './ChosenNotice'
+import { FolderBatchCard } from './FolderBatchCard'
 import { ensureReady, NotReady } from '../../app/ready'
 import { useSettingsModal } from '../../app/settingsModal'
 import { startAnalysis, startError, uploadFiles } from './start'
 
-const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, TXT만'
+const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, XLSM, TXT만'
 
 /** 화면 목록의 파일 한 줄. local 이 있으면 직접 올린 파일, 없으면 수집기에서 받은 파일(이름만 안다) */
 type Entry = UploadFile & { local?: File }
@@ -32,6 +34,8 @@ type Props = {
   onDetachNotice?: () => void
   /** 분석을 시작했으면 기록 번호 · 실제 기록 이름 · 파일 수를 알린다(4·5단계가 이 기록을 본다) */
   onStarted?: (recordId: string, recordName: string, fileCount: number) => void
+  /** 폴더 일괄 병렬 분석으로 여러 기록을 시작했을 때 */
+  onBatchStarted?: (created: HistoryRecord[]) => void
   onNext?: () => void
 }
 
@@ -40,7 +44,7 @@ const fileStem = (name: string) => name.replace(/\.[^.]+$/, '')
 
 /** 3단계 공고 파일 업로드. 목록에 남은 파일을 분석 백엔드(bidkit)에 올리고 분석을 시작한 뒤 4단계 처리 중으로 넘어간다.
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
-export function UploadScreen({ notice, received, onDetachNotice, onStarted, onNext }: Props) {
+export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBatchStarted, onNext }: Props) {
   const { openSettings } = useSettingsModal()
   // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않아 올릴 수 없다. 숨기지 않고 오류로 남긴다
   const [files, setFiles] = useState<Entry[]>(() =>
@@ -178,16 +182,19 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onNe
             </Callout>
           ))}
         </div>
-        <ChosenNotice
-          notice={effectiveNotice}
-          customTitle={customTitle}
-          defaultTitle={defaultTitle}
-          onCustomTitle={(v) => {
-            setCustomTitle(v)
-            setUploaded(undefined)
-          }}
-          disabled={busy !== undefined}
-        />
+        <div className="flex min-w-0 flex-col gap-3">
+          <ChosenNotice
+            notice={effectiveNotice}
+            customTitle={customTitle}
+            defaultTitle={defaultTitle}
+            onCustomTitle={(v) => {
+              setCustomTitle(v)
+              setUploaded(undefined)
+            }}
+            disabled={busy !== undefined}
+          />
+          {onBatchStarted && <FolderBatchCard onBatchStarted={onBatchStarted} disabled={busy !== undefined} />}
+        </div>
       </WorkArea>
     </StepFrame>
   )

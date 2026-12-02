@@ -138,6 +138,7 @@ export default function App() {
             received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files}
             onDetachNotice={flow.detachNotice}
             onStarted={flow.setRecordId}
+            onBatchStarted={flow.openBatchRecords}
             onNext={() => go('judging')}
           />
         )

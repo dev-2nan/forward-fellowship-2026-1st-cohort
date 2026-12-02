@@ -6,14 +6,15 @@ import type { RecordSummary } from '../../data/back/types'
 export const RUNNING = '실행 중'
 const WAITING = '대기'
 const FAILED = '오류'
+const CANCELLED = '취소됨'
 const NEEDS_REVIEW = '사람 판단 대기'
 const REVIEWED = '검토 완료'
 
 /** 기록을 누르면 갈 화면 = 그 기록이 와 있는 단계.
- *  도는 중 · 실패 → 4단계 처리 중(진행 · 실패 이유), 사람 판단 대기 → 4단계 판정 근거(최종 판정을 정할 곳),
+ *  도는 중 · 실패 · 취소됨 → 4단계 처리 중(진행 · 실패/취소 안내 및 다시 분석), 사람 판단 대기 → 4단계 판정 근거(최종 판정을 정할 곳),
  *  검토 완료(최종 판정 저장함) → 5단계 판단 보고서. 분석을 시작하지 않은 기록과 읽을 수 없는 기록은 열 화면이 없다 */
 export function openTarget(s: RecordSummary): 'judging' | 'judge' | 'report' | undefined {
-  if (s.status === RUNNING || s.status === FAILED) return 'judging'
+  if (s.status === RUNNING || s.status === FAILED || s.status === CANCELLED) return 'judging'
   if (s.status === REVIEWED && s.final_verdict) return 'report'
   if (s.automatic_verdict) return 'judge'
   return undefined

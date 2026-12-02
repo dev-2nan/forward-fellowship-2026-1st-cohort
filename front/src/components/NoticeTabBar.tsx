@@ -1,4 +1,4 @@
-import { FileText, LoaderCircle, Plus, TriangleAlert, X } from 'lucide-react'
+import { CircleMinus, FileText, LoaderCircle, Plus, TriangleAlert, X } from 'lucide-react'
 import { useCurrent, type WorkspaceTabItem } from '../app/current'
 import { VERDICT_MARK } from '../app/judgment'
 import { StatusBadge } from './ui/StatusBadge'
@@ -13,6 +13,7 @@ function TabIcon({ item }: { item: WorkspaceTabItem }) {
   const st = item.status
   if (st?.state === 'running') return <LoaderCircle aria-hidden size={13} strokeWidth={2.25} className="shrink-0 animate-spin text-track-ink" />
   if (st?.state === 'failed') return <TriangleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-fail" />
+  if (st?.state === 'cancelled') return <CircleMinus aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-missing" />
   if (st?.state === 'done' && st.verdict) {
     const mark = VERDICT_MARK[st.verdict]
     return <StatusBadge size="sm" tone={mark.tone} icon={mark.icon} label={st.verdict} />

@@ -1,6 +1,6 @@
 import type { SourceRef } from '../data/types'
 
-const FORMATS: Record<string, SourceRef['format']> = { hwp: 'HWP', hwpx: 'HWPX', pdf: 'PDF', docx: 'DOCX', xlsx: 'XLSX', txt: 'TXT' }
+const FORMATS: Record<string, SourceRef['format']> = { hwp: 'HWP', hwpx: 'HWPX', pdf: 'PDF', docx: 'DOCX', xlsx: 'XLSX', xlsm: 'XLSM', txt: 'TXT' }
 
 /** 파일 이름의 확장자로 형식을 정한다. 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
 export const fileFormat = (name: string): SourceRef['format'] | undefined => FORMATS[name.split('.').pop()?.toLowerCase() ?? '']

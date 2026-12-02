@@ -12,6 +12,7 @@ function toStatus(s: RecordSummary): TabLiveStatus {
     return { state: 'running', progress: match?.[0] }
   }
   if (s.status === '실패' || s.status === '오류') return { state: 'failed' }
+  if (s.status === '취소됨') return { state: 'cancelled' }
   if (s.status === '완료' || verdict) return { state: 'done', verdict }
   return { state: 'waiting' }
 }
