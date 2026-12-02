@@ -118,8 +118,8 @@ export function FinalDecisionDialog({
             </div>
             {sample && <span className="text-caption text-ink-3">예시 보고서</span>}
           </div>
-          <div className="flex flex-col gap-4 p-4">
-            <ChoiceGroup legend="최종 판정" options={VERDICTS.map((v) => ({ value: v, label: v }))} value={value} onChange={onChange} error={errors.verdict} disabled={saving} />
+          <div className="flex flex-col gap-2 px-4 pt-4 pb-3">
+            <ChoiceGroup legend="최종 판정" options={VERDICTS.map((v) => ({ value: v, label: v }))} value={value} onChange={onChange} error={errors.verdict} reserveError disabled={saving} />
             <TextField
               className="w-full"
               label={differs ? '이유 · 자동 판정과 달라 꼭 적습니다' : '이유'}
@@ -127,6 +127,7 @@ export function FinalDecisionDialog({
               value={reason}
               onChange={(e) => onReason(e.target.value)}
               error={errors.reason}
+              reserveError
               disabled={saving}
             />
           </div>
