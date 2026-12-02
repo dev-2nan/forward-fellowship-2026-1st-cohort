@@ -177,7 +177,7 @@ class HistoryCandidate(NamedTuple):
 
 HISTORY_TASK = "certification_history"
 HISTORY_LLM_TASK = "history"
-HISTORY_KIND_MISSING = "판단 불가: LLM이 고른 인증·수상 기록의 이름에 그 종류의 말이 없어 쓰지 않음"   # 설정(llm.models)의 작업 이름
+HISTORY_KIND_MISSING = "판단 불가: AI가 고른 인증·수상 기록의 이름에 그 종류의 말이 없어 쓰지 않음"   # 설정(llm.models)의 작업 이름
 HISTORY_TASK_VERSION = 1
 HISTORY_INSTRUCTION = """당신은 회사 연혁 표에서 인증·인정·확인·수상·등록 기록만 골라내는 일을 한다.
 입력은 "[블록 번호] 위치 | 글자" 줄들이다. 같은 행의 칸들이 한 기록이다.
@@ -189,7 +189,7 @@ HISTORY_INSTRUCTION = """당신은 회사 연혁 표에서 인증·인정·확�
   해당하는 원문 카드가 없으면 null.
 원문 카드:
 {cards}"""
-UNKNOWN_ORIGINAL_CARD = f"{UNDECIDED}: LLM이 가리킨 원문 카드가 없음 (미증명 카드로 둠)"
+UNKNOWN_ORIGINAL_CARD = f"{UNDECIDED}: AI가 가리킨 원문 카드가 없음 (미증명 카드로 둠)"
 
 
 def is_date_cell(text: str) -> bool:

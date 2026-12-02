@@ -18,12 +18,12 @@ import threading
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Generic, Literal, Protocol, TypeVar
+from typing import ClassVar, Generic, Literal, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 
 ModelType = TypeVar("ModelType", bound=BaseModel)
-SCHEMA_VERSION = 5   # 저장하는 카드·보고서의 모양이 바뀌면 올린다 (환경세팅이 오래됐는지 볼 때 함께 본다)
+SCHEMA_VERSION = 6  # 저장하는 카드·보고서의 모양이 바뀌면 올린다 (환경세팅이 오래됐는지 볼 때 함께 본다)
 
 
 def timestamp(precision: str = "seconds") -> str:
@@ -237,9 +237,19 @@ class DifferenceKind(StrEnum):
     WORDING = "표기 차이"          # 글자 항목의 표기만 다름 (예: 사업명 끝의 "위탁")
 
 
+FIELD_NAMES = {   # 차이 항목의 화면 이름 (카드 종류마다 다르면 그 카드의 FIELD_NAMES가 덮음)
+    "client": "발주처", "title": "사업명", "period": "기간", "amount": "금액", "participants": "인원",
+    "content": "내용", "note": "비고", "name": "이름", "holder": "보유 기업", "scope": "인증 범위", "rank": "수상 등급",
+    "first_certified": "최초 인증일", "issued": "발급일", "validity": "유효기간", "issuer": "발급 기관", "when": "시기",
+    "value": "값", "as_of": "기준일", "affiliation": "소속", "position": "직위", "specialty": "전문 분야",
+    "career": "경력", "education": "학력", "lecture_career": "강의 경력", "employment": "근무 유형",
+}
+
+
 class Difference(Record):
     """채택하지 않은 출처 값 하나와, 채택한 값과의 차이."""
-    field: str                     # 항목 이름 (예: period)
+    field: str                     # 항목 키 (예: period). 화면에는 field_name을 쓴다
+    field_name: str = ""           # 화면에 쓸 항목 이름 (예: 기간, 소속). 카드가 채운다
     kind: DifferenceKind
     other_value: str               # 사람이 읽는 형태의 다른 값 (예: "2023-11 ~ 2024-08")
     evidence: list[Evidence]
@@ -264,7 +274,20 @@ class Card(Record):
 
 class ComparedCard(Card):
     """여러 출처의 값 가운데 하나를 채택하는 카드: 채택하지 않은 다른 값은 차이로 남긴다."""
+    FIELD_NAMES: ClassVar[dict[str, str]] = {}   # 이 카드 종류에서 이름이 다른 항목 (나머지는 schemas.FIELD_NAMES)
     differences: list[Difference] = []
+
+    @model_validator(mode="after")
+    def name_differences(self) -> ComparedCard:
+        """차이마다 화면 이름을 채운다 (저장된 예전 카드를 읽을 때도)."""
+        for difference in self.differences:
+            if not difference.field_name:
+                difference.field_name = self.screen_name(difference.field)
+        return self
+
+    def screen_name(self, field: str) -> str:
+        """항목 키의 화면 이름."""
+        return self.FIELD_NAMES.get(field) or FIELD_NAMES.get(field, field)
 
 
 class PerformanceValues(Record):
@@ -297,6 +320,7 @@ class CertificationCard(ComparedCard):
 
     유효한지는 공고 기준일에 따라 달라지므로 저장하지 않고 판정할 때 계산한다.
     """
+    FIELD_NAMES: ClassVar[dict[str, str]] = {"title": "문서 제목", "name": "인증·수상 이름"}
     grade: Grade
     kind: str                      # 인증 / 인정 / 확인 / 수상 / 미분류 (config.toml의 certification.kinds)
     title: SourcedValue[str] = SourcedValue()            # 문서 제목, 띄어쓰기를 뺀 것 (예: 벤처기업확인서)
@@ -338,6 +362,10 @@ class FigureCard(ComparedCard):
     item: str                      # 항목 이름 (config.toml의 company_figures.items 이름, 없으면 표에 적힌 이름)
     value: SourcedValue[str] = SourcedValue()      # 적힌 그대로 (예: 42명, 31억 원(2025년))
     as_of: SourcedValue[Period] = SourcedValue()   # 기준일 (값 옆에 적힌 날짜, 없으면 문서 기준일)
+
+    def screen_name(self, field: str) -> str:
+        """값의 차이는 항목 이름으로 (예: 직원 수)."""
+        return self.item if field == "value" else super().screen_name(field)
 
 
 class CurriculumSession(Record):
@@ -492,7 +520,7 @@ class UsefulCard(Record):
     category: str                  # 활용 정보 분류 (검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보)
     origin: str                    # 원래 8가지 분류 표시 (예: "① 원본 증빙", "③ 지난 제안서", "⑦ 인적 정보")
     label: str                     # 화면의 카드 제목줄: 카드 내용만 (분류·등급·출처는 category, origin, card.sources에 따로 있음)
-    reasons: list[str] = []        # 이 카드를 고른 이유 (예: "R3 근거", "E2 정성 평가 근거", "공고와 비슷한 실적", "LLM 추천: …")
+    reasons: list[str] = []        # 이 카드를 고른 이유 (예: "R3 근거", "E2 정성 평가 근거", "공고와 비슷한 실적", "AI 추천: …")
     card: dict = {}                # 카드 내용 전체 (값, 근거, 출처)
 
 
@@ -699,7 +727,7 @@ class RecordSummary(Record):
 
 # ================================================================ 처음 실행 확인
 
-LOGIN_CHECK, SOURCE_CHECK, SETTINGS_CHECK, ENVIRONMENT_CHECK = "LLM 로그인", "자료 폴더", "팀 설정", "회사 자료 기초 정리"
+LOGIN_CHECK, SOURCE_CHECK, SETTINGS_CHECK, ENVIRONMENT_CHECK = "AI 로그인", "자료 폴더", "팀 설정", "회사 자료 기초 정리"
 
 
 class StartupCheck(Record):
@@ -754,12 +782,12 @@ STAGE_NAMES = {
     EVIDENCE: "근거 준비",
     READ_FILES: "파일 읽기",
     CODE_CARDS: "코드 정리",
-    LLM_CARDS: "LLM 정리",
+    LLM_CARDS: "AI 정리",
     SAVE_CARDS: "카드 저장",
     READ_REQUIREMENTS: "요구 뽑기",
     LABELS: "요구 분류",
     CODE_CHECK: "코드 판정",
-    LLM_JUDGMENT: "LLM 판정",
+    LLM_JUDGMENT: "AI 판정",
     VERDICT: "판정 규칙",
     USEFUL_INFO: "활용 정보",
     FINISHED: "완료",
@@ -773,9 +801,14 @@ class State(StrEnum):
     RUNNING = "진행"
     DONE = "완료"
     CACHED = "저장된 결과 사용"   # LLM을 부르지 않고 저장해 둔 결과를 씀
-    WAITING = "LLM 미실행"        # LLM을 부르지 않는 실행이라 결과가 없음
+    WAITING = "AI 미실행"         # AI를 부르지 않는 실행이라 결과가 없음 (예전 기록의 "LLM 미실행"도 이것으로 읽음)
     REFUSED = "거절"
     FAILED = "오류"
+
+    @classmethod
+    def _missing_(cls, value: object) -> State | None:
+        """예전 이름으로 저장된 상태 (진행 알림 파일)."""
+        return cls.WAITING if value == "LLM 미실행" else None
 
 
 class ProgressEvent(Record):

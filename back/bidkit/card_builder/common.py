@@ -386,7 +386,7 @@ class CardBuild(NamedTuple, Generic[CardType]):
 # ================================================================ 인증·수상 카드
 
 
-QUOTE_NOT_FOUND = f"{UNDECIDED}: LLM이 준 인용을 원문에서 찾지 못함 (값을 쓰지 않음)"
+QUOTE_NOT_FOUND = f"{UNDECIDED}: AI가 준 인용을 원문에서 찾지 못함 (값을 쓰지 않음)"
 
 
 def verify_quoted(

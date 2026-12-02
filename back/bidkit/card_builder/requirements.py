@@ -133,7 +133,7 @@ REQUIREMENT_LABEL_INSTRUCTION = """당신은 입찰 공고의 요구 항목마�
 - 줄마다 하나씩 그 줄의 번호(number)를 붙여 답한다. 항목 글자를 다시 쓰지 않는다.
 요구 종류: {categories}
 대상: {subjects}"""
-LABEL_NOT_IN_LIST = "판단 불가: LLM이 준 요구 종류가 설정의 목록에 없음 (쓰지 않음)"
+LABEL_NOT_IN_LIST = "판단 불가: AI가 준 요구 종류가 설정의 목록에 없음 (쓰지 않음)"
 
 
 def known_subjects(rules: Rules) -> list[str]:
