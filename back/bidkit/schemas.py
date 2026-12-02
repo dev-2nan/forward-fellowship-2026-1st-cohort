@@ -804,6 +804,7 @@ class State(StrEnum):
     WAITING = "AI 미실행"         # AI를 부르지 않는 실행이라 결과가 없음 (예전 기록의 "LLM 미실행"도 이것으로 읽음)
     REFUSED = "거절"
     FAILED = "오류"
+    CANCELLED = "취소"            # 사람이 분석을 취소함 (마지막 줄, 단계 finished)
 
     @classmethod
     def _missing_(cls, value: object) -> State | None:

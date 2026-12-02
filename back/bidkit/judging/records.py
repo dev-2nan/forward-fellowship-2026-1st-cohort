@@ -8,7 +8,7 @@
 - progress.jsonl: 진행 알림 (실행하는 사람만 덧붙임)
 - report.json: 자동 판정 (실행이 끝날 때 한 번 씀. 다시 분석하면 새 기록을 만든다)
 - reviews/<시각>_<이름>.json: 사람의 최종 판정·정성평가 판단·메모 (저장할 때마다 새 파일, 화면에는 가장 최근 것)
-상태는 파일로 정한다 (상태 파일을 따로 고치지 않음): 대기 → 실행 중 → 사람 판단 대기 → 검토 완료 (또는 오류).
+상태는 파일로 정한다 (상태 파일을 따로 고치지 않음): 대기 → 실행 중 → 사람 판단 대기 → 검토 완료 (또는 오류, 취소됨).
 지우기는 기록 폴더를 통째로 지운다 (delete_record).
 """
 from __future__ import annotations
@@ -50,6 +50,7 @@ REVIEWS_DIR = "reviews"
 WAITING = "대기"
 RUNNING = "실행 중"
 FAILED = "오류"
+CANCELLED = "취소됨"
 NEEDS_REVIEW = "사람 판단 대기"
 REVIEWED = "검토 완료"
 OLD_FORMAT = "읽을 수 없음 (예전 형식의 보고서, 다시 분석 필요)"
@@ -179,6 +180,8 @@ def record_status(workspace_dir: Path | str, record_id: str) -> tuple[str, str]:
     last = events[-1]
     if last.stage == FINISHED and last.state == State.FAILED:
         return FAILED, last.message
+    if last.stage == FINISHED and last.state == State.CANCELLED:
+        return CANCELLED, last.message
     return RUNNING, f"{last.stage_number}/{last.stage_count} {last.stage_name}: {last.message}"
 
 

@@ -73,6 +73,7 @@ from .config import (
     save_settings,
 )
 from .judging.records import (
+    CANCELLED,
     FAILED,
     NEEDS_REVIEW,
     OLD_FORMAT,
@@ -853,6 +854,7 @@ RECORD_STATUSES = {
     WAITING: "넣었고 아직 분석하지 않음 (run start 대상)",
     RUNNING: "분석 중",
     FAILED: "분석 중 오류 (진행 알림의 마지막 줄에 이유)",
+    CANCELLED: "사람이 분석을 취소함 (보고서 없음. 지우거나 다시 시작할 수 있음)",
     NEEDS_REVIEW: "자동 판정이 나왔고 사람의 최종 판정을 기다림",
     REVIEWED: "사람이 최종 판정을 함",
     OLD_FORMAT: "예전 모양의 보고서라 읽지 못함 (run again으로 다시 분석)",
@@ -916,7 +918,8 @@ def values_markdown() -> str:
         (State.RUNNING, "하는 중 (current/total이 있으면 그 대상)"), (State.DONE, "끝남"),
         (State.CACHED, "저장해 둔 결과를 다시 씀 (다시 읽거나 LLM을 부르지 않음)"),
         (State.WAITING, "LLM을 부르지 않는 실행이라 결과 없음"), (State.REFUSED, "LLM이 거절했거나 답 모양이 틀림 (로그인 필요 포함)"),
-        (State.FAILED, "오류 (finished 단계면 그 기록의 분석 실패)")])
+        (State.FAILED, "오류 (finished 단계면 그 기록의 분석 실패)"),
+        (State.CANCELLED, "사람이 분석을 취소함 (finished 단계의 마지막 줄, 보고서 없음)")])
     for flow, stages in FLOW_STAGES.items():
         lines += table(f"진행 단계: {flow} (progress-event.stage, stage_name)",
                        f"stage는 바뀌지 않는 키, stage_name은 화면 문구. stage_number/stage_count는 1/{len(stages)}부터.",

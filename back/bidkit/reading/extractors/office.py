@@ -92,9 +92,11 @@ def read_docx_table(table: DocxTable) -> Table:
 # ---------------------------------------------------------------- xlsx
 
 def read_xlsx(file: Path) -> list[Block]:
-    """xlsx 파일의 모든 시트를 읽는다. 시트가 쓰는 범위(예: A1:G14) 안의 셀마다 셀 Block을 만든다.
+    """xlsx·xlsm 파일의 모든 시트를 읽는다. 값이 있는 칸을 모두 담는 범위(예: A1:G14) 안의 셀마다 셀 Block을 만든다.
 
     범위 안의 빈 셀은 text가 ""인 Block으로 남긴다(값이 빠진 칸을 알아볼 수 있게).
+    범위 밖의 빈 칸은 읽지 않는다: 서식만 칠한 칸까지 시트가 쓰는 범위로 잡혀 빈 칸이 수십만 개가 되는 파일이 있다.
+    xlsm의 매크로는 읽지 않는다 (셀 값만).
     병합된 셀은 다른 형식과 같이 왼쪽 위 칸에만 Block을 만들고 병합 수를 적는다(병합으로 가려진 칸은 뺀다).
     수식은 엑셀에 마지막으로 저장된 계산 결과를 읽는다. 셀 메모는 읽지 않는다.
     """
@@ -108,7 +110,11 @@ def read_xlsx(file: Path) -> list[Block]:
                                                          merged.max_col - merged.min_col + 1)
             covered |= {(row, column) for row in range(merged.min_row, merged.max_row + 1)
                         for column in range(merged.min_col, merged.max_col + 1)} - {(merged.min_row, merged.min_col)}
-        for row in sheet.iter_rows():  # 시트가 쓰는 범위만 돈다
+        box = filled_box(sheet)
+        if box is None:   # 값이 하나도 없는 시트
+            continue
+        first_row, last_row, first_column, last_column = box
+        for row in sheet.iter_rows(min_row=first_row, max_row=last_row, min_col=first_column, max_col=last_column):
             for cell in row:
                 if (cell.row, cell.column) in covered:
                     continue
@@ -119,6 +125,25 @@ def read_xlsx(file: Path) -> list[Block]:
                 blocks.append(make_cell_block(text, location, row_span, column_span))
     workbook.close()
     return blocks
+
+
+def filled_box(sheet) -> tuple[int, int, int, int] | None:
+    """값이 있는 칸을 모두 담는 범위 (첫 행, 끝 행, 첫 열, 끝 열; 1부터). 값이 있는 병합 칸은 병합 범위 끝까지.
+    값이 없으면 None."""
+    rows, columns = [], []
+    for row in sheet.iter_rows():   # values_only=True는 큰 시트에서 몇 분이 걸려 칸으로 돈다
+        filled = [cell.column for cell in row if cell.value not in (None, "")]
+        if filled:
+            rows.append(row[0].row)
+            columns += [filled[0], filled[-1]]
+    for merged in sheet.merged_cells.ranges:
+        if sheet.cell(merged.min_row, merged.min_col).value not in (None, ""):
+            rows.append(merged.max_row)
+            columns.append(merged.max_col)
+    rows.sort()
+    if not rows:
+        return None
+    return rows[0], rows[-1], min(columns), max(columns)
 
 
 def excel_value_to_text(value: object) -> str:
