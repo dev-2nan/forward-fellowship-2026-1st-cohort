@@ -83,15 +83,15 @@ templates/, static/  화면(HTML·CSS·JS)
 
 이 수집기는 팀 저장소의 `front/` 화면(1단계 공고 탐색 · 2단계 공고 선택)의 백엔드로도 쓰입니다.
 
-**한 번에 켜기(윈도우)**: 이 폴더의 `run_with_front_windows.bat` 을 더블클릭하면 "team screen + collector" 창 하나에서
-수집기(자체 화면 없이)와 팀 화면 개발 서버를 함께 켜고 `http://localhost:5173` 을 엽니다(`run_with_front.py`).
-**끄기: 그 창을 닫거나(X) Ctrl+C 를 누르면 수집기도 같이 꺼집니다.** 창이 열려 있는 동안에는 브라우저 탭을 닫거나 새로고침해도 수집기가 꺼지지 않습니다.
-수집기가 이미 켜져 있었다면(예: `run_windows.bat`) 그것을 그대로 쓰고, 창을 닫아도 그 수집기는 끄지 않습니다(그 수집기는 화면이 없으면 5분 뒤 저절로 꺼짐).
-처음 쓰는 PC라 API 키가 없으면 먼저 `run_windows.bat` 으로 수집기 화면을 열어 ⚙ 설정에서 키를 넣어 주세요(키 없이는 데모만 됩니다).
+**한 번에 켜기(윈도우)**: 저장소 맨 위의 `run_team_windows.bat` 을 더블클릭하면 창 하나("team screen")에서
+수집기(8766) · 분석 백엔드(8765) · 팀 화면 개발 서버(5173)를 함께 켜고 `http://localhost:5173` 을 엽니다(`run_team.py`).
+**끄기: 그 창을 닫거나(X) Ctrl+C 를 누르면 셋 다 같이 꺼집니다.** 창이 열려 있는 동안에는 브라우저 탭을 닫거나 새로고침해도 수집기가 꺼지지 않습니다.
+이미 켜져 있던 프로그램은 그대로 쓰고, 창을 닫아도 그것은 끄지 않습니다. API 키는 팀 화면의 **설정 › 공고 수집** 탭에서 넣습니다.
 
-따로 켜기:
-1. 이 폴더의 `run_windows.bat`(맥은 `run_mac.command`)으로 수집기를 켭니다. 처음이면 API 키를 넣습니다.
-2. `front/` 폴더에서 `npm run dev` 를 실행하고 `http://localhost:5173` 을 엽니다.
+따로 켜기(맥 포함):
+1. 이 폴더의 `run_windows.bat`(맥은 `run_mac.command`)으로 수집기를 켭니다.
+2. `back/` 에서 `python -m bidkit serve` 로 분석 백엔드를 켭니다(3~5단계용, `back/README.md`).
+3. `front/` 폴더에서 `npm run dev` 를 실행하고 `http://localhost:5173` 을 엽니다.
 
 front 는 `/api/state`, `/api/search`, `/api/download`, `/api/notice-files`(받아 둔 공고 파일 목록), `/api/heartbeat` 를 부릅니다.
 front 화면이 열려 있으면 30초마다 heartbeat 를 보내므로, 수집기 자체 화면을 닫아도 5분 자동 종료가 일어나지 않습니다.
