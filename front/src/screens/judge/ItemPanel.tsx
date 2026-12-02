@@ -220,7 +220,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
           <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
         )}
       </Cell>
-      <Cell label={`에이전트 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
+      <Cell label={`AI 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
         {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}
       </Cell>
       {item.type === '정성' && (

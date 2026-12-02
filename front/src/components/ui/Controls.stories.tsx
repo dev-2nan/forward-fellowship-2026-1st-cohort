@@ -175,8 +175,8 @@ export const 안내_줄: Story = {
       <Callout kind="error" title="제출서식.hwp를 읽지 못했습니다" action={<Button icon={<RefreshCw aria-hidden size={14} />}>다시 읽기</Button>}>
         암호가 걸린 파일입니다. 암호를 푼 파일을 다시 올리세요.
       </Callout>
-      <Callout kind="note" title="판정은 에이전트가 내립니다">
-        자료끼리 값이 다를 때만 사람이 값을 승인하고, 승인한 값으로 에이전트가 다시 판정합니다.
+      <Callout kind="note" title="판정은 AI가 내립니다">
+        자료끼리 값이 다를 때만 사람이 값을 승인하고, 승인한 값으로 AI가 다시 판정합니다.
       </Callout>
     </div>
   ),

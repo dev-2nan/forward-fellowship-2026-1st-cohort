@@ -68,11 +68,11 @@ export const 업로드_올리는_중: Story = {
   ),
 }
 
-/** 에이전트가 판정하는 동안. 셀 수 있는 것(요건 수)만 세고, 지어낸 퍼센트나 남은 시간은 보여 주지 않는다. */
-export const 에이전트_처리_중: Story = {
+/** AI가 판정하는 동안. 셀 수 있는 것(요건 수)만 세고, 지어낸 퍼센트나 남은 시간은 보여 주지 않는다. */
+export const AI_처리_중: Story = {
   render: () => (
     <AgentProgress
-      title="에이전트가 요건을 대조하는 중"
+      title="AI가 요건을 대조하는 중"
       progress={{ done: 5, total: 9, unit: '요건' }}
       steps={[
         { time: '14:02', label: '공고 파일 읽기', detail: '파일 3개', state: 'done' },
@@ -86,7 +86,7 @@ export const 에이전트_처리_중: Story = {
 }
 
 /** 진행 정도를 셀 수 없는 단계에서는 막대를 그리지 않는다. */
-export const 에이전트_처리_중_막대_없음: Story = {
+export const AI_처리_중_막대_없음: Story = {
   render: () => (
     <AgentProgress
       title="공고 파일을 읽는 중"
@@ -100,7 +100,7 @@ export const 에이전트_처리_중_막대_없음: Story = {
 }
 
 /** 끝난 단계마다 오른쪽에 걸린 시간(took), 다 끝나면 머리에 전체 시간(total). 시각과 시간은 시안용 예시. */
-export const 에이전트_처리_끝_걸린_시간: Story = {
+export const AI_처리_끝_걸린_시간: Story = {
   render: () => (
     <AgentProgress
       title="회사 자료 기초 정리"

@@ -100,7 +100,7 @@ const TYPE = [
   { name: 'text-title', spec: '15px · 600', className: 'text-title font-semibold', sample: '해당 사업 관련 사업실적 (최근 3년)' },
   { name: 'text-body', spec: '14px · 500', className: 'text-body font-medium', sample: '공동수급체(컨소시엄) 형태 참여 불허' },
   { name: 'text-body-sm', spec: '13px · 400', className: 'text-body-sm', sample: '기간이 다르면 실적증명서를 우선합니다.' },
-  { name: 'text-caption', spec: '12px · 400', className: 'text-caption text-ink-2', sample: '근거 3건 · 에이전트 판정' },
+  { name: 'text-caption', spec: '12px · 400', className: 'text-caption text-ink-2', sample: '근거 3건 · AI 판정' },
   { name: 'text-label', spec: '11px · 500', className: 'text-label font-medium text-ink-2', sample: '공고번호' },
   { name: 'font-mono text-code', spec: 'JetBrains Mono 19px · 600', className: 'font-mono text-code font-semibold', sample: '2026-93' },
   { name: 'font-mono text-title', spec: 'JetBrains Mono 15px · 600', className: 'font-mono text-title font-semibold', sample: '47,200,000 · 2026-11-02 11:00' },
