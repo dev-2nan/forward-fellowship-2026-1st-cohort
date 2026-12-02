@@ -60,18 +60,6 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
   return (
     <StepFrame
       step="result"
-      // 지나온 4단계 이름 옆에 판정 도장: 최종 판정을 저장했으면 최종(사람), 아니면 자동 판정. 어느 쪽인지는 아래 메모로
-      notes={{ judge: final ? `최종 판정 · 자동은 ${report.verdict}` : '자동 판정 · 최종 판정 전' }}
-      badges={{
-        judge: (
-          <StatusBadge
-            size="sm"
-            tone={VERDICT_MARK[final?.final_verdict ?? report.verdict].tone}
-            icon={VERDICT_MARK[final?.final_verdict ?? report.verdict].icon}
-            label={final?.final_verdict ?? report.verdict}
-          />
-        ),
-      }}
       footer={
         <StepBar
           summary={

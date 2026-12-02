@@ -1,12 +1,11 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { analyzeAgain } from '../../app/again'
-import { cardsById, llmGaps, reportChecks, VERDICT_MARK } from '../../app/judgment'
+import { cardsById, llmGaps, reportChecks } from '../../app/judgment'
 import { useJudgment } from '../../app/useJudgment'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
-import { StatusBadge } from '../../components/ui/StatusBadge'
 import { saveReview } from '../../data/back/api'
 import type { JudgmentReport, QualitativeRating, Review, Verdict } from '../../data/back/types'
 import { FinalDecisionDialog } from './FinalDecisionDialog'
@@ -130,9 +129,6 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
   return (
     <StepFrame
       step="judge"
-      // 진행 노선의 4단계 이름 옆에 자동 판정 도장, 아래 메모에 "자동 판정"
-      note="자동 판정"
-      badges={{ judge: <StatusBadge size="sm" tone={VERDICT_MARK[report.verdict].tone} icon={VERDICT_MARK[report.verdict].icon} label={report.verdict} /> }}
       footer={
         <StepBar
           summary={
