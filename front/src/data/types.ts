@@ -11,8 +11,8 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
 }
 
 export type SourceRef = {
-  /** 받지 않는 형식(txt 등)이면 비운다(형식 태그가 점선 "?"로 그린다) */
-  format?: 'PDF' | 'HWP' | 'HWPX' | 'XLSX' | 'DOCX'
+  /** 받지 않는 형식(zip, pptx 등)이면 비운다(형식 태그가 점선 "?"로 그린다) */
+  format?: 'PDF' | 'HWP' | 'HWPX' | 'XLSX' | 'DOCX' | 'TXT'
   file: string
   at: string
 }

@@ -8,7 +8,7 @@ import { FieldRow } from '../../components/ui/FieldRow'
 import { FormatTag } from '../../components/ui/FormatTag'
 import type { SourceRef } from '../../data/types'
 
-const FORMATS: ReadonlyArray<SourceRef['format']> = ['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX']
+const FORMATS: ReadonlyArray<SourceRef['format']> = ['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX', 'TXT']
 
 type Props = {
   /** 1단계 공고 탐색으로 시작 */

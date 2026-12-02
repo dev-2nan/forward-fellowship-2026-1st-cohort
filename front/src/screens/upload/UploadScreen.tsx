@@ -11,7 +11,7 @@ import { ensureReady, NotReady } from '../../app/ready'
 import { useSettingsModal } from '../../app/settingsModal'
 import { startAnalysis, startError, uploadFiles } from './start'
 
-const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만'
+const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, TXT만'
 
 /** 화면 목록의 파일 한 줄. local 이 있으면 직접 올린 파일, 없으면 수집기에서 받은 파일(이름만 안다) */
 type Entry = UploadFile & { local?: File }

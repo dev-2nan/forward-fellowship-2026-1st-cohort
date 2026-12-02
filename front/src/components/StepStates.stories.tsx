@@ -48,7 +48,7 @@ export const 업로드_올릴_준비: Story = {
       files={[
         { name: '입찰공고문(유의서 포함).hwp', format: 'HWP', size: '412KB', state: 'ready', note: '수집기에서 받음' },
         { name: '제안요청서.hwpx', format: 'HWPX', size: '1.2MB', state: 'ready', note: '직접 올림' },
-        { name: '제출서식 모음.zip', size: '52KB', state: 'error', note: '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX만' },
+        { name: '제출서식 모음.zip', size: '52KB', state: 'error', note: '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, TXT만' },
       ]}
     />
   ),

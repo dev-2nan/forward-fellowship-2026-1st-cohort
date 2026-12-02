@@ -15,7 +15,7 @@ export type UploadFile = {
   note?: string
 }
 
-const ACCEPT = ['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX'] as const
+const ACCEPT = ['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX', 'TXT'] as const
 
 const STATE_TEXT: Record<Exclude<UploadFile['state'], 'reading'>, string> = { ready: '올릴 준비', done: '추출 완료', error: '읽지 못함' }
 
@@ -66,7 +66,7 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
           ref={input}
           type="file"
           multiple
-          accept=".hwp,.hwpx,.pdf,.docx,.xlsx"
+          accept=".hwp,.hwpx,.pdf,.docx,.xlsx,.txt"
           className="sr-only"
           tabIndex={-1}
           aria-hidden

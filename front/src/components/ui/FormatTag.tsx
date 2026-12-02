@@ -6,7 +6,7 @@ type Props = {
   standalone?: boolean
 }
 
-/** 파일 형식 태그(HWP, HWPX, PDF, XLSX, DOCX). 출처 칩 안에서는 왼쪽 칸이 되고, 단독으로 쓰면 테두리를 두른다. */
+/** 파일 형식 태그(HWP, HWPX, PDF, XLSX, DOCX, TXT). 출처 칩 안에서는 왼쪽 칸이 되고, 단독으로 쓰면 테두리를 두른다. */
 export function FormatTag({ format, standalone = false }: Props) {
   if (!format)
     return (

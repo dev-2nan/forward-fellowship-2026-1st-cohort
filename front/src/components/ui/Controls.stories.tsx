@@ -134,7 +134,7 @@ export const 입력칸_옆_버튼: Story = {
 export const 형식_태그: Story = {
   render: () => (
     <div className="flex h-5 gap-2">
-      {(['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX'] as const).map((f) => (
+      {(['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX', 'TXT'] as const).map((f) => (
         <FormatTag key={f} format={f} standalone />
       ))}
     </div>
