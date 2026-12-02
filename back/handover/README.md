@@ -147,7 +147,13 @@ flowchart TD
 
 ### 3단계 파일 업로드 (`UploadScreen`)
 - `POST /records` (form: `name`, `files` 여러 개) → 기록 하나 (상태 `대기`). 그다음 `POST /records/start` `{record_ids: [ID]}`.
-- 폴더째 여러 공고를 넣을 때: `POST /records/folder` (하위 폴더 하나가 공고 하나).
+- 폴더(수집기가 받는 검토할 공고 폴더 등)에서 여러 공고를 골라 넣을 때: 두 단계입니다. 폴더 전체를 한꺼번에 넣지는 않습니다.
+  1. `GET /records/folder/groups?folder=` (비우면 검토할 공고 폴더): 공고(하위 폴더) 목록. 기록을 만들지 않습니다.
+     공고마다 `name`, `files`, `unsupported`(읽지 못하는 형식), `modified_at`(받은 시각), `records`(이미 넣은 기록과 상태).
+     체크박스로 보여 주고, `records`가 있는 공고는 기본으로 체크를 빼 두세요.
+  2. `POST /records/folder` `{folder, names: [고른 name들]}` → 고른 공고만 기록으로 (201). 비었거나 폴더에 없는 이름이면 400.
+     돌려받은 기록 ID로 `POST /records/start {record_ids}`를 부릅니다 (`waiting: true`는 대기 기록 전부를 돌리므로 화면에서 쓰지 않기).
+  브라우저가 이 폴더 안을 직접 읽을 수 없어서 서버가 목록을 줍니다. 파일은 서버가 폴더에서 바로 복사합니다.
 - 읽는 형식: hwp, hwpx, pdf, docx, xlsx, xlsm(매크로는 읽지 않고 셀 값만), txt. 화면의 받는 형식 목록에 XLSM(`.xlsm`)을 더해 주세요.
 
 ### 분석 중 (`JudgingScreen`, `AgentProgress`)
@@ -239,7 +245,8 @@ flowchart TD
 | `GET /environment/progress` | 기초 정리 진행 알림 | | progress-event 목록 |
 | `GET /records` | 기록 목록 | | record-summary 목록 |
 | `POST /records` | 공고 파일 올리기 (201) | form: `name`, `files` | record |
-| `POST /records/folder` | 폴더의 하위 폴더마다 공고 하나씩 (201) | `{folder: ""}` (비우면 검토할 공고 폴더) | record 목록 |
+| `GET /records/folder/groups` | 폴더 안의 공고 목록 (기록을 만들지 않음) | `?folder=` (비우면 검토할 공고 폴더) | folder-group 목록 |
+| `POST /records/folder` | 고른 공고만 넣기 (201). 비었거나 폴더에 없는 이름이면 400 | `{folder: "", names: []}` | record 목록 |
 | `POST /records/start` | 분석 시작 (202, 여러 개 동시에) | `{record_ids: [], waiting: false, llm: true, refresh: []}` | `{message}` |
 | `GET /records/{id}` | 넣은 공고 묶음 | | record |
 | `POST /records/{id}/cancel` | 분석 취소 (202, 화면의 X). 끝나면 진행 알림 마지막 줄 state "취소", 기록 상태 "취소됨". 이 서버가 돌리는 분석이 아니면 409 | | `{message}` |

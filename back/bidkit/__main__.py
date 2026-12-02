@@ -14,7 +14,8 @@
   python -m bidkit env status | files | plan       오래됐는지 / 파일마다 처리 결과 / 보낼 LLM 요청
   공고 분석 (기록마다)
   python -m bidkit run add <묶음 이름> <파일들…>    파일을 골라 공고 묶음 하나를 넣는다 (분석 대기 기록)
-  python -m bidkit run add-folder [폴더]           폴더 안의 하위 폴더마다 공고 묶음 하나씩 넣는다 (폴더를 빼면 검토할 공고 폴더)
+  python -m bidkit run folder [--folder 폴더]      폴더 안의 공고 목록 (하위 폴더 하나가 공고 하나, 폴더를 빼면 검토할 공고 폴더)
+  python -m bidkit run add-folder <이름…> [--folder 폴더]   그 목록에서 고른 공고만 넣는다
   python -m bidkit run start [ID…] [--waiting] [--llm] [--refresh labels|judgment|all]   기록들을 동시에 분석
   python -m bidkit run list | report <ID> | again <ID>   (again으로 만든 기록은 LLM 저장본 없이 다시 부름)
   python -m bidkit run delete <ID> [--force] [--yes]  기록 폴더를 통째로 지운다 (보고서·검토까지, 되돌릴 수 없음)
@@ -122,6 +123,7 @@ from .schemas import (
     EnvironmentInfo,
     EvaluationType,
     Evidence,
+    FolderGroup,
     Grade,
     HistoryRecord,
     JudgmentReport,
@@ -144,11 +146,12 @@ from .workflows import (
     REFRESH_STAGES,
     AlreadyAnalyzed,
     EnvironmentBusy,
+    add_chosen_groups,
     build_environment,
     environment_progress,
     environment_status,
     event_line,
-    folder_groups,
+    folder_choices,
     load_environment_info,
     run_records,
     startup_status,
@@ -708,21 +711,38 @@ def run_add_command(context: Context, name: str, files: tuple[Path, ...]) -> Non
     click.echo(f"넣음: [{record.record_id}] {record.name} (파일 {len(record.files)}개)")
 
 
-@run_group.command("add-folder")
-@click.argument("folder", required=False, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.pass_obj
-def run_add_folder_command(context: Context, folder: Path | None) -> None:
-    """폴더 안의 하위 폴더마다 공고 묶음 하나씩 넣는다 (분석 대기 기록들. 분석은 run start).
+FOLDER_OPTION = click.option("--folder", type=click.Path(exists=True, file_okay=False, path_type=Path),
+                             help="공고를 고를 폴더 (빼면 자료 폴더 안의 검토할 공고 폴더, 설정의 target_notices)")
 
-    폴더 바로 아래 파일들은 폴더 이름의 묶음 하나가 된다 (공고 하나의 파일만 든 폴더면 묶음 하나).
-    FOLDER를 빼면 자료 폴더 안의 검토할 공고 폴더 (설정의 target_notices).
-    """
+
+@run_group.command("folder")
+@FOLDER_OPTION
+@click.pass_obj
+def run_folder_command(context: Context, folder: Path | None) -> None:
+    """폴더 안의 공고 목록 (기록을 만들지 않음). 하위 폴더 하나가 공고 하나다. 넣을 것은 run add-folder로 고른다."""
     folder = folder or source_or_settings(None) / context.rules.input_folders.target_notices
-    groups = folder_groups(folder)
-    if not groups:
-        click.echo(f"넣을 공고 묶음이 없음: {folder}")
-    for name, files in groups:
-        record = add_record(context.store, name, files, current_user())
+    choices = folder_choices(context.store, folder)
+    if not choices:
+        click.echo(f"공고가 없음: {folder}")
+    for choice in choices:
+        added = ", ".join(f"{item.record_id} {item.status}" for item in choice.records)
+        unread = f", 읽지 못함 {len(choice.unsupported)}" if choice.unsupported else ""
+        click.echo(f"{choice.name}  (파일 {len(choice.files)}{unread}, {choice.modified_at})"
+                   + (f"  이미 넣음: {added}" if added else ""))
+
+
+@run_group.command("add-folder")
+@click.argument("names", nargs=-1, required=True)
+@FOLDER_OPTION
+@click.pass_obj
+def run_add_folder_command(context: Context, names: tuple[str, ...], folder: Path | None) -> None:
+    """폴더 안에서 고른 공고만 넣는다 (분석 대기 기록들. 분석은 run start). NAMES는 run folder가 보여 준 이름."""
+    folder = folder or source_or_settings(None) / context.rules.input_folders.target_notices
+    try:
+        records = add_chosen_groups(context.store, folder, list(names), current_user())
+    except ValueError as error:
+        raise click.ClickException(str(error)) from error
+    for record in records:
         click.echo(f"넣음: [{record.record_id}] {record.name} (파일 {len(record.files)}개)")
 
 
@@ -840,6 +860,7 @@ SCHEMA_MODELS = {
     "report": (JudgmentReport, "history/<기록 ID>/report.json: 판정 보고서"),
     "progress-event": (ProgressEvent, "history/<기록 ID>/progress.jsonl, environment_progress.jsonl의 한 줄: 진행 알림"),
     "record": (HistoryRecord, "history/<기록 ID>/record.json: 넣은 공고 묶음"),
+    "folder-group": (FolderGroup, "GET /records/folder/groups의 한 줄: 폴더 안의 공고 하나 (고르기 전)"),
     "record-summary": (RecordSummary, "기록 목록의 한 줄 (run list): 상태, 자동·최종 판정, 걸린 시간"),
     "review": (Review, "history/<기록 ID>/reviews/*.json: 사람의 검토 (최종 판정과 이유)"),
     "startup": (StartupStatus, "처음 실행 확인 (POST·GET /startup의 status): LLM 로그인 → 자료 폴더 → 팀 설정 → 회사 자료 기초 정리"),

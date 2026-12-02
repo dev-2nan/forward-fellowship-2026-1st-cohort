@@ -18,7 +18,8 @@
 4. 요구 분류: 샘플 공고와 같은 LLM 요청·반영 (LLM 결과는 작업 폴더의 llm에 같이 저장해 팀이 같이 씀)
 5~8. 코드 판정, LLM 판정, 판정 규칙, 활용 정보 (judging/verdict.judge_group)
 9. 완료: 자동 판정을 기록 폴더의 report.json으로 저장 (한 번만 씀. 다시 분석은 새 기록)
-폴더째 넣을 때는 하위 폴더 하나가 묶음 하나다 (folder_groups. 기본은 검토할 공고 폴더).
+폴더에서 넣을 때는 하위 폴더 하나가 묶음 하나다 (folder_groups. 기본은 검토할 공고 폴더).
+사람이 목록(folder_choices)에서 고른 공고만 넣는다 (add_chosen_groups. 폴더 전체를 한꺼번에 넣지 않음).
 """
 from __future__ import annotations
 
@@ -48,6 +49,8 @@ from .judging.records import (
     INPUT_STORE_DIR,
     REPORT_FILE,
     UPLOAD_DIR,
+    add_record,
+    list_records,
     load_record,
     record_dir,
 )
@@ -60,6 +63,7 @@ from .llm_client import (
     stop_if_cancelled,
 )
 from .reading.read_files import (
+    detect_format,
     list_local_files,
     load_documents_by_type,
     read_named_files,
@@ -90,6 +94,8 @@ from .schemas import (
     USEFUL_INFO,
     VERDICT,
     EnvironmentInfo,
+    FolderGroup,
+    FolderRecord,
     HistoryRecord,
     JudgmentReport,
     LLMUsage,
@@ -353,6 +359,37 @@ def folder_groups(folder: Path | str) -> list[tuple[str, list[Path]]]:
         if files:
             groups.append((f"{folder.name}/{subfolder.name}", files))
     return groups
+
+
+def folder_choices(workspace_dir: Path | str, folder: Path | str) -> list[FolderGroup]:
+    """폴더 안의 공고 목록 (고르기 전, 기록을 만들지 않음): 파일, 읽지 못하는 형식, 받은 시각, 이미 넣은 기록.
+    이미 넣은 기록은 이름이 같은 기록 (화면에서 올린 기록은 폴더 이름 없이 공고 폴더 이름만 쓰므로 그것도 같은 것으로 봄)."""
+    folder = Path(folder)
+    records: dict[str, list[FolderRecord]] = {}
+    for summary in list_records(workspace_dir):
+        records.setdefault(summary.record.name, []).append(
+            FolderRecord(record_id=summary.record.record_id, status=summary.status))
+    choices = []
+    for name, files in folder_groups(folder):
+        base = folder / name.split("/", 1)[1] if "/" in name else folder   # 하위 폴더, 또는 폴더 바로 아래 파일들
+        latest = max(file.stat().st_mtime for file in files)
+        choices.append(FolderGroup(
+            name=name, files=[relative_name(file, base) for file in files],
+            unsupported=[relative_name(file, base) for file in files if detect_format(file) == "unknown"],
+            modified_at=datetime.datetime.fromtimestamp(latest).isoformat(timespec="seconds"),
+            records=records.get(name, []) + (records.get(name.split("/", 1)[1], []) if "/" in name else [])))
+    return choices
+
+
+def add_chosen_groups(workspace_dir: Path | str, folder: Path | str, names: list[str], user: str = "") -> list[HistoryRecord]:
+    """폴더 안에서 고른 공고만 기록으로 넣는다 (분석 대기). 고른 것이 없거나 폴더에 없는 이름이 있으면 ValueError."""
+    groups = dict(folder_groups(folder))
+    if not names:
+        raise ValueError("넣을 공고를 고르세요 (폴더 전체를 한꺼번에 넣지 않음)")
+    unknown = [name for name in names if name not in groups]
+    if unknown:
+        raise ValueError(f"폴더에 없는 공고: {', '.join(unknown)} (목록을 다시 읽으세요)")
+    return [add_record(workspace_dir, name, groups[name], user) for name in dict.fromkeys(names)]
 
 
 def startup_status(
