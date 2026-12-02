@@ -68,11 +68,13 @@ export function VerdictReason({ n, report, item, maxSources = 3 }: { n: number; 
 
 function Sources({ label, refs, empty }: { label: string; refs: ReturnType<typeof sourceRef>[]; empty: string }) {
   return (
-    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-      <FieldLabel tone="dim" inline className="w-7 shrink-0">
+    <div className="mt-2 min-w-0">
+      <FieldLabel tone="dim" className="print:break-after-avoid">
         {label}
       </FieldLabel>
-      {refs.length > 0 ? refs.map((r, i) => <SourceChip key={i} source={r} inert />) : <SourceChip inert emptyLabel={empty} />}
+      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+        {refs.length > 0 ? refs.map((r, i) => <SourceChip key={i} source={r} inert />) : <SourceChip inert emptyLabel={empty} />}
+      </div>
     </div>
   )
 }
