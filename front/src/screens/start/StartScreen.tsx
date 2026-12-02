@@ -27,6 +27,7 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
       title="공고 분석"
       description="어느 단계부터 시작할지 고르세요. 나라장터에서 공고를 찾아 시작하거나, 이미 갖고 있는 공고 파일을 바로 올려 판정할 수 있습니다."
       figure={{ label: '시작 방식', value: '1단계 · 3단계' }}
+      tabBar="active"
       footer={
         <StepBar
           summary={

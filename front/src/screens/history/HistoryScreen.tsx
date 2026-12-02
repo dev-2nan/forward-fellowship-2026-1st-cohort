@@ -117,6 +117,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
       title="분석 기록"
       description="지금까지 분석한 공고입니다. 작업 폴더를 팀이 같이 쓰면 팀원의 기록도 함께 보입니다. 누르면 판정 근거를 열고, 불필요한 기록은 삭제할 수 있습니다."
       figure={list && { label: '기록', value: <span className="font-mono">{count}</span> }}
+      tabBar="detached"
       footer={
         <StepBar
           summary={

@@ -1,4 +1,4 @@
-import { ArrowLeft, RotateCw } from 'lucide-react'
+import { ArrowLeft, Plus, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { analyzeAgain } from '../../app/again'
 import { AgentProgress } from '../../components/AgentProgress'
@@ -26,11 +26,13 @@ type Props = {
   onBack?: () => void
   /** 실패한 기록을 같은 파일로 다시 분석했을 때(새 기록 번호) */
   onAgain?: (recordId: string) => void
+  /** 현재 분석을 백그라운드로 두고 새 탭에서 다른 공고를 병렬 분석한다 */
+  onNewTab?: () => void
 }
 
 /** 4단계 처리 중. 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 주고, 끝나면 완료 안내를 MOVE_DELAY_MS 보여 준 뒤 판정 근거 화면으로 넘어간다
  *  (사용자 결정 2026-11-29: 요약 칸과 버튼 없음). 실패하면 백엔드가 준 이유를 보여 준다. */
-export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
+export function JudgingScreen({ recordId, onNext, onBack, onAgain, onNewTab }: Props) {
   const [events, setEvents] = useState<ProgressEvent[]>([])
   const [error, setError] = useState<string>()
   // 다시 분석을 한 번만 보낸다(누를 때마다 새 기록이 생기고 LLM 사용량이 나간다)
@@ -98,6 +100,7 @@ export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
       onAgain={again && (() => void again())}
       againing={againing}
       onNow={() => next.current?.()}
+      onNewTab={onNewTab}
     />
   )
 }
@@ -113,10 +116,12 @@ type ViewProps = {
   againing?: boolean
   /** 끝난 뒤 기다리지 않고 바로 판정 근거 화면으로 */
   onNow?: () => void
+  /** 새 공고 탭 열어 병렬 분석 */
+  onNewTab?: () => void
 }
 
 /** 처리 중 화면의 모양. 진행 알림 목록만 받아 그린다(스토리가 예시 알림으로 쓴다) */
-export function JudgingView({ recordId, events, error, onBack, onAgain, againing = false, onNow }: ViewProps) {
+export function JudgingView({ recordId, events, error, onBack, onAgain, againing = false, onNow, onNewTab }: ViewProps) {
   const view = progressView(events)
   const doneCount = view.steps.filter((s) => s.state === 'done').length
   const back = onBack && (
@@ -148,6 +153,13 @@ export function JudgingView({ recordId, events, error, onBack, onAgain, againing
                 </>
               )}
             </p>
+          }
+          actions={
+            recordId && !view.done && !view.failed && onNewTab ? (
+              <Button onClick={onNewTab} icon={<Plus aria-hidden size={15} />}>
+                다른 공고 병렬 분석
+              </Button>
+            ) : undefined
           }
         />
       }

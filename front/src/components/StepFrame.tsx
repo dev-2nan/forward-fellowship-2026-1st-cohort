@@ -3,8 +3,8 @@ import { useCurrent } from '../app/current'
 import { type StepKey, type StepStamps, stepsAt } from '../app/steps'
 import { stepStamps } from '../data/mock/notice'
 import { AppBar } from './AppBar'
+import { NoticeTabBar } from './NoticeTabBar'
 import { TrackBar } from './TrackBar'
-import { WaybillHeader } from './WaybillHeader'
 
 const EMPTY_STAMPS: StepStamps = { search: { time: '' }, select: { time: '' }, upload: { time: '' }, judge: { time: '' }, result: { time: '' } }
 
@@ -35,7 +35,7 @@ export function StepFrame({ step, note, notes = {}, badges = {}, children, foote
       <div className="print:hidden">
         <AppBar />
         <header className="bg-head text-ink">
-          <WaybillHeader />
+          <NoticeTabBar />
           <TrackBar steps={stepsAt(step, stamps, note).map((s) => ({ ...s, badge: badges[s.key] }))} />
         </header>
       </div>
