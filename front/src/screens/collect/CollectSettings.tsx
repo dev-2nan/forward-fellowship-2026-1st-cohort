@@ -84,8 +84,8 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
       }
     >
       <SettingsTabs current="collect" />
-      <WorkArea layout="page">
-        <div className="flex w-full max-w-[960px] flex-col gap-3">
+      <WorkArea layout="page" className="[scrollbar-gutter:stable]">
+        <div className="flex w-full min-w-0 flex-col gap-3">
           {offline && (
             <Callout kind="error" title="수집기에 연결하지 못했습니다" action={onRetry && <Button onClick={onRetry} icon={<RotateCw aria-hidden size={15} />}>다시 확인</Button>}>
               collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행한 뒤 "다시 확인"을 누르세요. 수집기는 화면 없이 뒤에서 돕니다.
