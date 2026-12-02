@@ -79,14 +79,76 @@ export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
 /** 카드 내용(card)에 담긴 출처들 */
 export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]
 
-export type CardDifference = { kind?: string; field?: string; other_value?: unknown }
+export type CardDifference = { kind?: string; field?: string; field_name?: string; other_value?: unknown }
+
+const DIFF_FIELD_FALLBACK: Record<string, string> = {
+  client: '발주처',
+  title: '사업명',
+  period: '기간',
+  amount: '금액',
+  participants: '인원',
+  content: '내용',
+  note: '비고',
+  name: '이름',
+  holder: '보유 기업',
+  scope: '인증 범위',
+  rank: '수상 등급',
+  first_certified: '최초 인증일',
+  issued: '발급일',
+  validity: '유효기간',
+  issuer: '발급 기관',
+  when: '시기',
+  value: '값',
+  as_of: '기준일',
+  affiliation: '소속',
+  position: '직위',
+  specialty: '전문 분야',
+  career: '경력',
+  education: '학력',
+  lecture_career: '강의 경력',
+  employment: '근무 유형',
+}
+
+/** 카드 안 SourcedValue 의 value(문자 · 숫자 · 기간 · 금액 · 배열)를 사람이 읽는 한 줄 글자로 바꾼다 */
+function formatAdoptedValue(raw: unknown): string {
+  if (raw == null || raw === '') return ''
+  if (typeof raw === 'string' || typeof raw === 'number') return String(raw)
+  if (Array.isArray(raw)) return raw.map(formatAdoptedValue).filter(Boolean).join(', ')
+  if (typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>
+    if (typeof obj.won === 'number') {
+      const base = `${obj.won.toLocaleString('ko-KR')}원`
+      return typeof obj.vat === 'string' && obj.vat && obj.vat !== '모름' ? `${base}(VAT ${obj.vat})` : base
+    }
+    if (typeof obj.start === 'string' && typeof obj.end === 'string') {
+      const len = obj.precision === 'year' ? 4 : obj.precision === 'month' ? 7 : 10
+      const s = obj.start.slice(0, len)
+      const e = obj.end.slice(0, len)
+      return s === e ? s : `${s} ~ ${e}`
+    }
+  }
+  return ''
+}
 
 /** 다른 자료와 값이 다른 항목들(card.differences). 예: 실적증명서와 엑셀 정리의 기간 차이 */
 export const cardDifferences = (c: UsefulCard) => ((c.card as { differences?: CardDifference[] } | undefined)?.differences ?? []) as CardDifference[]
 
-/** 다른 자료와 값이 다른 항목들을 한 줄 설명으로 잇는다 */
-export const formatDifferences = (diffs: CardDifference[]) =>
-  diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')
+/** 다른 자료와 값이 다른 항목들을 한 줄 설명으로 잇는다: 항목 한글 이름 · 차이 종류 · 채택한 값 ↔ 다른 값 */
+export function formatDifferences(c: UsefulCard): string {
+  const diffs = cardDifferences(c)
+  const cardObj = (c.card ?? {}) as Record<string, unknown>
+  return diffs
+    .map((d) => {
+      const label = d.field_name || (d.field ? DIFF_FIELD_FALLBACK[d.field] ?? d.field : '')
+      const fieldEntry = d.field ? (cardObj[d.field] as { value?: unknown } | undefined) : undefined
+      const adopted = formatAdoptedValue(fieldEntry?.value)
+      const other = d.other_value != null && d.other_value !== '' ? String(d.other_value) : ''
+      const compare = adopted && other ? `${adopted} ↔ ${other}` : other || adopted
+      return [label, d.kind, compare].filter(Boolean).join(' ')
+    })
+    .filter(Boolean)
+    .join(' · ')
+}
 
 /** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
 export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {

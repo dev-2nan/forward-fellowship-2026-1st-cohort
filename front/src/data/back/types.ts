@@ -353,7 +353,7 @@ export type StartupCheck = {
 }
 
 /** 단계나 대상 하나의 상태. */
-export type State = "진행" | "완료" | "저장된 결과 사용" | "LLM 미실행" | "거절" | "오류"
+export type State = "진행" | "완료" | "저장된 결과 사용" | "AI 미실행" | "거절" | "오류"
 
 /** 흐름 하나(환경세팅, 분석 기록 하나)에 걸린 시간. */
 export type Timing = {

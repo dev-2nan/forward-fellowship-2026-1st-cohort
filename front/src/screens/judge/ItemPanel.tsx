@@ -102,7 +102,7 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
           <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
           <StateText tone="check">다른 자료와 값 차이</StateText>
-          <span>{formatDifferences(diffs)}</span>
+          <span>{formatDifferences(card)}</span>
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap gap-1.5">
