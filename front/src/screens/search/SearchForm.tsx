@@ -1,6 +1,6 @@
 import { LoaderCircle, Search } from 'lucide-react'
 import { useState } from 'react'
-import { go } from '../../app/route'
+import { useSettingsModal } from '../../app/settingsModal'
 import { Button } from '../../components/ui/Button'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { TextField } from '../../components/ui/TextField'
@@ -27,6 +27,7 @@ type Props = {
 
 /** 검색 조건 칸: 플랫폼, 포함 · 제외 키워드, 검색 공고 수, 조회 기간, 업무구분. 값은 수집기(collector/)의 검색 조건과 같다. */
 export function SearchForm({ initial, busy, hasKey, keyDaysLeft, onSearch }: Props) {
+  const { openSettings } = useSettingsModal()
   const [form, setForm] = useState<QueryForm>(() => toForm(initial))
   const [errors, setErrors] = useState<ReturnType<typeof fromForm>['errors']>({})
   const set = <K extends keyof QueryForm>(key: K, value: QueryForm[K]) => setForm((prev) => ({ ...prev, [key]: value }))
@@ -66,7 +67,7 @@ export function SearchForm({ initial, busy, hasKey, keyDaysLeft, onSearch }: Pro
           {form.source === 'g2b' && hasKey === false && (
             <div className="flex items-center gap-3">
               <p className="text-caption font-semibold text-fail">나라장터 API 키가 없습니다.</p>
-              <Button onClick={() => go('collect')}>설정에서 키 넣기</Button>
+              <Button onClick={() => openSettings('collect')}>설정에서 키 넣기</Button>
             </div>
           )}
           {form.source === 'g2b' && hasKey && keyDaysLeft !== undefined && keyDaysLeft <= KEY_WARN_DAYS && (
@@ -74,7 +75,7 @@ export function SearchForm({ initial, busy, hasKey, keyDaysLeft, onSearch }: Pro
               <p className="text-caption font-semibold text-fail">
                 {keyDaysLeft <= 0 ? '나라장터 API 키가 만료됐습니다.' : `나라장터 API 키 만료까지 ${keyDaysLeft}일 남았습니다.`}
               </p>
-              <Button onClick={() => go('collect')}>설정에서 확인</Button>
+              <Button onClick={() => openSettings('collect')}>설정에서 확인</Button>
             </div>
           )}
         </fieldset>

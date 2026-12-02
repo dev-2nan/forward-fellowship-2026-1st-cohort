@@ -124,7 +124,8 @@ export const 입력칸_옆_버튼: Story = {
   render: () => (
     <div className="grid w-[560px] gap-4">
       <TextField label="자료 폴더" mono placeholder="폴더를 고르거나 경로를 붙여 넣어 주세요" hint="회사 자료 원문이 들어 있는 폴더예요." trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
-      <TextField label="자료 폴더" mono defaultValue="C:\회사자료" confirm="폴더 있음" trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
+      <TextField label="자료 폴더 · 회사 사내 자료 경로" mono defaultValue="C:\회사자료" hint="회사 사내 자료 원문이 들어 있는 상위 폴더예요." confirm="폴더 있음" trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
+      <TextField label="회사 자료 하위 폴더" mono prefix="자료 폴더 / 03_회사자료 /" defaultValue="실적증명" />
       <TextField label="자료 폴더" mono defaultValue="C:\없는폴더" error="이 경로에서 폴더를 찾지 못했어요. 경로를 다시 확인해 주세요." trailing={<Button icon={<FolderOpen aria-hidden size={15} />}>폴더 고르기</Button>} />
     </div>
   ),

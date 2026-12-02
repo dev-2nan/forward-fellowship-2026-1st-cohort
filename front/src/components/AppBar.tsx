@@ -1,10 +1,12 @@
-import { Building2, History, Settings } from 'lucide-react'
+import { Building2, FileSearch, History, Settings } from 'lucide-react'
 import { go } from '../app/route'
+import { useSettingsModal } from '../app/settingsModal'
 import { currentUser } from '../data/mock/user'
 import { buttonClass } from './ui/buttonClass'
 
 /** 맨 위 얇은 앱 바. 화면에서 유일하게 어두운 띠라 작업 영역과 구분된다. 제품 이름은 미정이라 쓰지 않는다. */
 export function AppBar() {
+  const { openSettings } = useSettingsModal()
   return (
     <div className="flex h-10 items-center justify-between bg-band px-5 text-body text-band-ink">
       <nav aria-label="주 메뉴" className="flex items-center gap-1">
@@ -12,12 +14,16 @@ export function AppBar() {
           <Building2 aria-hidden size={15} strokeWidth={2} />
           {currentUser.org}
         </span>
-        {/* 이동할 수 있는 메뉴: 분석 기록(#/history), 설정(#/setup 준비 확인 · 내 컴퓨터 설정, 안의 탭으로 #/team 팀 설정) */}
+        {/* 이동할 수 있는 메뉴: 공고 분석(#/start 1·3단계 선택), 분석 기록(#/history), 설정(팝업) */}
+        <button type="button" onClick={() => go('start')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+          <FileSearch aria-hidden size={14} strokeWidth={2} />
+          공고 분석
+        </button>
         <button type="button" onClick={() => go('history')} className={buttonClass('ghost-dark', 'gap-1.5')}>
           <History aria-hidden size={14} strokeWidth={2} />
           분석 기록
         </button>
-        <button type="button" onClick={() => go('setup')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+        <button type="button" onClick={() => openSettings('setup')} className={buttonClass('ghost-dark', 'gap-1.5')}>
           <Settings aria-hidden size={14} strokeWidth={2} />
           설정
         </button>

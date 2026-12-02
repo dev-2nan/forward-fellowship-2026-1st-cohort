@@ -53,20 +53,26 @@ export function needsPerson(view: StartupView): boolean {
 
 /** 내 컴퓨터 설정 칸의 화면 문구. 백엔드(config.py local_setting_fields)의 설명은 "~한다 / ~씀" 말투라 화면에서는 부드럽게 바꿔 보여 준다.
  *  여기에 없는 칸(백엔드에 새로 생긴 칸)은 백엔드 문구를 그대로 쓴다. 칸의 뜻이 바뀌면 백엔드 설명과 함께 맞춘다. */
-export const FIELD_COPY: Record<string, { description: string; effect?: string }> = {
+export const FIELD_COPY: Record<string, { labelNote?: string; description: string; effect?: string }> = {
   source_dir: {
-    description: '회사 자료 원문이 들어 있는 폴더예요. 샘플 공고, 지난 제안서, 회사 자료 같은 폴더가 이 안에 있으면 돼요.',
+    labelNote: '회사 사내 자료 경로',
+    description:
+      '회사 사내 자료(실적증명서 · 인증서 · 지난 제안서 · 샘플 공고 등) 원문이 들어 있는 상위 폴더예요. 팀원과 사내 자료를 함께 쓰려면 공유 드라이브 폴더를 지정하세요. 이 아래의 하위 폴더 이름은 팀 설정 › 자료 읽기의 역할 폴더와 연결돼요.',
     effect: '바꾸면 다음 확인 때 자료를 처음부터 다시 정리해요.',
   },
   workspace_dir: {
-    description: '정리한 회사 정보와 분석 기록이 쌓이는 폴더예요. 팀과 함께 쓴다면 공유 드라이브의 폴더를 골라 주세요.',
+    labelNote: '분석 결과 및 히스토리 저장 공간',
+    description:
+      '기초 정리된 회사 정보, 공고 분석 결과, 분석 기록(히스토리)과 팀 설정(settings.json)이 저장되는 공간이에요. 팀원과 기록 · 설정을 함께 쓰려면 공유 드라이브 폴더를 지정하세요.',
     effect: '바꾸면 그 폴더에 있는 기록을 바로 이어서 써요.',
   },
   user_name: {
-    description: '분석 기록과 최종 판정에 작성자로 남는 이름이에요.',
+    labelNote: '작성자 · 검토자 표기',
+    description: '분석 기록과 최종 판정 · 보고서에 작성자 이름으로 기록돼요.',
     effect: '다음 기록부터 이 이름으로 남아요.',
   },
   max_parallel_groups: {
+    labelNote: '한 번에 처리할 공고 개수',
     description: '한 번에 분석하는 공고 수예요. Claude 구독 사용량이 넉넉하지 않다면 낮게 두는 게 좋아요. 비워 두면 기본값을 써요.',
     effect: '다음 분석부터 적용돼요.',
   },

@@ -1,7 +1,7 @@
 import { Check, CircleAlert, FolderOpen, RotateCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { PageFrame } from '../../components/PageFrame'
-import { SettingsTabs } from '../../components/SettingsTabs'
+import type { SettingsModalProps } from '../../app/settingsModal'
+import { SettingsShell } from '../../components/SettingsShell'
 import { StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
@@ -19,6 +19,8 @@ type Props = {
   warning?: string
   savedNote?: string
   saving?: boolean
+  /** 설정 팝업 안에서 열렸을 때 */
+  modal?: SettingsModalProps
   onSave?: (input: CollectorSettingsInput) => void
   /** 폴더 고르기 창을 열고 고른 경로를 돌려준다(창을 닫으면 빈 글자) */
   onPick?: (current: string) => Promise<string>
@@ -28,7 +30,7 @@ type Props = {
 /** 설정 › 공고 수집(#/collect). 1 · 2단계가 쓰는 수집기(collector/)의 나라장터 API 키 · 만료일 · 저장 폴더 · 하루 호출 한도.
  *  수집기 자체 화면은 쓰지 않으므로 키 받는 방법까지 여기서 안내한다(collector/README.md 1절).
  *  키는 수집기가 돌려주지 않는다(있는지만 안다). 새 키를 넣을 때만 저장하고, 비워 두면 저장된 키를 그대로 둔다. */
-export function CollectSettings({ settings, offline, error, warning, savedNote, saving = false, onSave, onPick, onRetry }: Props) {
+export function CollectSettings({ settings, offline, error, warning, savedNote, saving = false, modal, onSave, onPick, onRetry }: Props) {
   const [apiKey, setApiKey] = useState('')
   const [expiry, setExpiry] = useState(settings?.keyExpiry ?? '')
   const [dir, setDir] = useState(settings?.downloadDir ?? '')
@@ -69,8 +71,9 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
   }
 
   return (
-    <PageFrame
-      title="설정"
+    <SettingsShell
+      tab="collect"
+      modal={modal}
       description="공고 수집은 1 · 2단계에서 나라장터 공고를 찾고 첨부파일을 받는 데 씁니다. 이 컴퓨터의 수집기에만 저장돼요."
       footer={
         <StepBar
@@ -83,7 +86,6 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
         />
       }
     >
-      <SettingsTabs current="collect" />
       <WorkArea layout="page" className="[scrollbar-gutter:stable]">
         <div className="flex w-full min-w-0 flex-col gap-3">
           {offline && (
@@ -170,7 +172,7 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
           )}
         </div>
       </WorkArea>
-    </PageFrame>
+    </SettingsShell>
   )
 }
 

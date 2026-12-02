@@ -12,7 +12,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /** 처음 연 상태: 아무것도 바꾸지 않아 모두 기본값 */
-export const 기본값: Story = { render: () => <TeamSettings fields={sampleTeamFields} problems={sampleTeamProblems} /> }
+export const 기본값: Story = { render: () => <TeamSettings fields={sampleTeamFields} problems={sampleTeamProblems} sourceDir="C:\company_docs" /> }
 
 /** 판정 기준을 바꾼 상태. 사업 영역 · 메모 글은 시안용 예시 입력이다 */
 export const 판정_기준을_바꾼_뒤: Story = {

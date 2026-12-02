@@ -1,6 +1,7 @@
 import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, Play, RotateCw } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import type { StartupView } from '../../data/back/models'
+import { cleanRoleText } from '../../app/roles'
 import { routeStates } from './setup'
 
 type Props = {
@@ -67,7 +68,7 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 break-all text-body-sm text-ink-2">{c.message}</p>
+                <p className="mt-0.5 break-all text-body-sm text-ink-2">{cleanRoleText(c.message)}</p>
                 {notInstalled && (
                   <p className="mt-1 text-body-sm text-ink-2">
                     Claude Code를 설치한 뒤 "다시 확인"을 누르세요. 설치 명령{' '}

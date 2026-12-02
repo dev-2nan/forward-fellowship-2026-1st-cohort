@@ -1,26 +1,29 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
 import { AgentProgress } from '../../components/AgentProgress'
-import { PageFrame } from '../../components/PageFrame'
-import { SettingsTabs } from '../../components/SettingsTabs'
+import { SettingsShell } from '../../components/SettingsShell'
 import { BarNum, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { progressView } from '../../app/progress'
+import { cleanRoleText } from '../../app/roles'
 import { go } from '../../app/route'
+import type { SettingsModalProps } from '../../app/settingsModal'
 import { LocalSettingsForm } from './LocalSettingsForm'
 import { StartupChecks } from './StartupChecks'
 import { useSetup } from './useSetup'
 
 type Props = {
-  /** 준비가 끝나 1단계로 */
+  /** 준비가 끝나 다음 화면으로(팝업이면 닫기) */
   onNext: () => void
+  /** 설정 팝업 안에서 열렸을 때 */
+  modal?: SettingsModalProps
 }
 
 /** 처음 실행 · 설정. 화면이 켜졌을 때 로그인 · 자료 폴더 · 팀 설정이 안 돼 있으면 여기로 온다(App.tsx).
  *  명령줄 없이 여기서 Claude 로그인, 내 컴퓨터 설정, 회사 자료 기초 정리까지 마친다(back/handover/README.md 2절).
  *  공고 한 건의 단계가 아니라서 운송장 칸 · 5단계 노선 대신 head 면에 제목과 준비 수만 둔다.
  *  작업 영역은 다른 단계와 같은 split: 왼쪽 준비 노선(+ 기초 정리 진행), 오른쪽 내 컴퓨터 설정. */
-export function SetupScreen({ onNext }: Props) {
+export function SetupScreen({ onNext, modal }: Props) {
   const s = useSetup()
   const checks = s.view?.status.checks ?? []
   const okCount = checks.filter((c) => c.ok).length
@@ -29,8 +32,9 @@ export function SetupScreen({ onNext }: Props) {
   const build = progressView(s.events)
 
   return (
-    <PageFrame
-      title="설정"
+    <SettingsShell
+      tab="setup"
+      modal={modal}
       description="네 가지가 준비되면 공고를 분석할 수 있습니다. 회사 자료 기초 정리는 앞의 셋이 끝나면 자동으로 시작됩니다."
       figure={
         s.view && {
@@ -54,7 +58,7 @@ export function SetupScreen({ onNext }: Props) {
               ) : (
                 <>
                   준비 <BarNum>{okCount}</BarNum>
-                  <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {s.view.status.next_step}
+                  <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {cleanRoleText(s.view.status.next_step)}
                 </>
               )}
             </p>
@@ -64,15 +68,14 @@ export function SetupScreen({ onNext }: Props) {
               <Button onClick={() => void s.check()} icon={<RotateCw aria-hidden size={15} />}>
                 다시 확인
               </Button>
-              <Button variant="primary" disabled={!ready} onClick={onNext} trailingIcon={<ArrowRight aria-hidden size={17} />}>
-                공고 탐색 시작
+              <Button variant="primary" disabled={!modal && !ready} onClick={onNext} trailingIcon={!modal ? <ArrowRight aria-hidden size={17} /> : undefined}>
+                {modal ? '닫기' : '공고 분석 시작'}
               </Button>
             </>
           }
         />
       }
     >
-      <SettingsTabs current="setup" />
       <WorkArea layout="split" className="items-start [scrollbar-gutter:stable]">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
@@ -85,7 +88,16 @@ export function SetupScreen({ onNext }: Props) {
               {s.error}
             </Callout>
           )}
-          {s.view && <StartupChecks view={s.view} waitingLogin={s.waitingLogin} onLogin={() => void s.login()} onCheck={() => void s.check()} onTeam={() => go('team')} onRebuild={() => void s.rebuild()} />}
+          {s.view && (
+            <StartupChecks
+              view={s.view}
+              waitingLogin={s.waitingLogin}
+              onLogin={() => void s.login()}
+              onCheck={() => void s.check()}
+              onTeam={() => (modal ? modal.onTab('team') : go('team'))}
+              onRebuild={() => void s.rebuild()}
+            />
+          )}
           {job?.state === 'failed' && (
             <Callout kind="error" title="회사 자료 기초 정리가 실패했습니다" action={<Button onClick={() => void s.check()}>다시 시도</Button>}>
               {job.message}
@@ -104,6 +116,6 @@ export function SetupScreen({ onNext }: Props) {
         </div>
         {s.view && <LocalSettingsForm onSaved={() => void s.check()} />}
       </WorkArea>
-    </PageFrame>
+    </SettingsShell>
   )
 }

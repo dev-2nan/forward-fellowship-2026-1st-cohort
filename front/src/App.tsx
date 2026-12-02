@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { CurrentContext } from './app/current'
 import { go, type Route, useRoute } from './app/route'
+import { SettingsModalContext, type SettingsTab } from './app/settingsModal'
 import { useFlow } from './app/useFlow'
+import { SettingsDialog } from './components/SettingsDialog'
 import { keepCollectorAlive } from './data/api'
 import { startup } from './data/back/api'
 import type { Review } from './data/back/types'
@@ -14,11 +16,13 @@ import { openTarget } from './screens/history/records'
 import { SelectScreen } from './screens/select/SelectScreen'
 import { needsPerson } from './screens/setup/setup'
 import { SetupScreen } from './screens/setup/SetupScreen'
+import { StartScreen } from './screens/start/StartScreen'
 import { TeamSettingsScreen } from './screens/team/TeamSettingsScreen'
 import { CollectSettingsScreen } from './screens/collect/CollectSettingsScreen'
 import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
+  start: '공고 분석',
   setup: '처음 실행 확인 · 설정',
   team: '팀 설정',
   collect: '공고 수집 설정',
@@ -40,6 +44,9 @@ export default function App() {
   // 4단계에서 저장한 최종 판정. 실제 기록이면 백엔드에도 저장돼 있고, 예시 보고서면 여기에만 있다
   // 어느 기록의 검토인지 함께 둔다. 다른 기록(다른 공고)의 보고서에 이 값이 섞이지 않게 5단계는 기록 번호가 같을 때만 쓴다
   const [saved, setSaved] = useState<{ recordId?: string; review: Review }>()
+  // 헤더 "설정" 등에서 연 설정 팝업의 활성 탭. null 이면 닫혀 있다
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
+  const onSettingsPage = route === 'setup' || route === 'team' || route === 'collect'
   const number = flow.current.notice?.numberCode
   useEffect(() => {
     document.title = number ? `${TITLES[route]} · ${number}` : TITLES[route]
@@ -47,10 +54,10 @@ export default function App() {
   // 수집기는 열린 화면이 없으면 5분 뒤 꺼진다. 앱이 열려 있는 동안 살아 있다고 알린다
   useEffect(() => keepCollectorAlive(), [])
   // 화면이 켜질 때 한 번 처음 실행 확인(POST /startup). 기초 정리만 남았으면 백엔드가 스스로 시작하고,
-  // 로그인 · 자료 폴더 · 팀 설정처럼 사람이 할 일이 남았으면 설정 화면으로 보낸다. 백엔드가 꺼져 있으면 그대로 둔다(1·2단계는 수집기만 씀)
+  // 로그인 · 자료 폴더 · 팀 설정처럼 사람이 할 일이 남았으면 설정 팝업을 연다. 백엔드가 꺼져 있으면 그대로 둔다(1·2단계는 수집기만 씀)
   useEffect(() => {
     startup()
-      .then((v) => needsPerson(v) && go('setup'))
+      .then((v) => needsPerson(v) && setSettingsTab((prev) => prev ?? 'setup'))
       .catch(() => {})
   }, [])
 
@@ -60,12 +67,38 @@ export default function App() {
     go('judging')
   }
 
-  return <CurrentContext value={flow.current}>{screen()}</CurrentContext>
+  const openSettings = (tab: SettingsTab = 'setup') => {
+    if (onSettingsPage) go(tab)
+    else setSettingsTab(tab)
+  }
+
+  return (
+    <SettingsModalContext value={{ openSettings }}>
+      <CurrentContext value={flow.current}>
+        {screen()}
+        {settingsTab && !onSettingsPage && <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} />}
+      </CurrentContext>
+    </SettingsModalContext>
+  )
 
   function screen() {
     switch (route) {
+      case 'start':
+        return (
+          <StartScreen
+            onSearch={() => {
+              flow.startSearch()
+              go('search')
+            }}
+            onUpload={() => {
+              flow.startDirectUpload()
+              go('upload')
+            }}
+            onHistory={() => go('history')}
+          />
+        )
       case 'setup':
-        return <SetupScreen onNext={() => go('search')} />
+        return <SetupScreen onNext={() => go('start')} />
       case 'team':
         return <TeamSettingsScreen />
       case 'collect':
@@ -73,7 +106,7 @@ export default function App() {
       case 'history':
         return (
           <HistoryScreen
-            onSearch={() => go('search')}
+            onSearch={() => go('start')}
             onOpen={(s) => {
               const target = openTarget(s)
               if (!target) return

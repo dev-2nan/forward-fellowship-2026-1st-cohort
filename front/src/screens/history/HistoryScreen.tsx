@@ -79,7 +79,7 @@ export function HistoryScreen({ onOpen, onSearch }: Props) {
                 새로 고침
               </Button>
               <Button variant="primary" onClick={onSearch} trailingIcon={<ArrowRight aria-hidden size={17} />}>
-                새 공고 찾기
+                새 공고 분석
               </Button>
             </>
           }
