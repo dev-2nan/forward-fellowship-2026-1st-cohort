@@ -162,13 +162,27 @@ flowchart TD
 | 판정 이유 | `verdict_reasons[]`: `rule`(걸린 규칙), `subject`, `explanation`, `notice_sources[]`(공고 원문: `original_name`, `location.text`, `quote`), `company_sources[]`(회사 자료), `decided_by`(코드 / LLM) |
 | 조건부일 때 할 일 | `conditions[]` (판정 이유와 같은 모양) |
 | 사업 영역 | `topic.fit`, `topic.domains`, `topic.reason` |
-| 요건 목록 | `requirements[]`: `number`(R1…), `category`, `text`, `status`, `reason`, `card_ids` |
+| 요건 목록 | `requirements[]`: `number`(R1…), `kind`(자격 / 평가 / 기타), `category`, `text`, `status`, `reason`, `card_ids`, `notice_sources[]` |
 | 평가 항목 | `evaluations[]`: `type`(가격 / 정량 / 정성 / 기타 / 안내). 정량은 `max_points`·`expected_points`, 정성은 `strengths`·`gaps`·`questions`·`past_opinions` |
 | 정량 점수 합 | `quantitative_expected` / `quantitative_max` |
 | 유사 실적 | `similar_performance[]` |
 | 확인할 것 | `problems[]`, `environment_notes[]` |
 | 걸린 시간 | `timing.seconds` |
 | 최종 판정 | `GET /records/{id}/reviews`의 마지막 것. 저장은 `POST /records/{id}/reviews` `{final_verdict, reason, ratings, memo}` (자동과 다르면 `reason` 필수, 없으면 400) |
+
+요구·평가 항목 하나의 상세 (오른쪽 패널):
+
+| 화면 이름 (권장) | 칸 | 뜻 |
+|---|---|---|
+| 공고 요구 / 평가 기준 (원문) | `text` | 공고 글자 그대로. 평가 기준은 표 한 칸에 세부 항목이 이어져 있는 일이 많아 `▪`, `○`, ` \| ` 앞에서 줄을 바꿔 보여 주면 읽기 쉽습니다 (글자는 바꾸지 않음) |
+| 원문 위치 칩 | `notice_sources[]` | 공고 원문 블록들 (`original_name`, `location.text`, `quote`). 모든 요구·평가 항목에 있습니다 |
+| 판단 이유 | `reason`, `decided_by` | 코드 또는 LLM이 정한 이유. 평가 항목은 종류를 정한 이유와 회사 쪽 판단이 한 문단에 함께 있습니다 |
+| 강점 / 부족한 점 / 확인할 질문 / 지난 평가의견 | `strengths`, `gaps`, `questions`, `past_opinions` | 정성 항목만 |
+| 관련 회사 카드 | `card_ids` → `useful`의 카드 | 판정할 때 본 카드입니다. **증명이라는 뜻은 아닙니다** (미충족 요구에도 "확인한 관련 실적"으로 붙음). 카드 한 장은 아래 활용 정보 카드처럼 그립니다 |
+| 공고의 다른 곳에도 나옴 | `repeated_in[]` | 같은 평가 항목이 본문 표·별표·요약표에 또 나온 글자들 (하나로 묶어 둠). 있으면 "N곳" 정도로 표시 |
+
+- **기타 요구 탭**(`kind`가 기타): 판정하지 않는 공고 글(사업 개요, 과업 내용, 계약 조건 …)이 `category`별로 한 줄씩 옵니다 (상태는 "해당 없음").
+  공고를 문서 구조(번호 기호, "이름: 값" 줄, 표의 행) 단위로 나눈 결과라 줄이 많으니, 종류 그룹을 접어 두고 펼쳐 보게 하는 것을 권합니다.
 
 ### 5단계 판단 보고서 (`ReportScreen`)
 같은 report의 `useful`입니다. 키 5개가 탭이고 순서도 이대로입니다: **검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보**.
@@ -177,11 +191,19 @@ flowchart TD
 
 | 칸 | 뜻 |
 |---|---|
-| `label` | 한 줄 요약 (제목으로 바로 씀) |
-| `origin` | 원래 분류 (예: "① 원본 증빙", "③ 지난 제안서", "⑦ 인적 정보") |
-| `reasons[]` | 이 공고에 왜 골랐는지 (예: "R12 근거", "E4 정성 평가 근거", "LLM 추천: …") |
+| `label` | 카드 제목줄. **카드 내용만** 들어 있습니다 (예: "발주처 가상 기관 \| 가상 교육 \| 기간 2024-07 \| 금액 12,000,000원"). 분류·등급·출처는 아래 칸에 따로 있으니 제목줄에 덧붙이지 않습니다. ` \| `로 나뉨 |
+| `origin` | 원래 분류와 근거 등급 (예: "① 원본 증빙", "② 엑셀 정리", "⑦ 인적 정보"). 오른쪽 배지 |
+| `reasons[]` | **이 카드를 고른 이유** (예: "R12 근거", "E4 정성 평가 근거", "공고와 비슷한 실적: …", "LLM 추천: …"). "고른 이유" 같은 이름표를 붙여 출처와 헷갈리지 않게 합니다 |
 | `collection` | 카드 종류 (실적, 인증·수상, 필수 정보, 인적 정보, 커리큘럼, 결과 피드백, 진입 요구 조건) |
 | `card` | 카드 내용 전체: 값마다 `value`와 `evidence[]`(원문 위치·글자), 출처 `sources[]`, 다른 자료와의 차이 `differences[]`, 확인할 점 `problems[]`. 종류마다 칸이 다름 (`examples/` 참고) |
+
+카드 한 장을 그리는 순서 (요구·평가 항목의 관련 회사 카드도 같음):
+1. 제목줄: `label`, 오른쪽 배지: `origin`
+2. 고른 이유: `reasons[]` (요구·평가 항목 상세 안에서는 생략 가능)
+3. 출처 칩: `card.sources[]` (`original_name`, `location.text`). 위치가 없는 출처는 파일 전체에서 읽은 것입니다
+4. `card.differences[]`가 있으면 "다른 자료와 값이 다름" 표시 (`kind`: 불일치 / 표기 차이, `field`, `other_value`, `evidence[]`).
+   예: 실적증명서의 기간과 엑셀 정리의 기간이 다르면 카드 값은 원본(증명서)을 따르고 엑셀 값은 여기에 있습니다
+5. 펼치면 `card`의 값 칸들 (`value`와 `evidence[]`)
 
 - 결과 피드백은 고른 것과 별도로 전체 목록(`feedback_all`)도 옵니다.
 - **PDF 버튼**: 프론트가 보고서 화면을 인쇄해 만듭니다 (브라우저 인쇄 → PDF로 저장). 백엔드에는 내보내기 요청이 없습니다.

@@ -41,6 +41,7 @@ from ..schemas import (
     Record,
     SourcedValue,
     Validity,
+    VatStatus,
 )
 
 if TYPE_CHECKING:   # 실적 파일이 이 파일을 쓰므로 타입 표시에만 부른다
@@ -297,45 +298,58 @@ def card_source_types(card) -> str:
     return ", ".join(dict.fromkeys(source.document_type for source in card.sources))
 
 
-def card_summary(collection: str, card, for_llm: bool = False) -> str:
-    """카드 한 줄 요약. 명령줄 목록, 판정 보고서의 근거, LLM에 보내는 회사 카드 목록이 같이 쓴다.
+def card_summary(collection: str, card, for_llm: bool = False, short: bool = False) -> str:
+    """카드 한 줄 요약. 명령줄 목록, LLM에 보내는 회사 카드 목록, 판정 보고서의 카드 제목줄(short)이 같이 쓴다.
 
-    화면에는 출처 문서 유형(지난 제안서에만 있는 실적 등이 보이게)과 사람 이름을 넣는다.
-    LLM에 보낼 때는 사람 이름·출처 파일을 빼고, 개인정보를 가리고, 긴 글자를 줄인다.
+    - 명령줄: 분류·등급·출처 문서 유형(지난 제안서에만 있는 실적 등이 보이게)과 사람 이름까지 넣는다.
+    - LLM (for_llm): 사람 이름·출처 파일을 빼고, 개인정보를 가리고, 긴 글자를 줄인다.
+    - 화면 제목줄 (short): 카드 내용만. 분류·등급·출처는 보고서의 다른 칸(category, origin, card.sources)에 있어서 빼고,
+      빈 값("유효기간 -")과 모르는 VAT("(VAT 모름)")도 뺀다.
     """
     def value(field_value: SourcedValue, limit: int = 0, blank: str = "-") -> str:
         """값 하나."""
-        return value_text(field_value, blank, for_llm, limit if for_llm else 0)
+        text = value_text(field_value, blank, for_llm, limit if for_llm else 0)
+        return text.removesuffix(f" (VAT {VatStatus.UNKNOWN})") if short else text
 
-    sources = [] if for_llm else [f"출처: {card_source_types(card)}"]
+    def named(name: str, field_value: SourcedValue, limit: int = 0) -> str:
+        """이름 붙은 값 하나 (short에서 값이 없으면 빈 글자라 빠진다)."""
+        text = value(field_value, limit)
+        return "" if short and text == "-" else f"{name} {text}"
+
+    def head(*parts: str) -> list[str]:
+        """맨 앞의 분류·등급 (short에서는 뺌)."""
+        return [] if short else list(parts)
+
+    sources = [] if for_llm or short else [f"출처: {card_source_types(card)}"]
     if collection == PERFORMANCE:
-        parts = ["실적", card.grade, f"발주처 {value(card.client)}", value(card.title), f"기간 {value(card.period)}",
-                 f"금액 {value(card.amount)}", *sources]
+        parts = [*head("실적", card.grade), named("발주처", card.client), value(card.title), named("기간", card.period),
+                 named("금액", card.amount), *sources]
     elif collection == CERTIFICATION:
         name = " ".join(part for part in (value(card.title), value(card.name)) if part != "-") or "-"
-        parts = ["인증·수상", card.grade, card.kind, name, f"유효기간 {value(card.validity)}", *sources]
+        parts = [*head("인증·수상", card.grade), card.kind, name, named("유효기간", card.validity), *sources]
     elif collection == FIGURES:
-        parts = ["필수 정보", f"{card.item}: {value(card.value)}", f"기준 {value(card.as_of)}"]
+        parts = [*head("필수 정보"), f"{card.item}: {value(card.value)}", named("기준", card.as_of)]
     elif collection == STAFF:
-        role = card.position if card.position.value is not None else card.affiliation
-        parts = ["인적 정보", "인력" if for_llm else card.name, value(role), value(card.specialty),
-                 f"경력 {value(card.career, 120)}", *sources]
+        role = card.position if card.position.value is not None or short else card.affiliation
+        parts = [*head("인적 정보"), "인력" if for_llm else card.name, value(role), value(card.specialty),
+                 named("경력", card.career, 120), *sources]
     elif collection == CURRICULA:
         hours = "-" if card.total_hours is None else f"{card.total_hours:g}시간"
-        parts = ["커리큘럼", "최신판" if card.is_latest else "이전 판", value(card.title), f"개정 {value(card.revised)}",
-                 f"{len(card.sessions)}회차", hours] + ([] if for_llm else [card.sources[0].original_name])
+        parts = [*head("커리큘럼"), "최신판" if card.is_latest else "이전 판", value(card.title),
+                 named("개정", card.revised), f"{len(card.sessions)}회차", hours] \
+            + ([] if for_llm or short else [card.sources[0].original_name])
     elif collection == REQUIREMENTS and card.kind == "대응 사례":
-        parts = ["대응 사례", f"{value(card.requirement, 80)} → {value(card.response, 160)}"]
+        parts = [*head("대응 사례"), f"{value(card.requirement, 80)} → {value(card.response, 160)}"]
     elif collection == REQUIREMENTS:
         conditions = ", ".join(display_condition(condition) for condition in card.conditions)
         parts = [card.kind, value(card.category, blank="종류 없음"), ",".join(card.subjects) or "-",
                  value(card.requirement)[:60] + (f" {{{conditions}}}" if conditions else "")] \
-            + ([] if for_llm else [card.sources[0].original_name.split("/")[-1]])
+            + ([] if for_llm or short else [card.sources[0].original_name.split("/")[-1]])
     else:
         items = ", ".join(opinion.item for opinion in card.opinions)
-        parts = ["결과 피드백", value(card.outcome), value(card.notice_date), value(card.subject)] \
+        parts = [*head("결과 피드백"), value(card.outcome), value(card.notice_date), value(card.subject)] \
             + ([f"평가 항목: {items}"] if items else [])
-    return " | ".join(str(part) for part in parts)
+    return " | ".join(str(part) for part in parts if not short or part not in ("", "-"))
 
 
 def difference_of(field: str, kind: DifferenceKind, value: SourcedValue) -> Difference:
