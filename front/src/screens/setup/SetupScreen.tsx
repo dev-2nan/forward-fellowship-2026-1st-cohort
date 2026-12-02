@@ -52,7 +52,7 @@ export function SetupScreen({ onNext, modal }: Props) {
           summary={
             <p role="status">
               {!s.view ? (
-                s.offline ? '분석 백엔드에 연결하지 못했습니다' : '확인하는 중'
+                s.offline ? '분석기에 연결하지 못했습니다' : '확인하는 중'
               ) : ready ? (
                 '준비 완료 · 공고를 찾아 분석할 수 있습니다'
               ) : (
@@ -79,8 +79,8 @@ export function SetupScreen({ onNext, modal }: Props) {
       <WorkArea layout="split" className="items-start [scrollbar-gutter:stable]">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
-            <Callout kind="error" title="분석 백엔드에 연결하지 못했습니다" action={<Button onClick={() => void s.check()}>다시 확인</Button>}>
-              분석 백엔드(back 폴더에서 python -m bidkit serve)가 켜져 있는지 확인하세요.
+            <Callout kind="error" title="분석기에 연결하지 못했습니다" action={<Button onClick={() => void s.check()}>다시 확인</Button>}>
+              분석기가 켜져 있는지 확인하세요.
             </Callout>
           )}
           {s.error && (

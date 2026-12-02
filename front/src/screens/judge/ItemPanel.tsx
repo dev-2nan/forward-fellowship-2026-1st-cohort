@@ -85,7 +85,7 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
     return (
       <li className="border-b border-rule py-2 last:border-b-0">
         <span className="font-mono text-caption text-ink-2">{id}</span>
-        <span className="ml-2 text-caption text-ink-3">카드 내용 없음 · 백엔드에 추가 요청</span>
+        <span className="ml-2 text-caption text-ink-3">카드 상세 내용 없음</span>
       </li>
     )
   return (
@@ -114,7 +114,7 @@ function NoticeSources({ report, number }: { report: JudgmentReport; number: str
   const sources = item?.notice_sources ?? []
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {sources.length > 0 ? sources.map((s, i) => <SourceChip key={i} source={sourceRef(s)} inert />) : <SourceChip inert emptyLabel="원문 위치 없음 · 백엔드 추가 요청 중" />}
+      {sources.length > 0 ? sources.map((s, i) => <SourceChip key={i} source={sourceRef(s)} inert />) : <SourceChip inert emptyLabel="원문 위치 없음" />}
     </div>
   )
 }

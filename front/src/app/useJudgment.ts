@@ -20,7 +20,7 @@ export function useJudgment(recordId?: string): Judgment {
         if (stop) return
         const message =
           e instanceof BackOffline
-            ? '분석 백엔드에 연결하지 못했습니다. back 폴더에서 python -m bidkit serve 를 실행했는지 확인하세요.'
+            ? '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인하세요.'
             : e instanceof BackError && e.status === 404
               ? `판정 보고서가 아직 없습니다(${e.message}). 분석이 끝났는지 4단계 처리 중 화면에서 확인하세요.`
               : e instanceof Error

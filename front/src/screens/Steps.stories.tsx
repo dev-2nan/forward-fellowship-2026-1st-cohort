@@ -106,10 +106,10 @@ export const 단계4_처리_끝: Story = { render: () => <JudgingView recordId="
 /** 3단계를 거치지 않고 바로 연 상태: 분석한 기록이 없다고 알리고 3단계로 돌려보낸다. */
 export const 단계4_기록_없음: Story = { render: () => <JudgingView events={[]} onBack={() => {}} /> }
 
-/** 분석 백엔드에 닿지 못할 때: 읽은 데까지 두고, 다시 연결되면 이어서 보여 준다. */
-export const 단계4_백엔드_꺼짐: Story = {
+/** 분석기에 닿지 못할 때: 읽은 데까지 두고, 다시 연결되면 이어서 보여 준다. */
+export const 단계4_분석기_꺼짐: Story = {
   render: () => (
-    <JudgingView recordId="20261201-134049_e2b50e" events={progressRunning} error="분석 백엔드에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다." />
+    <JudgingView recordId="20261201-134049_e2b50e" events={progressRunning} error="분석기에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다." />
   ),
 }
 

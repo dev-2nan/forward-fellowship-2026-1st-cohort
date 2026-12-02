@@ -49,7 +49,7 @@ export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
         if (progressView(next).done) return // 끝났으면 더 읽지 않는다
       } catch (e) {
         if (stop) return
-        setError(e instanceof BackOffline ? '분석 백엔드에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다.' : e instanceof Error ? e.message : String(e))
+        setError(e instanceof BackOffline ? '분석기에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다.' : e instanceof Error ? e.message : String(e))
       }
       timer = window.setTimeout(read, POLL_MS)
     }

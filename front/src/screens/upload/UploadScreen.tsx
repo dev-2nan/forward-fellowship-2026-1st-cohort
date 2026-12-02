@@ -104,7 +104,7 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
           summary={
             <p role="status">
               {busy === 'upload' ? (
-                '분석 백엔드에 파일을 올리는 중'
+                '분석할 파일을 올리는 중'
               ) : busy === 'start' ? (
                 '분석을 시작하는 중'
               ) : (

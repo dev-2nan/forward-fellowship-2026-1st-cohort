@@ -94,7 +94,7 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
                 </span>
               </FieldRow>
               <FieldRow label="필요한 준비">
-                <strong className="font-semibold text-ink">공고 수집기 없이 바로 시작</strong> (분석 백엔드 · 회사 자료 기초 정리만 준비되면 됨)
+                <strong className="font-semibold text-ink">공고 수집기 없이 바로 시작</strong> (분석기 · 회사 자료 기초 정리만 준비되면 됨)
               </FieldRow>
             </dl>
             <div className="flex items-center justify-end border-t border-rule bg-field px-5 py-3">

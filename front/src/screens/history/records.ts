@@ -30,4 +30,4 @@ export const isFailed = (s: RecordSummary) => s.status === FAILED
 
 /** 목록을 읽지 못한 이유 */
 export const readError = (e: unknown) =>
-  e instanceof BackOffline ? '분석 백엔드에 연결하지 못했습니다. back 폴더에서 python -m bidkit serve 를 실행했는지 확인하세요.' : e instanceof Error ? e.message : String(e)
+  e instanceof BackOffline ? '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인하세요.' : e instanceof Error ? e.message : String(e)

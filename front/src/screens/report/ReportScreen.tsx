@@ -151,7 +151,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
           <Section no={4} title="제출 준비" sub={`${submit.length}개`}>
             <SubmitSection items={submit} />
           </Section>
-          <Section no={5} title="활용 정보" sub="이 공고에 쓸 회사 자료 (백엔드 5분류)">
+          <Section no={5} title="활용 정보" sub="이 공고에 쓸 회사 자료 (5개 분류)">
             <UsefulSection useful={report.useful ?? {}} />
           </Section>
           <Section no={6} title="확인할 것">
@@ -164,7 +164,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
                 ))}
               </ul>
             ) : (
-              <p className="text-body-sm text-ink-3">백엔드가 남긴 문제가 없습니다.</p>
+              <p className="text-body-sm text-ink-3">분석 과정에서 확인된 문제가 없습니다.</p>
             )}
             <p className="mt-2 text-caption text-ink-3">
               분석 <span className="font-mono">{dateTime(report.created_at)}</span> · 걸린 시간 <span className="font-mono">{report.timing?.seconds ?? '-'}</span>초 · 회사 자료 기초 정리{' '}
