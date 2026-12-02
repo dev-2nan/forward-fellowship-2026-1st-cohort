@@ -34,12 +34,3 @@
 - 기대: 카드가 없으면(`environment.json` 없음) `POST /records/start`를 400으로 거절하거나, 분석을 오류로 끝낸다. 기초 정리가 도는 중(EnvironmentBusy)에도 오래된 카드로 진행하지 않는다.
 - front 대응(2026-12-02): 3단계 시작 · 다시 분석 전에 `GET /startup`으로 준비를 확인해 막고(`front/src/app/ready.ts`),
   이미 그렇게 나온 보고서는 `environment_built_at`이 비어 있으면 4단계에 "회사 자료 없이 나온 판정입니다"로 알린다. 명령줄 · 다른 화면에서 시작하면 여전히 막지 못한다.
-
-### 백엔드(back/): 분석 기록 삭제 API (`DELETE /records/{record_id}`) 추가 요청 — back 담당에게 전달 필요
-
-- 요청: 2026-12-02. front 분석 기록 화면(`#/history`)에 단건 삭제 + 체크박스 다중 선택 삭제 UI를 구현했다(`front/src/data/back/api.ts` `deleteRecord`).
-- 기대 규약:
-  - `DELETE /records/{record_id}`: 작업 폴더의 `history/<record_id>/` 폴더 삭제 후 `200` (`{"message": "..."}`) 또는 `204 No Content`.
-  - 기록이 없거나 ID 형식이 잘못되면 `404` (`{"detail": "기록 없음: ..."}`).
-  - 현재 분석 실행 중(`jobs.records`에 포함)이면 `409` (`{"detail": "분석 중인 기록은 삭제할 수 없음: ..."}`).
-- front 대응: 삭제 API가 아직 없어 `405`가 오면 "분석기에서 아직 기록 삭제 기능을 지원하지 않습니다."로 안내한다.

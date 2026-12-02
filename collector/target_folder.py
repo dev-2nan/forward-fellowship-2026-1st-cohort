@@ -52,7 +52,7 @@ def target_notices_folder() -> tuple[Path | None, str | None]:
         else:
             value = (Path(source).expanduser() / role, None)
     except Exception:  # noqa: BLE001 - 분석 백엔드가 꺼져 있거나 응답이 이상함
-        value = (None, "분석 백엔드에 연결하지 못해 검토할 공고 폴더를 알 수 없습니다(꺼져 있으면 켜 주세요).")
+        value = (None, "분석기에 연결하지 못해 검토할 공고 폴더를 알 수 없습니다(꺼져 있으면 켜 주세요).")
     _cache.update(at=now, value=value)
     return value
 

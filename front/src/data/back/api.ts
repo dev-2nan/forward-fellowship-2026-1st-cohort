@@ -121,8 +121,9 @@ export const startRecords = (req: StartRequest) => call<Message>('POST', '/recor
 export const record = (recordId: string) => call<HistoryRecord>('GET', `/records/${id(recordId)}`)
 /** 같은 파일로 새 기록을 만든다(다시 분석). 이전 기록은 그대로 */
 export const recordAgain = (recordId: string) => call<HistoryRecord>('POST', `/records/${id(recordId)}/again`)
-/** 분석 기록 하나를 삭제한다(작업 폴더에서 영구 제거). 실행 중인 기록은 409 */
-export const deleteRecord = (recordId: string) => call<Message | undefined>('DELETE', `/records/${id(recordId)}`)
+/** 분석 기록 하나를 삭제한다(작업 폴더에서 영구 제거). 실행 중인 기록은 409, 멈춘 기록 강제 삭제는 force: true */
+export const deleteRecord = (recordId: string, force = false) =>
+  call<HistoryRecord>('DELETE', `/records/${id(recordId)}${force ? '?force=true' : ''}`)
 /** 분석 진행 알림(시간 순서). 마지막 줄의 stage 가 'finished' 이면 끝, 그 줄의 state 가 '오류' 이면 실패 */
 export const recordProgress = (recordId: string) => call<ProgressEvent[]>('GET', `/records/${id(recordId)}/progress`)
 /** 판정 보고서. 분석 전 · 중이면 BackError(404) */

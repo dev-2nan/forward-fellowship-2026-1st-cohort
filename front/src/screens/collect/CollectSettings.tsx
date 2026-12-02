@@ -206,7 +206,7 @@ function AutoPlace({ settings }: { settings: CollectorSettings }) {
         <FieldLabel>지금 받는 곳</FieldLabel>
         <p className="mt-0.5 font-mono text-body break-all text-ink">{d.autoPath ?? d.path}</p>
         <p className="mt-1 text-caption text-ink-3">
-          자료 폴더(내 컴퓨터 설정) 아래 팀 설정의 검토할 공고 폴더예요. 공고마다 '공고명_마감일' 폴더가 생기고, 분석 백엔드가 그 폴더를 공고 하나로 읽어요. 팀 설정에서 폴더 이름을 바꾸면 따라가요.
+          자료 폴더(내 컴퓨터 설정) 아래 팀 설정의 검토할 공고 폴더예요. 공고마다 '공고명_마감일' 폴더가 생기고, 분석기가 그 폴더를 공고 하나로 읽어요. 팀 설정에서 폴더 이름을 바꾸면 따라가요.
         </p>
       </div>
       {d.fallback && (

@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { cardLabel, cardSources, evalSide, evalTitle, sourceRef, STATUS_MARK } from '../../app/judgment'
+import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, sourceRef, STATUS_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -186,20 +186,34 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
             <p className="py-2 text-body-sm text-ink-3">없음</p>
           ) : (
             <ul>
-              {useful[k].map((c) => (
-                <li key={c.card_id} className="border-b border-rule py-2.5 last:border-b-0 print:break-inside-avoid">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(c)}</span>
-                    <span className="shrink-0 text-caption text-ink-3">{c.origin}</span>
-                  </div>
-                  {(c.reasons ?? []).length > 0 && <p className="mt-1 text-caption leading-relaxed text-ink-2">{c.reasons!.join(' · ')}</p>}
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {cardSources(c).slice(0, 2).map((s, i) => (
-                      <SourceChip key={i} source={sourceRef(s)} inert />
-                    ))}
-                  </div>
-                </li>
-              ))}
+              {useful[k].map((c) => {
+                const diffs = cardDifferences(c)
+                return (
+                  <li key={c.card_id} className="border-b border-rule py-2.5 last:border-b-0 print:break-inside-avoid">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(c)}</span>
+                      <span className="shrink-0 text-caption text-ink-3">{c.origin}</span>
+                    </div>
+                    {(c.reasons ?? []).length > 0 && (
+                      <p className="mt-1 text-caption leading-relaxed text-ink-2">
+                        <span className="text-ink-3">고른 이유: </span>
+                        {c.reasons!.join(' · ')}
+                      </p>
+                    )}
+                    {diffs.length > 0 && (
+                      <p className="mt-1 text-caption leading-relaxed text-check">
+                        다른 자료와 값 차이:{' '}
+                        {diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')}
+                      </p>
+                    )}
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {cardSources(c).slice(0, 2).map((s, i) => (
+                        <SourceChip key={i} source={sourceRef(s)} inert />
+                      ))}
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>

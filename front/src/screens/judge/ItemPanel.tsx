@@ -1,12 +1,12 @@
 import { CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cardLabel, cardSources, decidedBy, evalFields, evalPoints, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardDifferences, cardLabel, cardSources, decidedBy, evalFields, evalPoints, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { VerdictReason, VerdictSummary } from '../../components/VerdictSummary'
-import type { EvaluationItem, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, UsefulCard } from '../../data/back/types'
+import type { EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, UsefulCard } from '../../data/back/types'
 import { MyRating } from './MyRating'
 
 /** 근거 칸 틀: 제목 줄 + 스크롤하는 몸 + (있으면) 아래 줄. DESIGN.md 근거 칸 */
@@ -89,12 +89,19 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
         <span className="ml-2 text-caption text-ink-3">카드 상세 내용 없음</span>
       </li>
     )
+  const diffs = cardDifferences(card)
   return (
     <li className="border-b border-rule py-2 last:border-b-0">
       <div className="flex items-start justify-between gap-2">
         <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(card)}</span>
-        <span className="shrink-0 text-caption text-ink-3">{card.category}</span>
+        <span className="shrink-0 text-caption text-ink-3">{card.origin || card.category}</span>
       </div>
+      {diffs.length > 0 && (
+        <p className="mt-1 text-caption text-check">
+          다른 자료와 값 차이:{' '}
+          {diffs.map((d) => [d.field, d.kind, d.other_value != null ? String(d.other_value) : ''].filter(Boolean).join(' ')).join(' · ')}
+        </p>
+      )}
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {cardSources(card).slice(0, 2).map((s, i) => (
           <SourceChip key={i} source={sourceRef(s)} inert />
@@ -109,12 +116,15 @@ function Cards({ ids, cards }: { ids: string[]; cards: Map<string, UsefulCard> }
   return <ul>{ids.map((id) => <Card key={id} id={id} card={cards.get(id)} />)}</ul>
 }
 
-/** 공고 원문 위치: 판정 이유에 걸린 요구만 있다. 나머지는 백엔드가 요구별로 담아 주면 같은 자리에 나온다 */
-function NoticeSources({ report, number }: { report: JudgmentReport; number: string }) {
-  const item = [...report.verdict_reasons, ...(report.conditions ?? [])].find((x) => x.subject?.startsWith(`${number} `))
-  const sources = item?.notice_sources ?? []
+/** 공고 원문 위치: 항목 자체 notice_sources 를 우선 쓰고, 예전 보고서는 판정 이유에서 찾아 보완한다 */
+function NoticeSources({ direct, report, number }: { direct?: Evidence[]; report?: JudgmentReport; number?: string }) {
+  const fallback =
+    report && number
+      ? [...report.verdict_reasons, ...(report.conditions ?? [])].find((x) => x.subject?.startsWith(`${number} `))?.notice_sources ?? []
+      : []
+  const sources = (direct ?? []).length > 0 ? direct! : fallback
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
+    <div className="mt-2 flex flex-wrap gap-1.5">
       {sources.length > 0 ? sources.map((s, i) => <SourceChip key={i} source={sourceRef(s)} inert />) : <SourceChip inert emptyLabel="원문 위치 없음" />}
     </div>
   )
@@ -136,7 +146,7 @@ export function RequirementPanel({ report, item, cards }: { report: JudgmentRepo
       {/* 한 줄로 쌓는다: 백엔드 파일 이름(공고명 포함)이 길어 두 칸으로 나누면 출처 칩이 칸을 넘는다(파일명은 자르지 않는다) */}
       <Cell label="공고 요구 (원문 전체)">
         <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
-        <NoticeSources report={report} number={item.number} />
+        <NoticeSources direct={item.notice_sources} report={report} number={item.number} />
       </Cell>
       <Cell label={`판정 이유 · ${decidedBy(item.decided_by) || '코드'} 판정`} field>
         {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">이유 없음 (코드가 해당 없음으로 정한 항목)</p>}
@@ -219,6 +229,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
         ) : (
           <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
         )}
+        <NoticeSources direct={item.notice_sources} />
       </Cell>
       <Cell label={`AI 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
         {item.reason ? <Text>{item.reason}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}

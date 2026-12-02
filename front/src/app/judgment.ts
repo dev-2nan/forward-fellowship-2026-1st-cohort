@@ -79,6 +79,11 @@ export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
 /** 카드 내용(card)에 담긴 출처들 */
 export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]
 
+export type CardDifference = { kind?: string; field?: string; other_value?: unknown }
+
+/** 다른 자료와 값이 다른 항목들(card.differences). 예: 실적증명서와 엑셀 정리의 기간 차이 */
+export const cardDifferences = (c: UsefulCard) => ((c.card as { differences?: CardDifference[] } | undefined)?.differences ?? []) as CardDifference[]
+
 /** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
 export function evalSide(x: EvaluationItem, rating?: QualitativeRating) {
   if (x.type === '정량' && x.max_points != null) return `${x.expected_points ?? '-'} / ${x.max_points}점`

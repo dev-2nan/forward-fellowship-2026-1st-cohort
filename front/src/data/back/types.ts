@@ -208,6 +208,7 @@ export type EvaluationItem = {
   past_opinions?: string[]
   feedback_ids?: string[]
   repeated_in?: string[]
+  notice_sources?: Evidence[]
 }
 
 /** 평가 항목 종류. */
@@ -290,6 +291,7 @@ export type RequirementResult = {
   decided_by?: string
   card_ids?: string[]
   reason?: string
+  notice_sources?: Evidence[]
 }
 
 /** 요구 하나의 상태. */
