@@ -8,7 +8,7 @@ export type ProofRow = { path: string; kind: string }
 export type DraftValue = string | Record<string, string> | ProofRow[]
 export type TeamDraft = Record<string, DraftValue>
 
-export type Section = { id: string; title: string; effect: string; keys: string[]; folded?: boolean }
+export type Section = { id: string; title: string; effect: string; keys: string[] }
 
 /** 바꿨을 때 생기는 일로 묶는다. 백엔드 fields 의 effect 와 같은 내용을 묶음 머리에 한 번만 적는다 */
 export const SECTIONS: Section[] = [
@@ -29,7 +29,6 @@ export const SECTIONS: Section[] = [
     title: '평가 연결 키워드',
     effect: '평가 항목과 회사 자료를 잇는 말이에요. 대부분 그대로 둬요. 저장하면 다음 분석부터 반영돼요.',
     keys: ['evaluation_links'],
-    folded: true,
   },
 ]
 

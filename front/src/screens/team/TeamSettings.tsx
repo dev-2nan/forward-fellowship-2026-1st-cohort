@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, RotateCcw, Save } from 'lucide-react'
+import { RotateCcw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { PageFrame } from '../../components/PageFrame'
 import { SettingsTabs } from '../../components/SettingsTabs'
@@ -26,11 +26,10 @@ type Props = {
 }
 
 /** 팀 설정. 설정 화면의 두 번째 탭(#/team). 작업 폴더의 settings.json 에 저장돼 팀원 모두가 같은 기준으로 판정받는다.
- *  PageFrame 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드(접힘).
+ *  PageFrame 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드.
  *  묶음은 바꿨을 때 생기는 일로 나눈다. 백엔드 주고받기는 TeamSettingsScreen 이 한다. */
 export function TeamSettings({ fields, problems, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
   const [draft, setDraft] = useState<TeamDraft>(() => ({ ...(fields ? draftFrom(fields) : {}), ...initial }) as TeamDraft)
-  const [open, setOpen] = useState<Set<string>>(new Set())
   const list = fields ?? []
   const byKey = new Map(list.map((f) => [f.key, f]))
 
@@ -89,8 +88,8 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
       }
     >
       <SettingsTabs current="team" />
-      <WorkArea layout="page">
-        <div className="flex w-full max-w-[960px] flex-col gap-3">
+      <WorkArea layout="page" className="[scrollbar-gutter:stable]">
+        <div className="flex w-full min-w-0 flex-col gap-3">
           {error && (
             <Callout kind="error" title={fields ? '팀 설정을 저장하지 못했어요' : '팀 설정을 불러오지 못했어요'}>
               {error}
@@ -103,7 +102,6 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
           )}
           {fields &&
             SECTIONS.map((s) => {
-              const shown = !s.folded || open.has(s.id)
               const items = s.keys.map((k) => byKey.get(k)).filter((f): f is SettingField => !!f)
               const n = items.filter((f) => isChanged(f, draft[f.key])).length
               return (
@@ -118,37 +116,26 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
                       </h2>
                       <p className="mt-0.5 text-body-sm text-ink-2">{s.effect}</p>
                     </div>
-                    {s.folded && (
-                      <Button
-                        aria-expanded={shown}
-                        onClick={() => setOpen((prev) => new Set(prev.has(s.id) ? [...prev].filter((x) => x !== s.id) : [...prev, s.id]))}
-                        icon={shown ? <ChevronDown aria-hidden size={15} /> : <ChevronRight aria-hidden size={15} />}
-                      >
-                        {shown ? '접기' : '펼치기'}
-                      </Button>
-                    )}
                   </header>
-                  {shown && (
-                    <div className="flex flex-col gap-6 px-5 py-4">
-                      {items.map((f) => {
-                        // 백엔드 확인 문구를 그대로, 같은 항목에 여럿이면 모두 이어 붙인다(어느 역할 · 폴더인지가 문구에 들어 있다)
-                        const found = problems
-                          .filter((p) => p.field === f.key)
-                          .map((p) => p.message)
-                          .join(' / ')
-                        return (
-                          <TeamField
-                            key={f.key}
-                            field={f}
-                            value={draft[f.key]}
-                            problem={found || undefined}
-                            onChange={(v) => update({ ...draft, [f.key]: v })}
-                            onReset={() => update({ ...draft, [f.key]: toDraft(f, f.default) })}
-                          />
-                        )
-                      })}
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-6 px-5 py-4">
+                    {items.map((f) => {
+                      // 백엔드 확인 문구를 그대로, 같은 항목에 여럿이면 모두 이어 붙인다(어느 역할 · 폴더인지가 문구에 들어 있다)
+                      const found = problems
+                        .filter((p) => p.field === f.key)
+                        .map((p) => p.message)
+                        .join(' / ')
+                      return (
+                        <TeamField
+                          key={f.key}
+                          field={f}
+                          value={draft[f.key]}
+                          problem={found || undefined}
+                          onChange={(v) => update({ ...draft, [f.key]: v })}
+                          onReset={() => update({ ...draft, [f.key]: toDraft(f, f.default) })}
+                        />
+                      )
+                    })}
+                  </div>
                 </section>
               )
             })}

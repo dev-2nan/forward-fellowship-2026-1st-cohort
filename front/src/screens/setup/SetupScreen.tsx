@@ -73,7 +73,7 @@ export function SetupScreen({ onNext }: Props) {
       }
     >
       <SettingsTabs current="setup" />
-      <WorkArea layout="split" className="items-start">
+      <WorkArea layout="split" className="items-start [scrollbar-gutter:stable]">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
             <Callout kind="error" title="분석 백엔드에 연결하지 못했습니다" action={<Button onClick={() => void s.check()}>다시 확인</Button>}>
