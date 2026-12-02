@@ -24,13 +24,29 @@ export function TrackBar({ steps }: Props) {
           >
             {/* 노선: 점과 이어지는 선. 글자와 겹치지 않도록 한 줄을 따로 쓴다 */}
             <div className="flex h-3.5 items-center" aria-hidden>
-              <span className={`-ml-5 h-[3px] w-5 ${first ? '' : reached && !prevSkipped ? 'bg-track' : 'bg-ink/20'}`} />
+              <span
+                className={
+                  first
+                    ? '-ml-5 h-[3px] w-5'
+                    : prevSkipped
+                      ? '-ml-5 h-0 w-5 border-t-2 border-dashed border-missing/60'
+                      : `-ml-5 h-[3px] w-5 ${reached ? 'bg-track' : 'bg-ink/20'}`
+                }
+              />
               <span
                 className={`size-3.5 shrink-0 rounded-full border-2 ${
                   reached ? 'border-track bg-track' : skipped ? 'border-dashed border-missing bg-transparent' : 'border-ink/45 bg-transparent'
                 }`}
               />
-              <span className={`-mr-5 h-[3px] flex-1 ${last ? '' : done ? 'bg-track' : 'bg-ink/20'}`} />
+              <span
+                className={
+                  last
+                    ? '-mr-5 h-[3px] flex-1'
+                    : skipped
+                      ? '-mr-5 h-0 flex-1 border-t-2 border-dashed border-missing/60'
+                      : `-mr-5 h-[3px] flex-1 ${done ? 'bg-track' : 'bg-ink/20'}`
+                }
+              />
             </div>
             <div className="mt-1.5 flex items-center text-body font-semibold">
               <span className={`mr-1.5 font-mono text-caption ${skipped ? 'text-ink-3' : 'text-ink-2'}`}>{i + 1}</span>

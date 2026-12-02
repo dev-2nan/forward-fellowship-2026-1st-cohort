@@ -706,8 +706,9 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="pages">
   <div class="kind">화면 · 단계 밖 (PageFrame)</div>
   <h2>단계 밖 화면</h2>
-  <p class="lead">공고 한 건의 단계가 아닌 화면은 PageFrame: 앱 바 → head 면(운송장 칸 · 진행 노선 대신 17px 제목 · 13px 설명, 오른쪽에 라벨 붙은 값 칸 하나) → 작업 영역 → 하단 바. 앱 바의 "분석 기록" · "설정"으로 연다.</p>
+  <p class="lead">공고 한 건의 단계가 아닌 화면은 PageFrame: 앱 바 → head 면(운송장 칸 · 진행 노선 대신 17px 제목 · 13px 설명, 오른쪽에 라벨 붙은 값 칸 하나) → 작업 영역 → 하단 바. 앱 바의 "공고 분석" · "분석 기록" · "설정"으로 연다.</p>
   <table class="spec"><thead><tr><th>화면</th><th>작업 영역</th><th>규칙</th></tr></thead><tbody>
+    <tr><td>공고 분석 시작 (#/start)</td><td class="v">Callout note + 1단계 · 3단계 2단 시작 카드</td><td>기본 진입 화면. 좌측 1단계(공고 탐색) · 우측 3단계(파일 바로 업로드)를 대등한 Secondary 버튼으로 제공, 3단계 직행 시 TrackBar 1·2단계는 점선 "건너뜀"</td></tr>
     <tr><td>처음 실행 확인 · 설정 (#/setup)</td><td class="v">준비 순서(세로 노선) + 내 컴퓨터 설정</td><td>화면이 켜질 때 사람이 할 일(로그인 · 자료 폴더 · 팀 설정)이 남았으면 여기로. 준비 상태는 판정이 아니라 상태색 · 도장을 쓰지 않는다(✓ 됨 · ⓘ 할 일 · 대기). 기초 정리가 도는 동안만 주황 회전. 폴더 칸은 "폴더 고르기"와 입력 중 확인</td></tr>
     <tr><td>분석 기록 (#/history)</td><td class="v">RecordLog</td><td>기록을 열면 운송장 칸은 기록 이름만, 나머지는 "공고문 확인 전". 진행 노선 시각은 분석 시작 때 저장해 둔 실제 시각, 없으면 비워 둔다(예시 시각 금지)</td></tr>
   </tbody></table>

@@ -51,8 +51,7 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
           {/* 좌측: 1단계부터 시작 */}
           <article aria-labelledby="start-search-title" className="flex flex-col border border-rule bg-sheet">
             <header className="border-b border-rule px-5 py-4">
-              <span className="inline-flex items-center gap-1.5 border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
-                <span aria-hidden className="size-2 rounded-full bg-track" />
+              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
                 1 → 5단계 전체 진행
               </span>
               <h2 id="start-search-title" className="mt-2 text-headline font-bold text-ink">
@@ -67,7 +66,7 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
               <FieldRow label="필요한 준비">공고 수집기 실행 (API 키가 없으면 데모 공고로 흐름 확인 가능)</FieldRow>
             </dl>
             <div className="flex items-center justify-end border-t border-rule bg-field px-5 py-3">
-              <Button variant="primary" onClick={onSearch} trailingIcon={<ArrowRight aria-hidden size={17} />}>
+              <Button onClick={onSearch} trailingIcon={<ArrowRight aria-hidden size={15} />}>
                 1단계 공고 탐색 시작
               </Button>
             </div>
@@ -76,8 +75,7 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
           {/* 우측: 3단계부터 시작 */}
           <article aria-labelledby="start-upload-title" className="flex flex-col border border-rule bg-sheet">
             <header className="border-b border-rule px-5 py-4">
-              <span className="inline-flex items-center gap-1.5 border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
-                <span aria-hidden className="size-2 rounded-full bg-track" />
+              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
                 3 → 5단계 바로 진행
               </span>
               <h2 id="start-upload-title" className="mt-2 text-headline font-bold text-ink">
@@ -115,22 +113,22 @@ export function StartScreen({ onSearch, onUpload, onHistory }: Props) {
 /** 카드 안 미니 5단계 노선. TrackBar 와 같은 점 · 선 문법으로 어느 단계부터 시작하는지 보여 준다 */
 function MiniRoute({ startIndex, notes }: { startIndex: number; notes: readonly string[] }) {
   return (
-    <ol aria-label="진행 단계 안내" className="grid grid-cols-5 border-b border-rule bg-head px-5 py-3">
+    <ol aria-label="진행 단계 안내" className="grid grid-cols-5 border-b border-rule bg-field px-5 py-3">
       {STEPS.map((s, i) => {
         const isStart = i === startIndex
         const isSkipped = i < startIndex
-        const first = i === 0
         const last = i === STEPS.length - 1
         return (
           <li key={s.key} className="min-w-0">
             <div className="flex h-3 items-center" aria-hidden>
-              <span className={`-ml-2.5 h-[3px] w-2.5 ${first ? '' : 'bg-ink/20'}`} />
               <span
                 className={`size-2.5 shrink-0 rounded-full border-2 ${
                   isStart ? 'border-track bg-track' : isSkipped ? 'border-dashed border-missing bg-transparent' : 'border-ink/45 bg-transparent'
                 }`}
               />
-              <span className={`-mr-2.5 h-[3px] flex-1 ${last ? '' : 'bg-ink/20'}`} />
+              {!last && (
+                <span className={isSkipped ? 'h-0 flex-1 border-t-2 border-dashed border-missing/60' : 'h-[3px] flex-1 bg-ink/20'} />
+              )}
             </div>
             <div className="mt-1.5 flex items-center gap-1 text-caption font-semibold">
               <span className={`font-mono ${isSkipped ? 'text-ink-3' : 'text-ink-2'}`}>{i + 1}</span>
