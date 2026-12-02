@@ -9,6 +9,7 @@ from urllib.parse import unquote
 import requests
 
 from sources.base import Notice
+from unzip import extract_zip, is_zip_name
 
 INFO_FILE = "공고정보.txt"
 MAX_NAME_LEN = 80
@@ -113,6 +114,18 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
     # 다시 받아도 같은 URL 은 같은 파일 이름으로 가고, 그 파일을 최신본으로 덮어쓴다(사본이 쌓이지 않는다).
     seen_urls: set[str] = set()
     name_uses: dict[str, int] = {}   # 이번에 쓴 파일 이름(소문자) → 같은 이름을 쓴 횟수
+    unzipped, unzip_failed = [], []
+
+    def handle_zip(path: Path | None) -> None:
+        """zip 이면 같은 폴더에 풀고 지운다(unzip.py). 풀지 못하면 zip 을 남기고 이유를 알린다."""
+        if path is None or not is_zip_name(path.name) or not path.exists():
+            return
+        res = extract_zip(path, safe_name, name_uses)
+        if res.error:
+            unzip_failed.append({"zip": res.zip_name, "error": res.error})
+        else:
+            unzipped.append({"zip": res.zip_name, "files": res.files})
+
     for att in notice.attachments:
         label = att.name or att.doc or "첨부파일"
         if att.url in seen_urls:
@@ -135,6 +148,7 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
                 size = int(r.headers.get("Content-Length") or -1)
                 if target.exists() and size >= 0 and target.stat().st_size == size:
                     skipped.append(target.name)   # 이미 받은 파일(크기가 같다)
+                    handle_zip(target)   # 지난번에 풀지 못해 남은 zip 이면 다시 풀어 본다
                     continue
                 # 임시 파일로 받은 뒤 바꿔 넣는다. 내용이 같으면 그대로 두고, 다르면 최신본으로 덮어쓴다.
                 part = target.with_name(target.name + ".part")
@@ -144,9 +158,11 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
                 if target.exists() and target.read_bytes() == part.read_bytes():
                     part.unlink()
                     skipped.append(target.name)
+                    handle_zip(target)
                     continue
                 part.replace(target)
                 saved.append(target.name)
+                handle_zip(target)
         except Exception as e:  # noqa: BLE001 - 한 파일 실패가 나머지를 막지 않게
             failed.append({"name": label, "error": str(e)[:200]})
             if part is not None:
@@ -155,10 +171,23 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
                 except OSError:
                     pass
 
+    if unzipped or unzip_failed:
+        _append_unzip_info(folder, unzipped, unzip_failed)
     return {
         "notice_id": notice.notice_id,
         "folder": str(folder),
         "saved": saved,
         "skipped": skipped,
         "failed": failed,
+        "unzipped": unzipped,
+        "unzip_failed": unzip_failed,
     }
+
+
+def _append_unzip_info(folder: Path, unzipped: list[dict], unzip_failed: list[dict]) -> None:
+    """공고정보.txt 에 어떤 zip 에서 어떤 파일을 꺼냈는지 적는다(zip 은 지웠으므로 출처를 여기 남긴다)."""
+    lines = ["", "압축 푼 첨부(zip → 꺼낸 파일, zip 은 지움):"]
+    lines += [f"- {u['zip']} → {', '.join(u['files'])}" for u in unzipped]
+    lines += [f"- {u['zip']} → 풀지 못함({u['error']}), zip 을 남겨 둠" for u in unzip_failed]
+    with open(folder / INFO_FILE, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")

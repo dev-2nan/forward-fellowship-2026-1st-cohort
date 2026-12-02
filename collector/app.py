@@ -339,6 +339,11 @@ def download():
         result = download_notice(notice, root)
     except OSError as e:
         return _err(f"폴더를 만들거나 파일을 저장하지 못했습니다: {e}")
+    # 풀지 못한 zip 은 화면 2단계의 "확인할 것"으로 알린다(zip 은 공고 폴더에 남아 있다)
+    if result.get("unzip_failed"):
+        bad = " · ".join(f"{u['zip']}: {u['error']}" for u in result["unzip_failed"])
+        note = f"zip을 풀지 못했습니다. 공고 폴더에서 직접 열어 보세요({bad})."
+        warning = f"{warning} {note}" if warning else note
     return jsonify({"ok": True, **result, "warning": warning, "extra_count": len(extra),
                     "api_calls": api_calls, "api_usage": storage.api_usage(),
                     "attachments": [asdict(a) for a in notice.attachments]})
