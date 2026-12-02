@@ -8,22 +8,22 @@ import { buttonClass } from './ui/buttonClass'
 export function AppBar() {
   const { openSettings } = useSettingsModal()
   return (
-    <div className="flex h-10 items-center justify-between bg-band px-5 text-body text-band-ink">
+    <div className="flex h-9 items-center justify-between bg-band px-5 text-body-sm text-band-ink">
       <nav aria-label="주 메뉴" className="flex items-center gap-1">
         <span className="mr-4 inline-flex items-center gap-2 font-semibold">
-          <Building2 aria-hidden size={15} strokeWidth={2} />
+          <Building2 aria-hidden size={14} strokeWidth={2} />
           {currentUser.org}
         </span>
         {/* 이동할 수 있는 메뉴: 공고 분석(#/start 1·3단계 선택), 분석 기록(#/history), 설정(팝업) */}
-        <button type="button" onClick={() => go('start')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+        <button type="button" onClick={() => go('start')} className={buttonClass('ghost-dark', 'gap-1.5', 'sm')}>
           <FileSearch aria-hidden size={14} strokeWidth={2} />
           공고 분석
         </button>
-        <button type="button" onClick={() => go('history')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+        <button type="button" onClick={() => go('history')} className={buttonClass('ghost-dark', 'gap-1.5', 'sm')}>
           <History aria-hidden size={14} strokeWidth={2} />
           분석 기록
         </button>
-        <button type="button" onClick={() => openSettings('setup')} className={buttonClass('ghost-dark', 'gap-1.5')}>
+        <button type="button" onClick={() => openSettings('setup')} className={buttonClass('ghost-dark', 'gap-1.5', 'sm')}>
           <Settings aria-hidden size={14} strokeWidth={2} />
           설정
         </button>

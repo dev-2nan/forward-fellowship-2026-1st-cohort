@@ -75,7 +75,7 @@ type BarProps = {
 /** 화면 맨 아래 고정 바. 왼쪽에 지금 상태 요약, 오른쪽에 다음 단계로 가는 유일한 주요 버튼. */
 export function StepBar({ summary, actions }: BarProps) {
   return (
-    <footer className="flex items-center gap-5 border-t border-rule bg-sheet px-5 py-3">
+    <footer className="flex min-h-[48px] items-center gap-5 border-t border-rule bg-sheet px-5 py-1.5">
       <div className="min-w-0 text-body text-ink-2">{summary}</div>
       <span className="flex-1" />
       {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
