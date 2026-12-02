@@ -227,7 +227,7 @@ def ensure_login(rules, echo: Callable[[str], None] = print, runner: Callable | 
     (login_runner or subprocess.run)([rules.llm.claude_code_command, "auth", "login"])
     ready, message = login_status(rules, runner)
     if not ready:
-        raise RuntimeError(f"{message}: 로그인을 마치지 못해 LLM 작업을 시작하지 않음 (터미널에서 claude 실행 후 /login)")
+        raise RuntimeError(f"{message}: 로그인을 마치지 못해 AI 작업을 시작하지 않음 (터미널에서 claude 실행 후 /login)")
     return message
 
 
@@ -271,13 +271,13 @@ def run_requests(
             notify(f"저장된 결과 사용: {request.target}", State.CACHED)
             continue
         if provider_for is None:
-            notify(f"LLM 미실행: {request.target}", State.WAITING)
+            notify(f"AI 미실행: {request.target}", State.WAITING)
             continue
         if login_problem:   # 로그인 문제면 남은 요청은 보내지 않는다 (같은 이유로 실패)
-            notify(f"LLM 미실행 (로그인 필요): {request.target}", State.WAITING)
+            notify(f"AI 미실행 (로그인 필요): {request.target}", State.WAITING)
             continue
         provider = providers.setdefault(request.task, provider_for(request.task))
-        notify(f"LLM 응답 기다리는 중: {request.target} (약 {len(request.text):,}자)", State.RUNNING)
+        notify(f"AI 응답 기다리는 중: {request.target} (약 {len(request.text):,}자)", State.RUNNING)
         try:
             save_cached(store_dir, request.key, provider.extract(request.instruction, request.text, request.output_model))
             done.append(request.target)

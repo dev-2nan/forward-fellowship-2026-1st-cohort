@@ -237,7 +237,7 @@ def create_app(
             return None
         ready, message = check_login(current)
         if not ready:
-            raise HTTPException(409, f"LLM을 부를 수 없음: {message} (/llm/login으로 로그인)")
+            raise HTTPException(409, f"AI를 부를 수 없음: {message} (/llm/login으로 로그인)")
         return make_providers(current)
 
     def start_build(current: Rules, source: str, provider_for, refresh: bool = False) -> bool:
