@@ -52,6 +52,10 @@ flowchart TD
 ```
 
 - 기록 목록 화면은 `GET /records` (상태: 대기 / 실행 중 / 오류 / 사람 판단 대기 / 검토 완료).
+- 기록 지우기는 `DELETE /records/{id}`. 기록 폴더를 통째로 지워 보고서와 사람의 검토까지 사라지고 되돌릴 수 없으므로,
+  화면은 부르기 전에 사람에게 확인받습니다 (기록 이름, 검토가 있으면 그 사실). 실행 중이면 409이고, 멈춘 기록만 `?force=true`로 지웁니다.
+- 다시 분석(`POST /records/{id}/again` 다음 `POST /records/start`)은 `refresh`를 주지 않아도 요구 분류와 LLM 판정을
+  저장본 없이 다시 부릅니다 (같은 공고·같은 설정이면 저장본이 그대로 맞아 이전 판정을 되풀이하기 때문). 프론트는 바꿀 것이 없습니다.
 - 처음 실행 때 로그인이 안 됐으면 기초 정리를 시작하지 않습니다 (LLM 부분이 비기 때문). 로그인 뒤 `POST /startup`을 한 번 더 부르면 시작합니다.
 
 ## 3. 시작하기
@@ -231,7 +235,8 @@ flowchart TD
 | `POST /records/folder` | 폴더의 하위 폴더마다 공고 하나씩 (201) | `{folder: ""}` (비우면 검토할 공고 폴더) | record 목록 |
 | `POST /records/start` | 분석 시작 (202, 여러 개 동시에) | `{record_ids: [], waiting: false, llm: true, refresh: []}` | `{message}` |
 | `GET /records/{id}` | 넣은 공고 묶음 | | record |
-| `POST /records/{id}/again` | 같은 파일로 새 기록 (다시 분석, 201) | | record |
+| `DELETE /records/{id}` | 기록 지우기 (폴더째, 되돌릴 수 없음. 실행 중이면 409) | `?force=true` (멈춘 기록) | 지운 record |
+| `POST /records/{id}/again` | 같은 파일로 새 기록 (다시 분석, 201). 이 기록은 시작할 때 LLM 저장본 없이 다시 부름 | | record |
 | `GET /records/{id}/progress` | 분석 진행 알림 (시작 전이면 빈 목록) | | progress-event 목록 |
 | `GET /records/{id}/report` | 판정 보고서 (분석 전·중이면 404) | | report |
 | `GET /records/{id}/reviews` | 사람의 검토들 (마지막 것이 유효) | | review 목록 |

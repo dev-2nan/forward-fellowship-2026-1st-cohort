@@ -218,7 +218,11 @@ python -m bidkit run start --waiting --llm
 [묶음] 9/9 완료: 판정: 비권장 [완료]
 ```
 
-- 같은 공고를 다시 분석하려면 `run again <기록 ID>` (이전 기록은 그대로). 추출과 LLM 결과는 다시 쓴다.
+- 같은 공고를 다시 분석하려면 `run again <기록 ID>` 다음 `run start` (이전 기록은 그대로). 다시 분석한 기록은
+  `--refresh` 없이도 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다. 파일 추출 저장본과 회사 카드는 그대로 쓴다.
+  처음 넣은 기록은 같은 내용의 LLM 저장본이 있으면 쓰고, `--refresh labels|judgment|all`을 주면 그 단계만 다시 부른다.
+- 기록을 지우려면 `run delete <기록 ID>` (확인을 묻는다. `--yes`는 묻지 않음). 기록 폴더를 통째로 지워 넣은 공고 사본,
+  보고서, 사람의 검토까지 사라진다 (되돌릴 수 없음). '실행 중'인 기록은 지우지 않고, 실행이 멈춰 남은 기록만 `--force`로 지운다.
 - 판정 규칙: 비권장 = 자격 요구 미충족이 있거나 사업 영역 부적합. 조건부 권장 = 증빙이 없거나 확인이 필요한 요구,
   사업 영역 일부 적합, 증명된 유사 실적 없음 가운데 하나라도. 권장 = 그 밖. 값마다 뜻은 [handover/values.md](handover/values.md).
 
@@ -269,7 +273,7 @@ python -m bidkit run review <기록 ID> --final "조건부 권장" --reason "<�
   llm/                       LLM 결과 (보낸 내용으로 이름을 붙여 다시 씀)
   extracts/                  분석 기록의 공고 파일 추출 결과 (파일 해시로 다시 씀)
   history/<기록 ID>/          분석 기록 하나
-    record.json, upload/           넣은 공고 (원본 그대로, run again이 다시 씀)
+    record.json, upload/           넣은 공고 (원본 그대로, run again이 다시 씀. run delete는 기록 폴더째 지움)
     store/                         공고 파일의 처리 결과 (manifest.jsonl, docs/)
     progress.jsonl                 진행 알림 (9단계)
     report.json                    판정 보고서 (활용 정보 카드 내용 포함)

@@ -476,6 +476,11 @@ def refresh_environment(
     return [f"분석 전에 환경세팅을 자동으로 갱신함: {', '.join(reasons)}"]
 
 
+def record_refresh(record: HistoryRecord, refresh: set[str] | None) -> set[str]:
+    """기록 하나에서 다시 부를 단계: 다시 분석한 기록이면 전부, 아니면 준 것만."""
+    return set(REFRESH_STAGES) if record.source_record else set(refresh or ())
+
+
 def run_records(
     workspace_dir: Path | str, record_ids: list[str], rules: Rules,
     provider_for: Callable[[str], LLMProvider] | None, sink: Sink, source_dir: Path | str | None = None,
@@ -488,6 +493,8 @@ def run_records(
     (바뀐 파일만 다시 읽고, 같은 내용의 LLM 결과는 다시 쓴다). source_dir는 이 컴퓨터에서의 자료 폴더 위치이고,
     주지 않으면 환경세팅한 위치를 쓴다. 갱신할 수 없으면(자료 폴더가 없음, 다른 사람이 환경세팅 중) 저장된 카드로
     분석하고 보고서에 남긴다. 이미 자동 판정이 있는 기록이 섞여 있으면 하나도 돌리지 않고 AlreadyAnalyzed.
+    다시 분석한 기록(source_record가 있음)은 refresh와 상관없이 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다
+    (같은 공고·같은 설정이면 저장본이 그대로 맞아 이전 판정을 되풀이할 뿐이므로). 파일 추출 저장본과 회사 카드는 그대로 쓴다.
     """
     records = [load_record(workspace_dir, record_id) for record_id in record_ids]
     for record in records:
@@ -512,6 +519,6 @@ def run_records(
     company = CompanyCards(load_all_cards(workspace_dir))
     with ThreadPoolExecutor(max_workers=max_parallel or rules.judgment.max_parallel_groups) as pool:
         futures = {record.record_id: pool.submit(run_record, workspace_dir, record, rules, company, provider_for,
-                                                 reports[record.record_id], notes, refresh or set())
+                                                 reports[record.record_id], notes, record_refresh(record, refresh))
                    for record in records}
         return {record_id: future.result() for record_id, future in futures.items()}
