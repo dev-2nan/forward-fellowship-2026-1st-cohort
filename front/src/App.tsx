@@ -136,10 +136,11 @@ export default function App() {
       case 'upload':
         return (
           <UploadScreen
-            // 공고가 바뀌면 3단계 목록을 새로 시작한다
-            key={flow.chosen?.noticeId ?? 'direct'}
+            // 새 공고를 고르거나 직접 업로드를 새로 시작할 때만 목록을 초기화한다(2단계 파일을 다 빼서 공고 연결만 끊을 때는 유지)
+            key={flow.uploadSession}
             notice={flow.chosen}
             received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files}
+            onDetachNotice={flow.detachNotice}
             onStarted={flow.setRecordId}
             onNext={() => go('judging')}
           />

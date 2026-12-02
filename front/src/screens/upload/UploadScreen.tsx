@@ -1,5 +1,5 @@
 import { ArrowRight, LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fileFormat, kb } from '../../app/format'
 import { FileDrop, type UploadFile } from '../../components/FileDrop'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
@@ -28,14 +28,19 @@ type Props = {
   notice?: FoundNotice
   /** 2단계에서 수집기가 받아 둔 공고 파일 */
   received?: ReceivedFile[]
-  /** 분석을 시작했으면 기록 번호를 알린다(4·5단계가 이 기록을 본다) */
-  onStarted?: (recordId: string) => void
+  /** 2단계에서 받은 파일을 모두 뺐을 때 이전 공고 연결을 해제한다 */
+  onDetachNotice?: () => void
+  /** 분석을 시작했으면 기록 번호 · 실제 기록 이름 · 파일 수를 알린다(4·5단계가 이 기록을 본다) */
+  onStarted?: (recordId: string, recordName: string, fileCount: number) => void
   onNext?: () => void
 }
 
+/** 파일 이름에서 확장자만 떼어 기본 공고명으로 쓴다 */
+const fileStem = (name: string) => name.replace(/\.[^.]+$/, '')
+
 /** 3단계 공고 파일 업로드. 목록에 남은 파일을 분석 백엔드(bidkit)에 올리고 분석을 시작한 뒤 4단계 처리 중으로 넘어간다.
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
-export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
+export function UploadScreen({ notice, received, onDetachNotice, onStarted, onNext }: Props) {
   const { openSettings } = useSettingsModal()
   // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않아 올릴 수 없다. 숨기지 않고 오류로 남긴다
   const [files, setFiles] = useState<Entry[]>(() =>
@@ -45,26 +50,43 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
         : entry(f.name, f.size, '수집기에서 받음'),
     ),
   )
+  const [customTitle, setCustomTitle] = useState('')
   const [busy, setBusy] = useState<'upload' | 'start'>()
   const [error, setError] = useState<string>()
   // 준비가 안 돼 막았으면 안내에 "설정에서 확인" 버튼을 붙인다
   const [notReady, setNotReady] = useState(false)
-  // 올리기는 됐는데 분석 시작이 거절됐을 때(로그인 필요 등) 다시 누르면 같은 기록으로 시작만 한다. 목록이 바뀌면 버린다
-  const [uploaded, setUploaded] = useState<{ id: string; names: string }>()
+  // 올리기는 됐는데 분석 시작이 거절됐을 때(로그인 필요 등) 다시 누르면 같은 기록으로 시작만 한다. 목록이나 이름이 바뀌면 버린다
+  const [uploaded, setUploaded] = useState<{ id: string; key: string }>()
 
   const ready = files.filter((f) => f.state === 'ready')
   const failed = files.filter((f) => f.state === 'error')
-  const names = ready.map((f) => f.name).join('\n')
+  const hasCollectorFile = files.some((f) => !f.local)
+  const effectiveNotice = notice && hasCollectorFile ? notice : undefined
+  const defaultTitle = ready[0] ? fileStem(ready[0].name) : ''
+  const recordName = effectiveNotice ? effectiveNotice.title : customTitle.trim() || defaultTitle
+  const uploadKey = `${recordName}\n${ready.map((f) => f.name).join('\n')}`
+
+  // 2단계 공고가 연결돼 있는데 수집기 파일이 하나도 없으면(예: 새로고침 등) 상단 공고명까지 즉시 초기화한다
+  useEffect(() => {
+    if (notice && !hasCollectorFile) onDetachNotice?.()
+  }, [notice, hasCollectorFile, onDetachNotice])
 
   const add = (picked: File[]) => {
-    const next = picked.map((f) => entry(f.name, f.size, '직접 올림', f))
-    setFiles((prev) => [...prev.filter((p) => !next.some((n) => n.name === p.name)), ...next])
+    const added = picked.map((f) => entry(f.name, f.size, '직접 올림', f))
+    const next = [...files.filter((p) => !added.some((n) => n.name === p.name)), ...added]
+    setFiles(next)
+    if (notice && !next.some((f) => !f.local)) onDetachNotice?.()
     // 목록이 바뀌면 앞서 올린 기록을 다시 쓰지 않는다(같은 이름의 다른 파일로 바꿨을 수 있다)
     setUploaded(undefined)
     setError(undefined)
   }
   const remove = (name: string) => {
-    setFiles((prev) => prev.filter((f) => f.name !== name))
+    const next = files.filter((f) => f.name !== name)
+    setFiles(next)
+    // 2단계에서 받은 공고 파일이 하나도 남지 않으면 이전 공고명 연결을 즉시 해제한다
+    if (notice && !next.some((f) => !f.local)) onDetachNotice?.()
+    // 문서를 모두 비우면 직접 입력한 공고명도 함께 초기화한다
+    if (next.length === 0) setCustomTitle('')
     setUploaded(undefined)
     setError(undefined)
   }
@@ -76,16 +98,16 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
       // 회사 자료 기초 정리가 없거나 도는 중이면 회사 자료와 비교하지 못한 판정이 나오므로 올리기 전에 막는다
       setBusy('start')
       await ensureReady()
-      let id = uploaded?.names === names ? uploaded.id : undefined
+      let id = uploaded?.key === uploadKey ? uploaded.id : undefined
       if (!id) {
         setBusy('upload')
-        // 기록 이름: 2단계 공고면 공고명, 직접 올렸으면 첫 파일 이름
-        id = await uploadFiles(notice?.title ?? ready[0].name, ready, notice?.noticeId)
-        setUploaded({ id, names })
+        // 기록 이름: 2단계 공고 파일이 남아 있으면 공고명, 아니면 직접 입력한 이름(비었으면 첫 파일 이름)
+        id = await uploadFiles(recordName, ready, effectiveNotice?.noticeId)
+        setUploaded({ id, key: uploadKey })
       }
       setBusy('start')
       await startAnalysis(id)
-      onStarted?.(id)
+      onStarted?.(id, recordName, ready.length)
       onNext?.()
     } catch (e) {
       setError(startError(e))
@@ -156,7 +178,16 @@ export function UploadScreen({ notice, received, onStarted, onNext }: Props) {
             </Callout>
           ))}
         </div>
-        <ChosenNotice notice={notice} />
+        <ChosenNotice
+          notice={effectiveNotice}
+          customTitle={customTitle}
+          defaultTitle={defaultTitle}
+          onCustomTitle={(v) => {
+            setCustomTitle(v)
+            setUploaded(undefined)
+          }}
+          disabled={busy !== undefined}
+        />
       </WorkArea>
     </StepFrame>
   )

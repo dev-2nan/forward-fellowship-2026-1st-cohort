@@ -51,6 +51,7 @@ export function useFlow(route: Route) {
   const [stamps, setStamps] = useStoredState<Current['stamps']>('stamps', {})
   const [recordId, setRecordId] = useStoredState<string | undefined>('record', undefined)
   const [opened, setOpened] = useStoredState<Opened | undefined>('opened', undefined)
+  const [uploadSession, setUploadSession] = useStoredState<number>('uploadSession', 0)
 
   // 단계에 처음 들어온 시각을 남긴다. 경로가 바뀐 렌더에서 바로 고친다(효과 안에서 상태를 바꾸지 않는다)
   const [seen, setSeen] = useState<Route>()
@@ -94,9 +95,18 @@ export function useFlow(route: Route) {
     setDownload: (id: string, d: DownloadResult) => setDownloads((prev) => ({ ...prev, [id]: d })),
     chosen,
     recordId,
-    /** 3단계에서 분석을 시작했을 때. 이제 이 탭의 흐름이 다루는 기록이므로 기록 화면에서 연 기록은 잊는다 */
-    setRecordId: (id: string | undefined) => {
-      setOpened(undefined)
+    uploadSession,
+    /** 3단계에서 2단계 공고의 파일을 모두 빼고 다른 파일을 올릴 때, 이전 공고명 연결을 끊는다(목록 상태는 유지) */
+    detachNotice: () => {
+      setChosen(undefined)
+    },
+    /** 3단계에서 분석을 시작했을 때. 고른 공고가 없는 직접 업로드(또는 공고 연결 해제)면 실제 분석 기록 이름으로 머리를 채운다 */
+    setRecordId: (id: string | undefined, name?: string, fileCount = 0) => {
+      if (id && !chosen && name) {
+        setOpened({ recordId: id, name, addedAt: new Date().toISOString(), files: fileCount })
+      } else {
+        setOpened(undefined)
+      }
       setRecordId(id)
       // 이 기록을 나중에 분석 기록 화면에서 다시 열 때 1~3단계 시각을 보여 주려고 저장해 둔다
       if (id) saveRecordStamps(id, stamps)
@@ -133,6 +143,7 @@ export function useFlow(route: Route) {
       setChosen(undefined)
       setRecordId(undefined)
       setOpened(undefined)
+      setUploadSession((n) => n + 1)
       setStamps({
         search: { time: '', skipped: true },
         select: { time: '', skipped: true },
@@ -144,6 +155,7 @@ export function useFlow(route: Route) {
       // 새 공고로 3단계부터 다시 지나가므로 이전 기록과 3단계 이후 시각을 지운다
       setRecordId(undefined)
       setOpened(undefined)
+      setUploadSession((s) => s + 1)
       setStamps((prev) => ({ search: prev.search, select: prev.select }))
     },
   }
