@@ -122,13 +122,14 @@ export function LocalSettingsForm({ onSaved }: Props) {
             const found = problems.find((p) => p.field === f.key)?.message
             const problem = found && softProblem(found)
             const copy = FIELD_COPY[f.key] ?? { description: f.description, effect: f.effect }
+            const label = copy.labelNote ? `${f.label} · ${copy.labelNote}` : f.label
             const fallback = shown(f.default)
             const folder = f.input === 'folder'
             const changed = value !== (saved[f.key] ?? '')
             return (
               <TextField
                 key={f.key}
-                label={f.label}
+                label={label}
                 type={f.input === 'number' ? 'number' : 'text'}
                 min={f.input === 'number' ? (f.minimum ?? undefined) : undefined}
                 mono={folder || f.input === 'number'}

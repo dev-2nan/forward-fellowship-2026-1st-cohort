@@ -1,18 +1,22 @@
 import { RotateCcw, Save } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { PageFrame } from '../../components/PageFrame'
 import { SettingsTabs } from '../../components/SettingsTabs'
 import { BarNum, BarSep, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import type { SettingField, SettingProblem, WorkspaceSettings } from '../../data/back/types'
-import { draftFrom, isChanged, isDirty, SECTIONS, settingsFrom, type TeamDraft, toDraft } from './team'
-import { TeamField } from './TeamFields'
+import { cleanRoleText, draftFrom, isChanged, isDirty, type ProofRow, SECTIONS, settingsFrom, type TeamDraft, toDraft } from './team'
+import { FolderHierarchyGuide, TeamField } from './TeamFields'
 
 type Props = {
   /** 팀 설정(GET /settings)의 fields. 불러오기 전이면 없다 */
   fields?: SettingField[]
   problems: SettingProblem[]
+  /** 내 컴퓨터 설정에 저장된 자료 폴더 경로(역할 · 원본 증빙 폴더 기준 위치 표시용) */
+  sourceDir?: string
+  /** 내 컴퓨터 설정 탭(#/setup)으로 이동 */
+  onOpenLocal?: () => void
   /** 스토리용: 처음부터 바꿔 둔 입력 */
   initial?: Partial<TeamDraft>
   /** 입력이 바뀔 때마다(저장할 값). 화면이 잠시 뒤 확인(POST /settings/check)을 보낸다 */
@@ -28,10 +32,13 @@ type Props = {
 /** 팀 설정. 설정 화면의 두 번째 탭(#/team). 작업 폴더의 settings.json 에 저장돼 팀원 모두가 같은 기준으로 판정받는다.
  *  PageFrame 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드.
  *  묶음은 바꿨을 때 생기는 일로 나눈다. 백엔드 주고받기는 TeamSettingsScreen 이 한다. */
-export function TeamSettings({ fields, problems, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
+export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
   const [draft, setDraft] = useState<TeamDraft>(() => ({ ...(fields ? draftFrom(fields) : {}), ...initial }) as TeamDraft)
   const list = fields ?? []
   const byKey = new Map(list.map((f) => [f.key, f]))
+  const roleFolders = (draft.input_folders as Record<string, string> | undefined) ?? {}
+  const companyFolder = roleFolders.company_records?.trim() || '03_회사자료'
+  const proofRows = (draft.proof_folders as ProofRow[] | undefined) ?? []
 
   const changedCount = list.filter((f) => isChanged(f, draft[f.key])).length
   const dirty = list.filter((f) => isDirty(f, draft[f.key]))
@@ -92,7 +99,7 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
         <div className="flex w-full min-w-0 flex-col gap-3">
           {error && (
             <Callout kind="error" title={fields ? '팀 설정을 저장하지 못했어요' : '팀 설정을 불러오지 못했어요'}>
-              {error}
+              {cleanRoleText(error)}
             </Callout>
           )}
           {rebuild && (
@@ -119,20 +126,32 @@ export function TeamSettings({ fields, problems, initial, onDraft, onSave, savin
                   </header>
                   <div className="flex flex-col gap-6 px-5 py-4">
                     {items.map((f) => {
-                      // 백엔드 확인 문구를 그대로, 같은 항목에 여럿이면 모두 이어 붙인다(어느 역할 · 폴더인지가 문구에 들어 있다)
+                      // 백엔드 확인 문구의 역할 표기만 화면 이름에 맞춰 정리하고, 같은 항목에 여럿이면 모두 이어 붙인다
                       const found = problems
                         .filter((p) => p.field === f.key)
-                        .map((p) => p.message)
+                        .map((p) => cleanRoleText(p.message))
                         .join(' / ')
                       return (
-                        <TeamField
-                          key={f.key}
-                          field={f}
-                          value={draft[f.key]}
-                          problem={found || undefined}
-                          onChange={(v) => update({ ...draft, [f.key]: v })}
-                          onReset={() => update({ ...draft, [f.key]: toDraft(f, f.default) })}
-                        />
+                        <Fragment key={f.key}>
+                          {f.key === 'input_folders' && (
+                            <FolderHierarchyGuide
+                              sourceDir={sourceDir}
+                              roleField={f}
+                              roleFolders={roleFolders}
+                              proofRows={proofRows}
+                              onOpenLocal={onOpenLocal}
+                            />
+                          )}
+                          <TeamField
+                            field={f}
+                            value={draft[f.key]}
+                            problem={found || undefined}
+                            sourceDir={sourceDir}
+                            companyFolder={companyFolder}
+                            onChange={(v) => update({ ...draft, [f.key]: v })}
+                            onReset={() => update({ ...draft, [f.key]: toDraft(f, f.default) })}
+                          />
+                        </Fragment>
                       )
                     })}
                   </div>

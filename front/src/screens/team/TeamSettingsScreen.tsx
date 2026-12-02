@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkTeamSettings, saveTeamSettings, startup, teamSettings } from '../../data/back/api'
+import { go } from '../../app/route'
+import { checkTeamSettings, localSettings, saveTeamSettings, startup, teamSettings } from '../../data/back/api'
 import type { SettingProblem, TeamSettingsView, WorkspaceSettings } from '../../data/back/types'
 import { TeamSettings } from './TeamSettings'
 
@@ -12,6 +13,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
  *  저장한 뒤에는 처음 실행 확인(POST /startup)을 다시 불러, 자료 읽기 항목이 바뀌었으면 백엔드가 기초 정리를 스스로 시작하게 한다. */
 export function TeamSettingsScreen() {
   const [view, setView] = useState<TeamSettingsView>()
+  const [sourceDir, setSourceDir] = useState<string>()
   const [problems, setProblems] = useState<SettingProblem[]>([])
   const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
@@ -29,6 +31,15 @@ export function TeamSettingsScreen() {
         setProblems(v.problems)
       })
       .catch((e: unknown) => !stop && setError(message(e)))
+    // 자료 읽기 섹션의 폴더 연결 구조 안내에 실제 자료 폴더 경로를 함께 보여 준다
+    localSettings()
+      .then((v) => {
+        if (stop) return
+        const cur: unknown = v.fields.find((f) => f.key === 'source_dir')?.current
+        const dir = v.saved.source_dir?.trim() || (typeof cur === 'string' ? cur.trim() : '')
+        if (dir) setSourceDir(dir)
+      })
+      .catch(() => {})
     return () => {
       stop = true
       window.clearTimeout(timer.current)
@@ -78,6 +89,8 @@ export function TeamSettingsScreen() {
       key={view ? `loaded-${version}` : 'loading'}
       fields={view?.fields}
       problems={problems}
+      sourceDir={sourceDir}
+      onOpenLocal={() => go('setup')}
       onDraft={check}
       onSave={(s) => void save(s)}
       saving={saving}

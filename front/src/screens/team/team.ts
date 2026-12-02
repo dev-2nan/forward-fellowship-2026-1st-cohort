@@ -32,6 +32,14 @@ export const SECTIONS: Section[] = [
   },
 ]
 
+/** 역할 폴더의 화면 표시 이름. 백엔드 기본 이름에 붙은 개발/테스트 표기를 화면에서는 정리한다 */
+export const ROLE_LABEL: Record<string, string> = {
+  target_notices: '검토할 공고',
+}
+
+/** 백엔드 확인 · 경고 문구 속 역할 이름("검토할 공고 (성능 테스트)")을 화면 표시 이름("검토할 공고")으로 맞춘다 */
+export const cleanRoleText = (text: string) => text.replaceAll('검토할 공고 (성능 테스트)', '검토할 공고')
+
 /** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 부드럽게 바꾼다. 없는 칸은 백엔드 문구 그대로 */
 export const TEAM_COPY: Record<string, string> = {
   business_domains: '우리 회사가 하는 사업을 단어로 적어요. 공고 주제에 이 말이 없으면 비권장, 애매하면 조건부 권장이 돼요.',
@@ -39,8 +47,8 @@ export const TEAM_COPY: Record<string, string> = {
   similar_performance_years: '공고 기준일부터 이 햇수 안에 끝난 실적만 비슷한 실적으로 세요.',
   company_name: '실적증명서 · 인증서가 정말 우리 회사 것인지 확인할 때 써요.',
   confidential_keywords: '파일 이름이나 문서 앞부분에 이 말이 있으면 그 파일은 읽지도, AI에 보내지도 않아요.',
-  input_folders: '자료 폴더 안에서 어느 폴더가 어떤 자료인지 정해요. 폴더 이름이 다르면 여기서 맞춰요.',
-  proof_folders: '회사 자료 폴더 안에서 이 폴더에 넣은 파일은 따로 따지지 않고 원본 증빙으로 인정해요.',
+  input_folders: '내 컴퓨터 설정의 "자료 폴더" 바로 아래에서 어떤 폴더가 어떤 자료인지 연결해요. 실제 폴더 이름이 다르면 여기서 맞춰요.',
+  proof_folders: '위 역할 폴더의 "회사 자료" 폴더 안에 있는 하위 폴더를 지정해요. 이 폴더에 넣은 파일은 따로 따지지 않고 원본 증빙으로 바로 인정해요.',
   evaluation_links: '공고의 평가 항목 글자에 이 말이 있으면, 회사 자료의 그 묶음을 그 항목의 근거로 이어 줘요.',
 }
 
@@ -93,6 +101,16 @@ export const isChanged = (f: SettingField, d: DraftValue) => JSON.stringify(from
 
 /** 저장하지 않은 변경이 있는지(불러온 값 기준) */
 export const isDirty = (f: SettingField, d: DraftValue) => JSON.stringify(fromDraft(f, d)) !== JSON.stringify(f.current)
+
+/** 기준 경로 뒤에 하위 폴더 이름을 구분자(\ 또는 /)에 맞춰 이어 붙인다 */
+export function joinSubPath(base: string, sub: string): string {
+  const cleanBase = base.replace(/[\\/]+$/, '')
+  const cleanSub = sub.replace(/^[\\/]+/, '')
+  if (!cleanBase) return cleanSub
+  if (!cleanSub) return cleanBase
+  const sep = cleanBase.includes('\\') && !cleanBase.includes('/') ? '\\' : '/'
+  return `${cleanBase}${sep}${cleanSub}`
+}
 
 /** 입력 → 저장할 팀 설정(PUT /settings). 백엔드는 "통째로 바꾸고, 바꾼 항목만 채우고 나머지는 비움 = 기본값"이라
  *  기본값과 다른 항목만 담는다(기본값으로 되돌린 항목은 빠져서 기본값을 따라간다) */

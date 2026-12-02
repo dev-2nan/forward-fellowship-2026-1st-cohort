@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import { progressView } from '../../app/progress'
 import { go } from '../../app/route'
+import { cleanRoleText } from '../team/team'
 import { LocalSettingsForm } from './LocalSettingsForm'
 import { StartupChecks } from './StartupChecks'
 import { useSetup } from './useSetup'
@@ -54,7 +55,7 @@ export function SetupScreen({ onNext }: Props) {
               ) : (
                 <>
                   준비 <BarNum>{okCount}</BarNum>
-                  <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {s.view.status.next_step}
+                  <span className="font-mono text-ink-3"> / {checks.length}</span> · 다음 할 일: {cleanRoleText(s.view.status.next_step)}
                 </>
               )}
             </p>
