@@ -511,15 +511,11 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="waybill">
   <div class="kind">유기체 · src/components/WaybillHeader.tsx</div>
   <h2>WaybillHeader</h2>
-  <p class="lead">인라인 라벨 붙은 운송장 칸 다섯 개를 얇은 한 줄(`py-1.5`)로 둔다: 공고번호 | 공고명 | 사업금액 | 입찰 마감 | 공동수급. 공고명만 늘어나고 넘치면 말줄임. head 면 위에 놓인다.</p>
-  <div class="canvas head flush"><div class="waybill">
-    <div class="wf"><div class="l">공고번호</div><div class="v"><span class="dim">단천산 제</span><span class="code">2026-93</span><span class="dim">호</span></div></div>
-    <div class="wf"><div class="l">공고명</div><div class="v"><span class="title">시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영</span></div></div>
-    <div class="wf"><div class="l">사업금액 (부가세 포함)</div><div class="v"><span class="mono">47,200,000</span><span class="dim" style="font-size:14px"> 원</span></div></div>
-    <div class="wf"><div class="l">입찰 마감</div><div class="v"><span class="mono">2026-11-02 11:00</span></div></div>
-    <div class="wf"><div class="l">공동수급</div><div class="v">불허</div></div>
+  <p class="lead">경로(탐색 · 직접 업로드 · 분석 기록)와 무관하게 항상 존재하는 공고명만 인라인 라벨과 함께 얇은 한 줄(`py-1.5`)로 둔다. 넘치면 말줄임. head 면 위에 놓인다.</p>
+  <div class="canvas head flush"><div style="display:flex;align-items:center;gap:10px;padding:7px 20px;border-bottom:1px solid rgba(17,19,21,.2)">
+    <span class="cap" style="margin:0;white-space:nowrap">공고명</span><b style="font-size:15px">시민체감형 지역문제 탐사·AI 활용기획 리빙랩 프로젝트 운영</b>
   </div></div>
-  <table class="spec"><tbody><tr><td>격자</td><td class="v">auto | 1fr | auto | auto | auto</td><td class="tw">grid border-b border-ink/20</td></tr></tbody></table>
+  <table class="spec"><tbody><tr><td>구성</td><td class="v">공고명 한 줄 (인라인 라벨 + 15px 굵은 제목)</td><td class="tw">flex items-center gap-2.5 border-b border-ink/20 px-5 py-1.5</td></tr></tbody></table>
 </section>
 
 <!-- ======================================================================== TrackBar -->

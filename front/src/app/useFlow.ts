@@ -76,7 +76,7 @@ export function useFlow(route: Route) {
     ? undefined
     : late && !recordId
       ? '예시 보고서 · 분석한 기록이 없어 예시 공고의 판정 보고서를 보여 줍니다'
-      : '직접 올린 공고 · 공고 정보는 분석이 끝나면 공고 파일에서 읽은 값으로 보입니다'
+      : '직접 올린 공고 · 올린 파일로 바로 적합 판정을 시작합니다'
   // 기록 화면에서 연 기록이면(고른 공고 없음) 그 기록의 이름으로 머리를 채운다
   const fromRecord = !headerSource && !early && opened?.recordId === recordId ? opened : undefined
   const notice = headerSource ? toHeader(headerSource) : fromRecord ? openedHeader(fromRecord) : null
