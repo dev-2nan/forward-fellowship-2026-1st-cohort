@@ -24,14 +24,21 @@ export function TextField({ label, hint, error, mono, prefix, trailing, confirm,
   const autoId = useId()
   const inputId = id ?? autoId
   const noteId = `${inputId}-note`
+  const confirmId = `${inputId}-confirm`
   const note = error ?? hint
+  const hasConfirm = !error && !!confirm
+  const describedBy = [hasConfirm ? confirmId : undefined, note ? noteId : undefined].filter(Boolean).join(' ') || undefined
   const box = 'w-full min-w-0 rounded-xs border bg-sheet px-2.5 text-body text-ink placeholder:text-ink-3 disabled:bg-field disabled:text-ink-3'
   const monoClass = mono ? 'font-mono font-semibold placeholder:font-sans placeholder:font-normal' : ''
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-        {!error && confirm && <span className="text-caption text-ink-2">{confirm}</span>}
+        {hasConfirm && (
+          <span id={confirmId} className="text-caption text-ink-2">
+            {confirm}
+          </span>
+        )}
       </div>
       <div className={`flex min-w-0 gap-2 ${rows ? 'items-start' : 'items-center'}`}>
         {rows ? (
@@ -39,7 +46,7 @@ export function TextField({ label, hint, error, mono, prefix, trailing, confirm,
             id={inputId}
             rows={rows}
             aria-invalid={error ? true : undefined}
-            aria-describedby={note ? noteId : undefined}
+            aria-describedby={describedBy}
             className={`${box} resize-y py-2 leading-relaxed ${error ? 'border-fail' : 'border-control'}`}
             {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)}
           />
@@ -53,7 +60,7 @@ export function TextField({ label, hint, error, mono, prefix, trailing, confirm,
             <input
               id={inputId}
               aria-invalid={error ? true : undefined}
-              aria-describedby={note ? noteId : undefined}
+              aria-describedby={describedBy}
               className={`h-full w-full min-w-0 bg-transparent px-2.5 text-body text-ink placeholder:text-ink-3 focus-visible:outline-none disabled:bg-field disabled:text-ink-3 ${monoClass}`}
               {...rest}
             />
@@ -62,7 +69,7 @@ export function TextField({ label, hint, error, mono, prefix, trailing, confirm,
           <input
             id={inputId}
             aria-invalid={error ? true : undefined}
-            aria-describedby={note ? noteId : undefined}
+            aria-describedby={describedBy}
             className={`${box} h-9 ${error ? 'border-fail' : 'border-control'} ${monoClass}`}
             {...rest}
           />

@@ -1,10 +1,11 @@
 import { Plus, RotateCcw, X } from 'lucide-react'
+import { ROLE_LABEL } from '../../app/roles'
 import { Button } from '../../components/ui/Button'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { TextField } from '../../components/ui/TextField'
 import type { SettingField } from '../../data/back/types'
-import { type DraftValue, isChanged, joinSubPath, type ProofRow, ROLE_LABEL, TEAM_COPY } from './team'
+import { type DraftValue, isChanged, joinSubPath, type ProofRow, TEAM_COPY } from './team'
 
 type Props = {
   field: SettingField
@@ -22,7 +23,7 @@ type Props = {
 
 /** 팀 설정 한 칸. 입력 종류(백엔드 fields 의 input)마다 TextField · ChoiceGroup 으로 그린다.
  *  글자 하나짜리 칸은 TextField 하나, 역할 · 묶음 · 증빙처럼 여러 값을 갖는 칸은 칸 이름 아래에 TextField 를 쌓는다. */
-export function TeamField({ field: f, value, onChange, onReset, problem, sourceDir, companyFolder = '03_회사자료' }: Props) {
+export function TeamField({ field: f, value, onChange, onReset, problem, sourceDir, companyFolder = '회사 자료' }: Props) {
   const changed = isChanged(f, value)
   const copy = TEAM_COPY[f.key] ?? f.description
   const reset = changed && (
@@ -157,7 +158,7 @@ export function FolderHierarchyGuide({
           </button>
         )}
       </div>
-      <pre className="overflow-x-auto font-mono text-caption leading-relaxed text-ink">
+      <div className="overflow-x-auto font-mono text-caption leading-relaxed whitespace-pre text-ink">
         <div>
           <span className="font-semibold">{rootLabel}</span>
           <span className="ml-2 font-sans text-ink-3">[내 컴퓨터 설정 › 자료 폴더]</span>
@@ -193,7 +194,7 @@ export function FolderHierarchyGuide({
             </div>
           )
         })}
-      </pre>
+      </div>
     </div>
   )
 }

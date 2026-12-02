@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, Play, RotateCw } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import type { StartupView } from '../../data/back/models'
-import { cleanRoleText } from '../team/team'
+import { cleanRoleText } from '../../app/roles'
 import { routeStates } from './setup'
 
 type Props = {

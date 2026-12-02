@@ -32,14 +32,6 @@ export const SECTIONS: Section[] = [
   },
 ]
 
-/** 역할 폴더의 화면 표시 이름. 백엔드 기본 이름에 붙은 개발/테스트 표기를 화면에서는 정리한다 */
-export const ROLE_LABEL: Record<string, string> = {
-  target_notices: '검토할 공고',
-}
-
-/** 백엔드 확인 · 경고 문구 속 역할 이름("검토할 공고 (성능 테스트)")을 화면 표시 이름("검토할 공고")으로 맞춘다 */
-export const cleanRoleText = (text: string) => text.replaceAll('검토할 공고 (성능 테스트)', '검토할 공고')
-
 /** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 부드럽게 바꾼다. 없는 칸은 백엔드 문구 그대로 */
 export const TEAM_COPY: Record<string, string> = {
   business_domains: '우리 회사가 하는 사업을 단어로 적어요. 공고 주제에 이 말이 없으면 비권장, 애매하면 조건부 권장이 돼요.',

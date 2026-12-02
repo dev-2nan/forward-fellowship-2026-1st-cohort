@@ -2,7 +2,7 @@
    백엔드는 회사 자료 기초 정리가 없거나 도는 중이어도 분석을 받아 빈 카드 · 오래된 카드로 판정을 낸다(back/bidkit/workflows.py refresh_environment).
    그런 판정은 회사 자료와 비교하지 못한 것이라 쓸 수 없으므로, 화면에서 먼저 막고 설정으로 안내한다. 3단계 시작과 다시 분석이 부른다. */
 import { startupStatus } from '../data/back/api'
-import { cleanRoleText } from '../screens/team/team'
+import { cleanRoleText } from './roles'
 
 /** 준비가 안 돼 분석을 시작하지 않았을 때. 화면은 "설정에서 확인" 버튼을 함께 보여 준다 */
 export class NotReady extends Error {}

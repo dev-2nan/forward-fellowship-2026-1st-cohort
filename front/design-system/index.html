@@ -407,12 +407,13 @@ import { SourceChip } from '../components/SourceChip'
     <div class="tf"><label>사유</label><div class="in err"></div><p class="err">사유를 입력하세요. 출처 대신 기록됩니다.</p><span class="cap">error</span></div>
   </div>
   <div class="row top" style="margin-top:16px">
-    <div class="tf" style="width:520px"><label>자료 폴더</label><div style="display:flex;gap:8px"><div class="in mono" style="flex:1">C:\회사자료</div><span class="btn btn-secondary">폴더 고르기</span></div><p style="color:var(--color-ink-2)">✓ 폴더 있음</p><span class="cap">trailing · confirm (경로는 예시)</span></div>
+    <div class="tf" style="width:520px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><label>자료 폴더 · 회사 사내 자료 경로</label><span style="font-size:12px;font-weight:600;color:var(--color-ink-2)">✓ 폴더 있음</span></div><div style="display:flex;gap:8px"><div class="in mono" style="flex:1">C:\회사자료</div><span class="btn btn-secondary">폴더 고르기</span></div><p>회사 사내 자료 원문이 들어 있는 상위 폴더예요.</p><span class="cap">trailing · confirm + hint (경로는 예시)</span></div>
   </div></div>
-  <table class="spec"><tbody><tr><td>크기</td><td class="v">36px · 좌우 10px · 2px 모서리</td><td>오류는 fail 테두리 + 12px 600 문구. 문구에는 할 일을 적는다</td></tr></tbody></table>
+  <table class="spec"><tbody><tr><td>크기</td><td class="v">36px · 좌우 10px · 2px 모서리</td><td>오류는 fail 테두리 + 12px 600 문구. 앞쪽 기준 경로 접두사(prefix), 라벨 우측 확인 문구(confirm)는 hint를 가리지 않는다</td></tr></tbody></table>
 <pre class="code">&lt;TextField label="값" mono value={v} onChange={…} /&gt;
 &lt;TextField label="사유" error="사유를 입력하세요." /&gt;
-&lt;TextField label="자료 폴더" mono trailing={&lt;Button&gt;폴더 고르기&lt;/Button&gt;} confirm="폴더 있음" /&gt;   // 설정 화면</pre>
+&lt;TextField label="자료 폴더" mono trailing={&lt;Button&gt;폴더 고르기&lt;/Button&gt;} confirm="폴더 있음" hint="…" /&gt;   // 설정 화면
+&lt;TextField label="회사 자료 하위 폴더" mono prefix="자료 폴더 / 03_회사자료 /" value={v} /&gt;   // 팀 설정</pre>
 </section>
 
 <!-- ======================================================================== WaybillField -->

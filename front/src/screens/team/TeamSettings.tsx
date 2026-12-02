@@ -1,12 +1,13 @@
 import { RotateCcw, Save } from 'lucide-react'
 import { Fragment, useState } from 'react'
+import { cleanRoleText } from '../../app/roles'
 import { PageFrame } from '../../components/PageFrame'
 import { SettingsTabs } from '../../components/SettingsTabs'
 import { BarNum, BarSep, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
 import type { SettingField, SettingProblem, WorkspaceSettings } from '../../data/back/types'
-import { cleanRoleText, draftFrom, isChanged, isDirty, type ProofRow, SECTIONS, settingsFrom, type TeamDraft, toDraft } from './team'
+import { draftFrom, isChanged, isDirty, type ProofRow, SECTIONS, settingsFrom, type TeamDraft, toDraft } from './team'
 import { FolderHierarchyGuide, TeamField } from './TeamFields'
 
 type Props = {
@@ -37,7 +38,9 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, initial
   const list = fields ?? []
   const byKey = new Map(list.map((f) => [f.key, f]))
   const roleFolders = (draft.input_folders as Record<string, string> | undefined) ?? {}
-  const companyFolder = roleFolders.company_records?.trim() || '03_회사자료'
+  const defaultRoleFolders = (byKey.get('input_folders')?.default as Record<string, unknown> | undefined) ?? {}
+  const defaultCompanyFolder = typeof defaultRoleFolders.company_records === 'string' ? defaultRoleFolders.company_records : ''
+  const companyFolder = roleFolders.company_records?.trim() || defaultCompanyFolder || '회사 자료'
   const proofRows = (draft.proof_folders as ProofRow[] | undefined) ?? []
 
   const changedCount = list.filter((f) => isChanged(f, draft[f.key])).length
