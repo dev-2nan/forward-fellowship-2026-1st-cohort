@@ -18,6 +18,7 @@ from pathlib import Path
 from flask import Flask, Response, abort, jsonify, render_template, request
 
 import storage
+import target_folder
 from downloader import INFO_FILE, download_notice
 from sources import SOURCES
 from dataclasses import asdict
@@ -128,6 +129,9 @@ def state():
             for sid, cls in SOURCES.items()
         ],
         "download_dir": cfg["download_dir"],
+        # 받을 곳: mode(auto=검토할 공고 폴더로 자동 · custom=직접 지정), path(지금 실제로 받는 곳),
+        # auto_path(자동일 때의 폴더), auto_problem(자동 폴더를 못 구한 이유), fallback(그래서 나라장터_공고에 받는 중)
+        "download": {k: str(v) if isinstance(v, Path) else v for k, v in target_folder.resolve(cfg).items()},
         "key_dir": cfg["key_dir"],
         "keywords": storage.load_keywords(),
         "default_search": storage.load_default_search(),
@@ -155,6 +159,14 @@ def save_settings():
             except OSError as e:
                 return _err(f"폴더를 만들 수 없습니다: {value} ({e})")
             cfg[field] = value
+            if field == "download_dir" and "download_mode" not in data:
+                cfg["download_mode"] = target_folder.CUSTOM   # 폴더를 직접 고르면 직접 지정
+    # 받는 방식: auto(검토할 공고 폴더로 자동) · custom(직접 지정한 download_dir)
+    if "download_mode" in data:
+        mode = data.get("download_mode")
+        if mode not in (target_folder.AUTO, target_folder.CUSTOM):
+            return _err("받는 방식은 auto 또는 custom 이어야 합니다.")
+        cfg["download_mode"] = mode
 
     # 플랫폼 보이기/숨기기 (모르는 id 는 무시, 전부 숨기는 건 막는다)
     if "hidden_sources" in data:
@@ -334,9 +346,10 @@ def download():
     extra = [a for a in extra if a.url not in known]
     notice.attachments = list(notice.attachments) + extra
 
-    root = storage.load_config()["download_dir"]
+    where = target_folder.resolve()
     try:
-        result = download_notice(notice, root)
+        where["path"].mkdir(parents=True, exist_ok=True)
+        result = download_notice(notice, where["path"])
     except OSError as e:
         return _err(f"폴더를 만들거나 파일을 저장하지 못했습니다: {e}")
     # 풀지 못한 zip 은 화면 2단계의 "확인할 것"으로 알린다(zip 은 공고 폴더에 남아 있다)
@@ -344,9 +357,20 @@ def download():
         bad = " · ".join(f"{u['zip']}: {u['error']}" for u in result["unzip_failed"])
         note = f"zip을 풀지 못했습니다. 공고 폴더에서 직접 열어 보세요({bad})."
         warning = f"{warning} {note}" if warning else note
+    if where["fallback"] and where["auto_problem"]:
+        note = f"검토할 공고 폴더 대신 나라장터_공고 폴더에 받았습니다. {where['auto_problem']}"
+        warning = f"{warning} {note}" if warning else note
     return jsonify({"ok": True, **result, "warning": warning, "extra_count": len(extra),
                     "api_calls": api_calls, "api_usage": storage.api_usage(),
                     "attachments": [asdict(a) for a in notice.attachments]})
+
+
+def _all_downloaded() -> dict:
+    """받아 둔 공고를 모든 저장 폴더(지금 받는 곳 → 예전에 받던 곳 순)에서 찾는다. 같은 공고면 앞의 것을 쓴다."""
+    index: dict = {}
+    for root in reversed(target_folder.search_roots()):
+        index.update(_downloaded_index(root))
+    return index
 
 
 def _downloaded_index(root: Path) -> dict:
@@ -379,7 +403,7 @@ def _downloaded_index(root: Path) -> dict:
 def downloaded():
     """검색 결과 공고 중 첨부파일을 이미 받은 공고를 알려준다 (받음 표시용)."""
     data = request.get_json(silent=True) or {}
-    index = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser())
+    index = _all_downloaded()
     ids = {str((d or {}).get("notice_id", "")) for d in data.get("notices") or []}
     return jsonify({"ok": True, "downloaded": {i: index[i] for i in ids if i in index}})
 
@@ -391,7 +415,7 @@ def notice_files():
     notice_id = str(request.args.get("notice_id", "")).strip()
     if not notice_id:
         return _err("notice_id 가 필요합니다.")
-    index = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser())
+    index = _all_downloaded()
     found = index.get(notice_id)
     if not found:
         return jsonify({"ok": True, "folder": None, "files": []})
@@ -417,7 +441,7 @@ def notice_file():
         return _err("notice_id 와 name 이 필요합니다.")
     if name != Path(name).name or name in (".", "..") or name == INFO_FILE or name.endswith(".part"):
         return _err("받을 수 없는 파일 이름입니다.")
-    found = _downloaded_index(Path(storage.load_config()["download_dir"]).expanduser()).get(notice_id)
+    found = _all_downloaded().get(notice_id)
     if not found:
         return _err("받아 둔 공고가 아닙니다.", 404)
     folder = Path(found["folder"]).resolve()
@@ -434,9 +458,10 @@ def notice_file():
 @app.post("/api/open-folder")
 def open_folder():
     data = request.get_json(silent=True) or {}
-    root = Path(storage.load_config()["download_dir"]).expanduser().resolve()
+    roots = [r.expanduser().resolve() for r in target_folder.search_roots()]
+    root = roots[0]
     target = Path(data.get("path") or root).expanduser().resolve()
-    if target != root and root not in target.parents:
+    if not any(target == r or r in target.parents for r in roots):
         return _err("저장 폴더 밖은 열 수 없습니다.")
     target.mkdir(parents=True, exist_ok=True)
     try:
