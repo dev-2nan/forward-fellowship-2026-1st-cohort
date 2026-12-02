@@ -1,70 +1,84 @@
-import { ArrowLeft, Download } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
-import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
+import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
+import { dateTime } from '../../app/format'
+import { isTopicReason, llmGaps, reportChecks, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { useJudgment } from '../../app/useJudgment'
+import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
+import { Callout } from '../../components/ui/Callout'
 import { FieldLabel } from '../../components/ui/FieldLabel'
-import { SourceChip } from '../../components/ui/SourceChip'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { Tabs } from '../../components/ui/Tabs'
-import { JUDGED_AT, notice, requirements } from '../../data/mock/notice'
-import { docItems, pastFeedback, pastItems, valueItems } from '../../data/mock/report'
-import { VERDICT_LABEL, type Verdict } from '../../data/types'
-import { type Approvals, approvalOf } from './approval'
-import { DocRows, Panel, PastRows, ValueRows } from './ReportRows'
+import { VerdictSummary } from '../../components/VerdictSummary'
+import type { JudgmentReport, Review } from '../../data/back/types'
+import { EvaluationSection, QualificationTable, Section, SubmitSection, UsefulSection } from './ReportSections'
 
-type Props = { approvals?: Approvals; onBack?: () => void }
+type Props = {
+  /** 3단계에서 분석을 시작한 기록. 없으면 예시 보고서 */
+  recordId?: string
+  /** 4단계에서 방금 저장한 검토(예시 보고서는 백엔드에 저장하지 않아 이것만 있다) */
+  review?: Review
+  onBack?: () => void
+}
 
-type TabKey = 'verified' | 'unverified' | 'past' | 'docs'
-const TAB_LABEL: Record<TabKey, string> = { verified: '검증', unverified: '비검증', past: '지난 제안서', docs: '필수서류' }
-const TAB_KEYS = Object.keys(TAB_LABEL) as TabKey[]
-const PANEL_ID = 'report'
+const KEY_STATUS = new Set(['미충족', '확인 필요', '충족·미증명'])
 
-/** 5단계 참여 판단 보고서. 탭으로 나눈다: 검증(원본으로 확인했거나 승인한 값) · 비검증 · 지난 제안서 · 필수서류.
- *  모든 항목에 출처를 붙이고, 참여 여부는 권하지 않는다. PDF로 내보내면 네 탭이 차례로 담긴다. */
-export function ReportScreen({ approvals = {}, onBack }: Props) {
-  const [tab, setTab] = useState<TabKey>('verified')
+/** 5단계 참여 판단 보고서. 화면 = 인쇄 순서: 1 판정 → 2 자격에서 걸린 것 → 3 평가 예상 → 4 제출 준비 → 5 활용 정보 → 6 확인할 것.
+ *  자동 판정은 참고 의견이고, 최종 판정은 4단계에서 사람이 저장한 값이다. PDF는 이 화면을 인쇄해 만든다(백엔드는 파일로 내보내지 않음). */
+export function ReportScreen({ recordId, review, onBack }: Props) {
+  const j = useJudgment(recordId)
+  if (j.state !== 'ready')
+    return (
+      <StepFrame step="result" footer={<StepBar summary={<p role="status">{j.state === 'loading' ? '보고서를 불러오는 중' : '보고서를 불러오지 못했습니다'}</p>} />}>
+        <WorkArea layout="center">
+          {j.state === 'loading' ? <p className="text-body text-ink-3">보고서를 불러오는 중</p> : <Callout kind="error" title="보고서를 불러오지 못했습니다" className="max-w-[640px]">{j.message}</Callout>}
+        </WorkArea>
+      </StepFrame>
+    )
+  // 방금 저장한 값이 백엔드의 마지막 검토보다 앞선다(예시 보고서는 백엔드에 없다)
+  const final = review ?? j.reviews.at(-1)
+  return <Report report={j.report} final={final} sample={j.sample} onBack={onBack} />
+}
 
-  const isApproved = (v: (typeof valueItems)[number]) => !!approvalOf(v, approvals)
-  const verified = valueItems.filter((v) => !v.unverified || isApproved(v))
-  const unverified = valueItems.filter((v) => v.unverified && !isApproved(v))
-  const count: Record<TabKey, number> = { verified: verified.length, unverified: unverified.length, past: pastItems.length, docs: docItems.length }
-
-  const todos = [...unverified.flatMap((v) => (v.todo ? [v.todo] : [])), ...docItems.flatMap((d) => (d.todo ? [d.todo] : []))]
-  const noOwner = todos.filter((t) => !t.owner).length
-
-  const panels: Record<TabKey, ReactNode> = {
-    verified: (
-      <Panel title="검증" lead="원본(실적증명서 · 이력서 등)으로 확인한 값과, 판정 화면에서 사람이 승인한 값입니다. 제안서에 그대로 쓸 수 있습니다.">
-        <ValueRows items={verified} approvals={approvals} />
-      </Panel>
-    ),
-    unverified: (
-      <Panel title="비검증" lead="아직 원본으로 확인하지 못한 값입니다. 자료가 없거나, 자료끼리 다르거나, 증빙이 없습니다. 제안서에 쓰기 전에 할 일을 마칩니다.">
-        <ValueRows items={unverified} approvals={approvals} onBack={onBack} />
-      </Panel>
-    ),
-    past: (
-      <Panel title="지난 제안서" lead="지난 제안서에서 다시 쓸 문장과, 그대로 쓰면 원본과 어긋나는 문장입니다.">
-        <PastFeedback />
-        <PastRows items={pastItems} />
-      </Panel>
-    ),
-    docs: (
-      <Panel title="필수서류" lead="입찰공고문 4-1의 입찰등록 시 제출서류와 4-2의 실적증명서 유의사항입니다. 원본 제출이 원칙입니다.">
-        <DocRows items={docItems} />
-      </Panel>
-    ),
-  }
+function Report({ report, final, sample, onBack }: { report: JudgmentReport; final?: Review; sample: boolean; onBack?: () => void }) {
+  const auto = VERDICT_MARK[report.verdict]
+  const qual = report.requirements.filter((x) => x.kind === '자격')
+  const key = qual.filter((x) => KEY_STATUS.has(x.status))
+  // 제출 준비는 자격 요구만이 아니라 요구 전체에서 모은다(백엔드 보고서 report_text.py 와 같다)
+  const submit = report.requirements.filter((x) => x.status === '제출 준비')
+  const count = (s: string) => key.filter((x) => x.status === s).length
+  // 6 확인할 것: 백엔드가 남긴 문제 · 기초 정리 갱신, 그리고 LLM 을 부르지 못했거나 거절된 작업(그 부분은 LLM 없이 정해짐)
+  const gaps = llmGaps(report)
+  const found = reportChecks(report)
+  const checks = [
+    ...(found.noCompany && !sample ? ['회사 자료 기초 정리 없이 분석됨: 회사 자료와 비교하지 못한 판정이므로 쓰지 마세요'] : []),
+    ...found.warnings,
+    ...found.notes,
+    ...gaps.pending.map((x) => `LLM 판정을 하지 못함(로그인 만료 등): ${x}`),
+    ...gaps.refused.map((x) => `LLM이 거절함: ${x}`),
+  ]
+  const topicInReasons = report.verdict_reasons.some(isTopicReason)
 
   return (
     <StepFrame
       step="result"
+      // 지나온 4단계 이름 옆에 판정 도장: 최종 판정을 저장했으면 최종(사람), 아니면 자동 판정. 어느 쪽인지는 아래 메모로
+      notes={{ judge: final ? `최종 판정 · 자동은 ${report.verdict}` : '자동 판정 · 최종 판정 전' }}
+      badges={{
+        judge: (
+          <StatusBadge
+            size="sm"
+            tone={VERDICT_MARK[final?.final_verdict ?? report.verdict].tone}
+            icon={VERDICT_MARK[final?.final_verdict ?? report.verdict].icon}
+            label={final?.final_verdict ?? report.verdict}
+          />
+        ),
+      }}
       footer={
         <StepBar
           summary={
             <p>
-              검증 <BarNum>{verified.length}</BarNum> · 비검증 <BarNum>{unverified.length}</BarNum>
-              <BarSep />할 일 <BarNum>{todos.length}</BarNum>건 · 담당 미정 <BarNum>{noOwner}</BarNum>
+              자동 판정 {report.verdict}
+              <BarSep />
+              최종 판정 {final ? `${final.final_verdict} · ${final.reviewer}` : '저장 전'}
             </p>
           }
           actions={
@@ -80,77 +94,85 @@ export function ReportScreen({ approvals = {}, onBack }: Props) {
         />
       }
     >
-      {/* 스크롤바 자리를 늘 비워 두어, 탭을 바꿔도 가운데 정렬된 본문이 좌우로 흔들리지 않게 한다 */}
       <WorkArea layout="page" className="[scrollbar-gutter:stable] print:overflow-visible print:p-0">
         <div className="flex w-full max-w-[960px] flex-col gap-3">
-          <Summary />
-          <Tabs
-            label="보고서 분류"
-            className="px-1 print:hidden"
-            panelIdPrefix={PANEL_ID}
-            value={tab}
-            onChange={setTab}
-            items={TAB_KEYS.map((k) => ({ key: k, label: TAB_LABEL[k], count: count[k] }))}
-          />
-          {/* 화면에서는 고른 탭 하나만, 인쇄(PDF)에서는 넷 모두 */}
-          {TAB_KEYS.map((k) => (
-            <div key={k} id={`${PANEL_ID}-${k}`} role="tabpanel" aria-labelledby={`${PANEL_ID}-tab-${k}`} className={tab === k ? '' : 'hidden print:block'}>
-              {panels[k]}
+          {sample && (
+            <Callout kind="note" title="예시 보고서입니다" className="print:hidden">
+              분석한 기록이 없어 예시 공고의 보고서를 보여 줍니다(회사 쪽 값은 예시).
+            </Callout>
+          )}
+          <section aria-label="보고서 머리" className="border border-rule bg-sheet px-5 py-3">
+            <FieldLabel>참여 판단 보고서</FieldLabel>
+            <h1 className="text-headline font-bold text-ink">{report.group_name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span className="flex items-center gap-2 text-body-sm text-ink-2">
+                자동 판정 <StatusBadge tone={auto.tone} icon={auto.icon} label={report.verdict} />
+              </span>
+              <span className="flex items-center gap-2 text-body-sm text-ink-2">
+                최종 판정{' '}
+                {final ? (
+                  <StatusBadge tone={VERDICT_MARK[final.final_verdict].tone} icon={VERDICT_MARK[final.final_verdict].icon} label={final.final_verdict} />
+                ) : (
+                  <StatusBadge tone="missing" icon={CircleMinus} label="최종 판정 전" />
+                )}
+              </span>
+              <span className="text-caption text-ink-3">
+                분석 <span className="font-mono">{dateTime(report.created_at)}</span>
+                {final && (
+                  <>
+                    {' · '}검토 {final.reviewer} <span className="font-mono">{dateTime(final.saved_at)}</span>
+                  </>
+                )}
+              </span>
             </div>
-          ))}
+            {final?.reason && <p className="mt-2 text-body-sm text-ink">최종 판정 이유: {final.reason}</p>}
+          </section>
+
+          <Section no={1} title="판정" sub={`자동 판정은 참고 의견입니다 · 이유 ${report.verdict_reasons.length}개`}>
+            {!topicInReasons && report.topic?.fit && (
+              <p className="mb-2 flex flex-wrap items-center gap-2 text-body-sm text-ink">
+                사업 영역 <StatusBadge tone={TOPIC_MARK[report.topic.fit].tone} icon={TOPIC_MARK[report.topic.fit].icon} label={report.topic.fit} size="sm" /> {report.topic.reason}
+              </p>
+            )}
+            <VerdictSummary report={report} maxSources={1} />
+            {report.judgment_memo && (
+              <p className="mt-2 border-l-2 border-rule pl-3 text-body-sm text-ink">
+                <span className="text-ink-2">LLM이 참고한 판단 기준 메모(팀 설정): </span>
+                {report.judgment_memo}
+              </p>
+            )}
+          </Section>
+          <Section no={2} title="자격에서 걸린 것" sub={`미충족 ${count('미충족')} · 확인 필요 ${count('확인 필요')} · 충족·미증명 ${count('충족·미증명')}`}>
+            <QualificationTable items={key} />
+          </Section>
+          <Section no={3} title="평가 예상" sub={report.quantitative_max ? `정량 ${report.quantitative_expected ?? 0} / ${report.quantitative_max}점` : undefined}>
+            <EvaluationSection report={report} ratings={final?.ratings ?? {}} />
+          </Section>
+          <Section no={4} title="제출 준비" sub={`${submit.length}개`}>
+            <SubmitSection items={submit} />
+          </Section>
+          <Section no={5} title="활용 정보" sub="이 공고에 쓸 회사 자료 (백엔드 5분류)">
+            <UsefulSection useful={report.useful ?? {}} />
+          </Section>
+          <Section no={6} title="확인할 것">
+            {checks.length > 0 ? (
+              <ul className="flex flex-col gap-1">
+                {checks.map((p, i) => (
+                  <li key={i} className="text-body-sm text-ink">
+                    · {p}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-body-sm text-ink-3">백엔드가 남긴 문제가 없습니다.</p>
+            )}
+            <p className="mt-2 text-caption text-ink-3">
+              분석 <span className="font-mono">{dateTime(report.created_at)}</span> · 걸린 시간 <span className="font-mono">{report.timing?.seconds ?? '-'}</span>초 · 회사 자료 기초 정리{' '}
+              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · LLM 요청 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>건(저장된 결과 재사용 포함)
+            </p>
+          </Section>
         </div>
       </WorkArea>
     </StepFrame>
-  )
-}
-
-/** 요약 줄: 종합 판정과 건수. 참여 여부는 권하지 않는다. 문장은 수와 요건 번호만 쓴다 */
-function Summary() {
-  const by = (v: Verdict) => requirements.filter((r) => r.verdict === v)
-  const fail = by('fail')
-  const overall: Verdict = fail.length ? 'fail' : by('missing').length || by('check').length ? 'check' : 'ok'
-  return (
-    <section aria-label="종합 판정" className="flex flex-wrap items-center gap-x-5 gap-y-2 border border-rule bg-sheet px-5 py-3">
-      <div className="min-w-0">
-        <FieldLabel>참여 판단 보고서 · {notice.number}</FieldLabel>
-        <h1 className="text-headline font-bold text-ink">{notice.title}</h1>
-      </div>
-      <span className="flex-1" />
-      <div className="flex items-center gap-3">
-        <StatusBadge verdict={overall} />
-        <span className="text-body-sm text-ink-2">
-          {(['fail', 'missing', 'check', 'ok'] as const).map((v, i) => (
-            <span key={v}>
-              {i > 0 && ' · '}
-              {VERDICT_LABEL[v]} <span className="font-mono font-semibold text-ink">{by(v).length}</span>
-            </span>
-          ))}
-        </span>
-      </div>
-      <p className="w-full text-caption text-ink-3">
-        {fail.length > 0 && `요건 ${fail.map((r) => r.id).join(', ')}을(를) 현재 자료로 채우지 못합니다. `}
-        에이전트 판정 <span className="font-mono">{JUDGED_AT}</span> 기준 · 참여 여부는 대표가 정합니다.
-      </p>
-    </section>
-  )
-}
-
-/** 지난 대학 교육용역의 평가 의견. 이번 제안서에서 보완할 점 */
-function PastFeedback() {
-  return (
-    <div className="border-b border-rule bg-field px-5 py-3">
-      <FieldLabel>지난 평가 의견 · {pastFeedback.title}</FieldLabel>
-      <ul className="mt-1.5 flex flex-col gap-1">
-        {pastFeedback.points.map(([k, v]) => (
-          <li key={k} className="grid grid-cols-[72px_minmax(0,1fr)] text-body-sm">
-            <span className="text-ink-2">{k}</span>
-            <span className="text-ink">{v}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-1.5">
-        <SourceChip source={pastFeedback.source} />
-      </div>
-    </div>
   )
 }

@@ -1,61 +1,129 @@
+import { ArrowLeft, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { AgentProgress, type ProgressStep } from '../../components/AgentProgress'
+import { analyzeAgain } from '../../app/again'
+import { AgentProgress } from '../../components/AgentProgress'
 import { BarNum, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
-import { COMPANY_FILES, requirements } from '../../data/mock/notice'
+import { Button } from '../../components/ui/Button'
+import { Callout } from '../../components/ui/Callout'
+import { MovingOn } from './MovingOn'
+import { BackOffline, recordProgress } from '../../data/back/api'
+import type { ProgressEvent } from '../../data/back/types'
+import { progressView } from '../../app/progress'
 
-const TOTAL = requirements.length
-const CONFLICTS = requirements.flatMap((r) => r.evidence).filter((e) => e.conflict).length
+/** 진행 알림을 다시 읽는 간격. 분석 하나는 보통 몇십 초~4분이다(back/handover/README.md 4절) */
+const POLL_MS = 2000
 
-/* 처리 단계. 시각은 시안용 예시이고, 대상 수는 시안 데이터에서 센 값이다 */
-const PHASES = [
-  { label: '공고 파일 읽기', detail: '파일 3개', time: '14:02' },
-  { label: '요건 추출', detail: `요건 ${TOTAL}건`, time: '14:03' },
-  { label: '회사 자료와 대조', detail: `회사 자료 ${COMPANY_FILES}건`, time: '14:04' },
-  { label: '자료 간 충돌 확인', detail: `값 충돌 ${CONFLICTS}건`, time: '14:05' },
-  { label: '요건별 판정', detail: `요건 ${TOTAL}건`, time: '14:05' },
-]
+/** 분석 단계 수(back/README.md "분석 9단계"). 첫 진행 알림이 오기 전에도 이만큼 줄을 그려 두어 칸 높이가 늘어나지 않게 한다 */
+const EXPECTED_STAGES = 9
 
-/* 틱 → 단계: 0 읽기, 1 추출, 2~(2+TOTAL-1) 대조(요건 하나씩), 그다음 충돌 확인, 판정, 끝 */
-const COMPARE_FROM = 2
-const COMPARE_TO = COMPARE_FROM + TOTAL - 1
-const LAST_TICK = COMPARE_TO + 3
-const phaseOf = (tick: number) =>
-  tick < COMPARE_FROM ? tick : tick <= COMPARE_TO ? 2 : Math.min(3 + (tick - COMPARE_TO - 1), PHASES.length)
+/** 분석이 끝난 뒤 완료 안내(MovingOn)를 보여 주고 판정 근거 화면으로 넘어가기까지 기다리는 시간. 제목 한 줄을 읽을 만큼 */
+const MOVE_DELAY_MS = 1500
 
-const TICK_MS = 450
+type Props = {
+  /** 3단계에서 분석을 시작한 기록 */
+  recordId?: string
+  onNext?: () => void
+  onBack?: () => void
+  /** 실패한 기록을 같은 파일로 다시 분석했을 때(새 기록 번호) */
+  onAgain?: (recordId: string) => void
+}
 
-type Props = { onNext?: () => void }
+/** 4단계 처리 중. 분석 백엔드의 진행 알림을 몇 초마다 읽어 9단계를 보여 주고, 끝나면 완료 안내를 MOVE_DELAY_MS 보여 준 뒤 판정 근거 화면으로 넘어간다
+ *  (사용자 결정 2026-11-29: 요약 칸과 버튼 없음). 실패하면 백엔드가 준 이유를 보여 준다. */
+export function JudgingScreen({ recordId, onNext, onBack, onAgain }: Props) {
+  const [events, setEvents] = useState<ProgressEvent[]>([])
+  const [error, setError] = useState<string>()
+  // 다시 분석을 한 번만 보낸다(누를 때마다 새 기록이 생기고 LLM 사용량이 나간다)
+  const [againing, setAgaining] = useState(false)
 
-/** 4단계 처리 중. 백엔드가 붙기 전이라 시간 경과로 진행을 흉내 낸다(시안).
- *  진행 표시 하나만 가운데에 두고, 끝나면 곧바로 근거 화면으로 넘어간다(사용자 결정 2026-11-29: 요약 칸과 버튼 없음). */
-export function JudgingScreen({ onNext }: Props) {
-  const [tick, setTick] = useState(0)
   useEffect(() => {
-    if (tick >= LAST_TICK) return
-    const t = window.setTimeout(() => setTick((n) => n + 1), TICK_MS)
-    return () => clearTimeout(t)
-  }, [tick])
+    if (!recordId) return
+    let stop = false
+    let timer: number | undefined
+    const read = async () => {
+      try {
+        const next = await recordProgress(recordId)
+        if (stop) return
+        setEvents(next)
+        setError(undefined)
+        if (progressView(next).done) return // 끝났으면 더 읽지 않는다
+      } catch (e) {
+        if (stop) return
+        setError(e instanceof BackOffline ? '분석 백엔드에 연결하지 못했습니다. 다시 연결되면 이어서 보여 줍니다.' : e instanceof Error ? e.message : String(e))
+      }
+      timer = window.setTimeout(read, POLL_MS)
+    }
+    void read()
+    return () => {
+      stop = true
+      window.clearTimeout(timer)
+    }
+  }, [recordId])
 
-  const phase = phaseOf(tick)
-  const finished = phase >= PHASES.length
-  const compared = tick < COMPARE_FROM ? 0 : Math.min(tick - COMPARE_FROM + 1, TOTAL)
+  const view = progressView(events)
 
   // onNext가 렌더마다 새 함수여도 이동이 한 번만 일어나게 ref로 잡아 둔다
   const next = useRef(onNext)
   useEffect(() => {
     next.current = onNext
   }, [onNext])
+  const succeeded = view.done && !view.failed
+  // 끝나자마자 넘기면 분석이 짧을 때 중간 단계에서 화면이 갑자기 바뀐 것처럼 보인다. 완료 문구를 잠깐 보여 준 뒤 넘긴다
   useEffect(() => {
-    if (finished) next.current?.()
-  }, [finished])
+    if (!succeeded) return
+    const timer = window.setTimeout(() => next.current?.(), MOVE_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [succeeded])
 
-  // 아직 시작하지 않은 단계는 대상 수를 숨긴다("값 충돌 2건"은 그 단계를 마쳐야 아는 결과다)
-  const steps: ProgressStep[] = PHASES.map((p, i) => ({
-    label: p.label,
-    detail: i <= phase ? p.detail : undefined,
-    time: i <= phase ? p.time : undefined,
-    state: i < phase ? 'done' : i === phase ? 'current' : 'waiting',
-  }))
+  const again =
+    recordId && onAgain
+      ? async () => {
+          setAgaining(true)
+          try {
+            onAgain(await analyzeAgain(recordId))
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e))
+          } finally {
+            setAgaining(false)
+          }
+        }
+      : undefined
+
+  return (
+    <JudgingView
+      recordId={recordId}
+      events={events}
+      error={error}
+      onBack={onBack}
+      onAgain={again && (() => void again())}
+      againing={againing}
+      onNow={() => next.current?.()}
+    />
+  )
+}
+
+type ViewProps = {
+  recordId?: string
+  events: ProgressEvent[]
+  /** 진행 알림을 읽지 못한 이유(백엔드 꺼짐 등) */
+  error?: string
+  onBack?: () => void
+  onAgain?: () => void
+  /** 다시 분석을 보내는 중이면 버튼을 잠근다 */
+  againing?: boolean
+  /** 끝난 뒤 기다리지 않고 바로 판정 근거 화면으로 */
+  onNow?: () => void
+}
+
+/** 처리 중 화면의 모양. 진행 알림 목록만 받아 그린다(스토리가 예시 알림으로 쓴다) */
+export function JudgingView({ recordId, events, error, onBack, onAgain, againing = false, onNow }: ViewProps) {
+  const view = progressView(events)
+  const doneCount = view.steps.filter((s) => s.state === 'done').length
+  const back = onBack && (
+    <Button onClick={onBack} icon={<ArrowLeft aria-hidden size={16} />}>
+      3단계로
+    </Button>
+  )
 
   return (
     <StepFrame
@@ -65,19 +133,73 @@ export function JudgingScreen({ onNext }: Props) {
         <StepBar
           summary={
             <p role="status">
-              에이전트 처리 중 · 요건 <BarNum>{compared}</BarNum>
-              <span className="font-mono text-ink-3"> / {TOTAL}</span> 대조 · 끝나면 판정 근거 화면으로 넘어갑니다
+              {!recordId ? (
+                '분석을 시작한 기록이 없습니다'
+              ) : view.failed ? (
+                '분석이 실패했습니다'
+              ) : view.done ? (
+                '분석을 마쳤습니다 · 잠시 후 판정 근거 화면으로 이동합니다'
+              ) : view.steps.length === 0 ? (
+                '분석을 준비하는 중'
+              ) : (
+                <>
+                  분석 중 · 단계 <BarNum>{doneCount}</BarNum>
+                  <span className="font-mono text-ink-3"> / {view.steps.length}</span> · 끝나면 판정 근거 화면으로 넘어갑니다
+                </>
+              )}
             </p>
           }
         />
       }
     >
-      <WorkArea layout="center">
-        <div className="w-full max-w-[640px]">
-          <AgentProgress title="에이전트가 요건을 대조하는 중" progress={{ done: compared, total: TOTAL, unit: '요건' }} steps={steps} />
-          <p className="mt-2 text-center text-caption text-ink-3">더미 동작: 백엔드 연결 전이라 처리 과정을 시간 경과로 보여 줍니다. 시각은 예시입니다.</p>
+      {/* 3단계의 두 칸을 합친 폭으로 위에서부터 그린다. 가운데 좁은 상자로 줄어들면 3단계에서 넘어올 때 화면이 갑자기 작아 보인다 */}
+      <WorkArea layout="page">
+        <div className="flex w-full min-w-0 flex-col gap-3">
+          {!recordId && (
+            <Callout kind="empty" title="분석을 시작한 기록이 없습니다" action={back}>
+              3단계에서 공고 파일을 올리고 "적합 판정 시작"을 누르면 여기에서 진행이 보입니다.
+            </Callout>
+          )}
+          {view.failed && (
+            <Callout
+              kind="error"
+              title="분석이 실패했습니다"
+              action={
+                onAgain ? (
+                  <Button onClick={onAgain} disabled={againing} icon={<RotateCw aria-hidden size={15} />}>
+                    {againing ? '다시 분석을 시작하는 중' : '같은 파일로 다시 분석'}
+                  </Button>
+                ) : (
+                  back
+                )
+              }
+            >
+              {view.failed}
+            </Callout>
+          )}
+          {error && (
+            <Callout kind="error" title="진행을 읽지 못했습니다">
+              {error}
+            </Callout>
+          )}
+          {recordId && view.done && !view.failed && <MovingOn delayMs={MOVE_DELAY_MS} onNow={onNow} />}
+          {recordId && (
+            <AgentProgress
+              title={view.failed ? '분석을 멈췄습니다' : view.done ? '분석 과정' : 'AI가 공고를 분석하는 중'}
+              progress={view.bar}
+              steps={view.steps.length > 0 ? view.steps : placeholderSteps}
+              finished={view.done}
+              total={view.total}
+            />
+          )}
+          {recordId && <p className="text-caption text-ink-3">기록 {recordId} · 분석 하나는 보통 몇십 초에서 4분 걸립니다.</p>}
         </div>
       </WorkArea>
     </StepFrame>
   )
 }
+
+/** 첫 진행 알림이 오기 전의 줄. 단계 이름은 백엔드가 알려 주므로 번호만 둔다(progress.ts 와 같은 규칙) */
+const placeholderSteps = Array.from({ length: EXPECTED_STAGES }, (_, i) =>
+  i === 0 ? { label: '분석 준비', state: 'current' as const } : { label: `${i + 1}단계`, state: 'waiting' as const },
+)

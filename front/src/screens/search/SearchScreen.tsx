@@ -25,6 +25,7 @@ type View = 'all' | 'picked'
 export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNext }: Props) {
   const [initial, setInitial] = useState<SearchQuery | undefined>(result?.query)
   const [hasKey, setHasKey] = useState<boolean>()
+  const [keyDaysLeft, setKeyDaysLeft] = useState<number>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [offline, setOffline] = useState(false)
@@ -36,6 +37,7 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
       .then((s) => {
         if (!alive) return
         setHasKey(s.hasG2bKey)
+        setKeyDaysLeft(s.keyDaysLeft)
         setInitial((prev) => prev ?? { ...defaultQuery, ...Object.fromEntries(Object.entries(s.defaults ?? {}).filter(([, v]) => v !== undefined)) })
       })
       .catch(() => {
@@ -157,7 +159,7 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
           />
         </div>
         <div className="relative min-h-0 overflow-y-auto">
-          {initial ? <SearchForm initial={initial} busy={busy} hasKey={hasKey} onSearch={run} /> : <p className="px-5 py-3 text-body text-ink-3">수집기의 기본 조건을 불러오는 중</p>}
+          {initial ? <SearchForm initial={initial} busy={busy} hasKey={hasKey} keyDaysLeft={keyDaysLeft} onSearch={run} /> : <p className="px-5 py-3 text-body text-ink-3">수집기의 기본 조건을 불러오는 중</p>}
         </div>
       </WorkArea>
     </StepFrame>

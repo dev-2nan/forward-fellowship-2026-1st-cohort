@@ -11,6 +11,10 @@ type Props = {
   step: StepKey
   /** 현재 단계 메모를 바꿀 때("처리 중" 등) */
   note?: string
+  /** 지나온 단계의 메모를 바꿀 때(5단계에서 4단계 아래 "최종 판정" 등) */
+  notes?: Partial<Record<StepKey, string>>
+  /** 단계 이름 옆에 붙는 판정 도장(4단계의 자동 · 최종 판정). StatusBadge size="sm" 를 넘긴다 */
+  badges?: Partial<Record<StepKey, ReactNode>>
   children: ReactNode
   /** 화면 맨 아래 고정 바(StepBar) */
   footer: ReactNode
@@ -18,16 +22,17 @@ type Props = {
 
 /** 모든 단계가 공유하는 화면 틀: 앱 바 → 공고 머리(운송장 칸 + 진행 노선) → 작업 영역 → 하단 바.
  *  작업 영역(children)만 단계마다 바뀐다. 인쇄할 때는 작업 영역만 남는다. */
-export function StepFrame({ step, note, children, footer }: Props) {
+export function StepFrame({ step, note, notes = {}, badges = {}, children, footer }: Props) {
   // 이번에 실제로 지나간 단계는 그 시각을, 나머지는 예시 시각을 쓴다
   const stamps = { ...stepStamps, ...useCurrent().stamps }
+  for (const [key, text] of Object.entries(notes) as Array<[StepKey, string]>) stamps[key] = { ...stamps[key], note: text }
   return (
     <div className="flex h-screen min-w-[1280px] flex-col print:block print:h-auto print:min-w-0">
       <div className="print:hidden">
         <AppBar />
         <header className="bg-head text-ink">
           <WaybillHeader />
-          <TrackBar steps={stepsAt(step, stamps, note)} />
+          <TrackBar steps={stepsAt(step, stamps, note).map((s) => ({ ...s, badge: badges[s.key] }))} />
         </header>
       </div>
       {children}

@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, TriangleAlert, Upload } from 'lucide-react'
+import { Check, FileUp, LoaderCircle, TriangleAlert, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { SourceRef } from '../data/types'
 import { Button } from './ui/Button'
@@ -9,21 +9,28 @@ export type UploadFile = {
   /** 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
   format?: SourceRef['format']
   size: string
-  state: 'done' | 'reading' | 'error'
-  /** 완료면 추출 결과, 오류면 원인과 할 일 */
+  /** ready: 올릴 준비(아직 읽지 않음) · reading: 읽는 중 · done: 읽음 · error: 읽지 못함 */
+  state: 'ready' | 'done' | 'reading' | 'error'
+  /** 완료면 추출 결과, 오류면 원인과 할 일, 올릴 준비면 어디서 온 파일인지 */
   note?: string
 }
 
 const ACCEPT = ['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX'] as const
 
+const STATE_TEXT: Record<Exclude<UploadFile['state'], 'reading'>, string> = { ready: '올릴 준비', done: '추출 완료', error: '읽지 못함' }
+
 type Props = {
   files: UploadFile[]
   onFiles?: (files: File[]) => void
+  /** 주면 파일 줄마다 "빼기"가 생긴다. 목록에 남은 파일만 분석에 올린다 */
+  onRemove?: (name: string) => void
+  /** 올리는 동안처럼 목록을 바꾸면 안 될 때 */
+  disabled?: boolean
 }
 
 /** 3단계 공고 파일 업로드. 끌어 놓을 자리는 실선(점선은 "자료 없음" 전용)이고, 끌어 오는 동안만 주황으로 바뀐다.
  *  파일마다 텍스트 추출 결과를 남기고, 읽지 못한 파일은 숨기지 않고 원인을 적는다. */
-export function FileDrop({ files, onFiles }: Props) {
+export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
 
@@ -38,7 +45,7 @@ export function FileDrop({ files, onFiles }: Props) {
         onDrop={(e) => {
           e.preventDefault()
           setOver(false)
-          onFiles?.(Array.from(e.dataTransfer.files))
+          if (!disabled) onFiles?.(Array.from(e.dataTransfer.files))
         }}
         className={`m-4 flex flex-col items-center gap-2 border px-6 py-8 text-center transition-colors ${
           over ? 'border-track bg-track-soft' : 'border-control bg-field'
@@ -52,7 +59,7 @@ export function FileDrop({ files, onFiles }: Props) {
             <FormatTag key={f} format={f} standalone />
           ))}
         </div>
-        <Button className="mt-1" onClick={() => input.current?.click()}>
+        <Button className="mt-1" disabled={disabled} onClick={() => input.current?.click()}>
           파일 고르기
         </Button>
         <input
@@ -72,7 +79,7 @@ export function FileDrop({ files, onFiles }: Props) {
           {files.map((f) => (
             <li
               key={f.name}
-              className="grid grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)] items-center gap-x-3 border-b border-rule px-4 py-2 last:border-b-0"
+              className={`grid ${onRemove ? 'grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)_auto]' : 'grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)]'} items-center gap-x-3 border-b border-rule px-4 py-2 last:border-b-0`}
             >
               <span className="flex h-5">
                 <FormatTag format={f.format} standalone />
@@ -84,13 +91,26 @@ export function FileDrop({ files, onFiles }: Props) {
               <span
                 className={`flex min-w-0 items-center gap-1.5 text-caption ${f.state === 'error' ? 'font-semibold text-fail' : 'text-ink-2'}`}
               >
+                {f.state === 'ready' && <FileUp aria-hidden size={14} strokeWidth={2.25} className="shrink-0" />}
                 {f.state === 'done' && <Check aria-hidden size={14} strokeWidth={2.5} className="shrink-0" />}
                 {f.state === 'reading' && <LoaderCircle aria-hidden size={14} strokeWidth={2.5} className="shrink-0 animate-spin text-track" />}
                 {f.state === 'error' && <TriangleAlert aria-hidden size={14} strokeWidth={2.25} className="shrink-0" />}
                 <span className="truncate">
-                  {f.state === 'reading' ? '텍스트 추출 중' : f.note ?? (f.state === 'done' ? '추출 완료' : '읽지 못함')}
+                  {f.state === 'reading' ? '텍스트 추출 중' : f.note ?? STATE_TEXT[f.state]}
                 </span>
               </span>
+              {onRemove && (
+                // 줄 높이에 맞춘 밑줄 글자 버튼(근거 칸의 "아래 값 고르기"와 같은 모양)
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onRemove(f.name)}
+                  aria-label={`${f.name} 빼기`}
+                  className="text-caption font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  빼기
+                </button>
+              )}
             </li>
           ))}
         </ul>

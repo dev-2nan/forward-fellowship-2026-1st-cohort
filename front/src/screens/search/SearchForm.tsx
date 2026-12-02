@@ -1,10 +1,14 @@
 import { LoaderCircle, Search } from 'lucide-react'
 import { useState } from 'react'
+import { go } from '../../app/route'
 import { Button } from '../../components/ui/Button'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { TextField } from '../../components/ui/TextField'
 import { NOTICE_KINDS, type NoticeKind, type SearchQuery } from '../../data/types'
 import { fromForm, type QueryForm, toForm } from './query'
+
+/** 키 만료가 이 날수 안으로 다가오면 1단계에서 알린다 */
+const KEY_WARN_DAYS = 30
 
 const SOURCES: { id: SearchQuery['source']; label: string; hint: string }[] = [
   { id: 'g2b', label: '나라장터', hint: '진행중 입찰공고 · API 키 필요' },
@@ -16,11 +20,13 @@ type Props = {
   busy: boolean
   /** 나라장터 API 키가 수집기에 없으면 false. 모르면 undefined */
   hasKey?: boolean
+  /** 키 만료까지 남은 날(만료일을 넣었을 때만) */
+  keyDaysLeft?: number
   onSearch: (q: SearchQuery) => void
 }
 
 /** 검색 조건 칸: 플랫폼, 포함 · 제외 키워드, 검색 공고 수, 조회 기간, 업무구분. 값은 수집기(collector/)의 검색 조건과 같다. */
-export function SearchForm({ initial, busy, hasKey, onSearch }: Props) {
+export function SearchForm({ initial, busy, hasKey, keyDaysLeft, onSearch }: Props) {
   const [form, setForm] = useState<QueryForm>(() => toForm(initial))
   const [errors, setErrors] = useState<ReturnType<typeof fromForm>['errors']>({})
   const set = <K extends keyof QueryForm>(key: K, value: QueryForm[K]) => setForm((prev) => ({ ...prev, [key]: value }))
@@ -56,8 +62,20 @@ export function SearchForm({ initial, busy, hasKey, onSearch }: Props) {
               <span className="text-caption text-ink-3">{s.hint}</span>
             </label>
           ))}
+          {/* 키는 설정 › 공고 수집 탭에서 넣는다(수집기 자체 화면은 쓰지 않음) */}
           {form.source === 'g2b' && hasKey === false && (
-            <p className="text-caption font-semibold text-fail">수집기에 나라장터 API 키가 없습니다. 수집기 화면(127.0.0.1:8765)의 ⚙ 설정에서 넣어 주세요.</p>
+            <div className="flex items-center gap-3">
+              <p className="text-caption font-semibold text-fail">나라장터 API 키가 없습니다.</p>
+              <Button onClick={() => go('collect')}>설정에서 키 넣기</Button>
+            </div>
+          )}
+          {form.source === 'g2b' && hasKey && keyDaysLeft !== undefined && keyDaysLeft <= KEY_WARN_DAYS && (
+            <div className="flex items-center gap-3">
+              <p className="text-caption font-semibold text-fail">
+                {keyDaysLeft <= 0 ? '나라장터 API 키가 만료됐습니다.' : `나라장터 API 키 만료까지 ${keyDaysLeft}일 남았습니다.`}
+              </p>
+              <Button onClick={() => go('collect')}>설정에서 확인</Button>
+            </div>
           )}
         </fieldset>
         <TextField

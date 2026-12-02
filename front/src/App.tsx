@@ -3,15 +3,26 @@ import { CurrentContext } from './app/current'
 import { go, type Route, useRoute } from './app/route'
 import { useFlow } from './app/useFlow'
 import { keepCollectorAlive } from './data/api'
-import type { Approval } from './data/types'
+import { startup } from './data/back/api'
+import type { Review } from './data/back/types'
 import { EligibilityCheck } from './screens/judge/EligibilityCheck'
 import { JudgingScreen } from './screens/judging/JudgingScreen'
 import { ReportScreen } from './screens/report/ReportScreen'
 import { SearchScreen } from './screens/search/SearchScreen'
+import { HistoryScreen } from './screens/history/HistoryScreen'
+import { openTarget } from './screens/history/records'
 import { SelectScreen } from './screens/select/SelectScreen'
+import { needsPerson } from './screens/setup/setup'
+import { SetupScreen } from './screens/setup/SetupScreen'
+import { TeamSettingsScreen } from './screens/team/TeamSettingsScreen'
+import { CollectSettingsScreen } from './screens/collect/CollectSettingsScreen'
 import { UploadScreen } from './screens/upload/UploadScreen'
 
 const TITLES: Record<Route, string> = {
+  setup: '처음 실행 확인 · 설정',
+  team: '팀 설정',
+  collect: '공고 수집 설정',
+  history: '분석 기록',
   search: '공고 탐색',
   select: '공고 선택',
   upload: '파일 업로드',
@@ -21,22 +32,56 @@ const TITLES: Record<Route, string> = {
 }
 
 /** 1단계 공고 탐색 → 2단계 공고 선택 → 3단계 업로드 → 4단계 처리 중 → 4단계 판정 근거 → 5단계 보고서.
- *  1·2단계는 수집기(collector/)를 백엔드로 쓴다. 고른 공고와 받은 파일은 useFlow 가, 값 승인 기록은 여기서 들고 있는다. */
+ *  1·2단계는 수집기(collector/), 3~5단계는 분석 백엔드(back/)를 쓴다. 고른 공고 · 받은 파일 · 기록 번호는 useFlow 가,
+ *  4단계에서 방금 저장한 최종 판정은 여기서 들고 있는다(예시 보고서는 백엔드에 저장되지 않으므로). */
 export default function App() {
   const route = useRoute()
   const flow = useFlow(route)
-  const [approvals, setApprovals] = useState<Record<string, Approval | undefined>>({})
+  // 4단계에서 저장한 최종 판정. 실제 기록이면 백엔드에도 저장돼 있고, 예시 보고서면 여기에만 있다
+  // 어느 기록의 검토인지 함께 둔다. 다른 기록(다른 공고)의 보고서에 이 값이 섞이지 않게 5단계는 기록 번호가 같을 때만 쓴다
+  const [saved, setSaved] = useState<{ recordId?: string; review: Review }>()
   const number = flow.current.notice?.numberCode
   useEffect(() => {
     document.title = number ? `${TITLES[route]} · ${number}` : TITLES[route]
   }, [route, number])
   // 수집기는 열린 화면이 없으면 5분 뒤 꺼진다. 앱이 열려 있는 동안 살아 있다고 알린다
   useEffect(() => keepCollectorAlive(), [])
+  // 화면이 켜질 때 한 번 처음 실행 확인(POST /startup). 기초 정리만 남았으면 백엔드가 스스로 시작하고,
+  // 로그인 · 자료 폴더 · 팀 설정처럼 사람이 할 일이 남았으면 설정 화면으로 보낸다. 백엔드가 꺼져 있으면 그대로 둔다(1·2단계는 수집기만 씀)
+  useEffect(() => {
+    startup()
+      .then((v) => needsPerson(v) && go('setup'))
+      .catch(() => {})
+  }, [])
+
+  // 다시 분석: 같은 공고의 새 기록으로 바꾸고 처리 중 화면에서 진행을 본다
+  const again = (id: string) => {
+    flow.againRecord(id)
+    go('judging')
+  }
 
   return <CurrentContext value={flow.current}>{screen()}</CurrentContext>
 
   function screen() {
     switch (route) {
+      case 'setup':
+        return <SetupScreen onNext={() => go('search')} />
+      case 'team':
+        return <TeamSettingsScreen />
+      case 'collect':
+        return <CollectSettingsScreen />
+      case 'history':
+        return (
+          <HistoryScreen
+            onSearch={() => go('search')}
+            onOpen={(s) => {
+              const target = openTarget(s)
+              if (!target) return
+              flow.openRecord(s)
+              go(target)
+            }}
+          />
+        )
       case 'search':
         return <SearchScreen result={flow.result} onResult={flow.setResult} shortlist={flow.shortlist} onToggle={flow.toggle} onNext={() => go('select')} />
       case 'select':
@@ -55,13 +100,22 @@ export default function App() {
           />
         )
       case 'upload':
-        return <UploadScreen received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files} onNext={() => go('judging')} />
+        return (
+          <UploadScreen
+            // 공고가 바뀌면 3단계 목록을 새로 시작한다
+            key={flow.chosen?.noticeId ?? 'direct'}
+            notice={flow.chosen}
+            received={flow.chosen && flow.downloads[flow.chosen.noticeId]?.files}
+            onStarted={flow.setRecordId}
+            onNext={() => go('judging')}
+          />
+        )
       case 'judging':
-        return <JudgingScreen onNext={() => go('judge')} />
+        return <JudgingScreen recordId={flow.recordId} onNext={() => go('judge')} onBack={() => go('upload')} onAgain={again} />
       case 'judge':
-        return <EligibilityCheck approvals={approvals} onApprove={(key, a) => setApprovals((prev) => ({ ...prev, [key]: a }))} onNext={() => go('report')} />
+        return <EligibilityCheck recordId={flow.recordId} onSaved={(review) => setSaved({ recordId: flow.recordId, review })} onNext={() => go('report')} onAgain={again} />
       case 'report':
-        return <ReportScreen approvals={approvals} onBack={() => go('judge')} />
+        return <ReportScreen recordId={flow.recordId} review={saved && saved.recordId === flow.recordId ? saved.review : undefined} onBack={() => go('judge')} />
     }
   }
 }

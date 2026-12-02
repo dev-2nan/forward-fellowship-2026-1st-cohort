@@ -29,3 +29,14 @@ export function daysLeft(closeAt: string | undefined, now = new Date()): number 
 
 /** 남은 날 표시: 'D-3', 'D-day', '마감' */
 export const dDay = (left: number | undefined) => (left === undefined ? '마감일 없음' : left < 0 ? '마감' : left === 0 ? 'D-day' : `D-${left}`)
+
+/** 걸린 시간(초) → '8초', '1분 33초', '1시간 2분'. 분석 백엔드의 timing.seconds · stages[].seconds 를 찍을 때 쓴다 */
+export function took(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s < 60) return `${s}초`
+  if (s < 3600) return s % 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s / 60}분`
+  return `${Math.floor(s / 3600)}시간 ${Math.floor((s % 3600) / 60)}분`
+}
+
+/** 두 ISO 시각 사이의 초 */
+export const secondsBetween = (from: string, to: string) => Math.max(0, (new Date(to).getTime() - new Date(from).getTime()) / 1000)
