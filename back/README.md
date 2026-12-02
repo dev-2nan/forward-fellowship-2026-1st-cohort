@@ -201,8 +201,10 @@ python -m bidkit run add "<묶음 이름>" "<공고문.hwp>" "<제안요청서.p
 python -m bidkit run start --waiting --llm
 ```
 
-공고마다 하위 폴더로 나눠 둔 폴더를 한꺼번에 넣으려면 `run add-folder [폴더]` (하위 폴더 하나가 묶음 하나,
-폴더를 빼면 설정의 검토할 공고 폴더). 넣기만 하고 분석은 `run start`가 한다.
+공고마다 하위 폴더로 나눠 둔 폴더(수집기가 받는 검토할 공고 폴더 등)에서는 고른 공고만 넣는다.
+`run folder [--folder 폴더]`로 목록(하위 폴더 하나가 공고 하나, 이미 넣은 기록 표시)을 보고,
+`run add-folder "<이름>" … [--folder 폴더]`로 고른 것만 넣는다 (폴더를 빼면 설정의 검토할 공고 폴더).
+폴더 전체를 한꺼번에 넣지는 않는다. 넣기만 하고 분석은 `run start`가 한다.
 
 진행 문구 (9단계, 묶음마다):
 
@@ -221,6 +223,7 @@ python -m bidkit run start --waiting --llm
 - 같은 공고를 다시 분석하려면 `run again <기록 ID>` 다음 `run start` (이전 기록은 그대로). 다시 분석한 기록은
   `--refresh` 없이도 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다. 파일 추출 저장본과 회사 카드는 그대로 쓴다.
   처음 넣은 기록은 같은 내용의 LLM 저장본이 있으면 쓰고, `--refresh labels|judgment|all`을 주면 그 단계만 다시 부른다.
+- 분석을 멈추려면 명령줄에서는 Ctrl+C, 화면에서는 X (API `POST /records/{id}/cancel`: 기다리던 AI 요청을 끄고 그 기록을 취소됨으로 남김).
 - 기록을 지우려면 `run delete <기록 ID>` (확인을 묻는다. `--yes`는 묻지 않음). 기록 폴더를 통째로 지워 넣은 공고 사본,
   보고서, 사람의 검토까지 사라진다 (되돌릴 수 없음). '실행 중'인 기록은 지우지 않고, 실행이 멈춰 남은 기록만 `--force`로 지운다.
 - 판정 규칙: 비권장 = 자격 요구 미충족이 있거나 사업 영역 부적합. 조건부 권장 = 증빙이 없거나 확인이 필요한 요구,
@@ -295,7 +298,7 @@ bidkit/
   llm_client.py            LLM 부르기: Claude Code 구독·API, 로그인 확인, 요청 실행·저장 (카드 만들기와 판정이 같이 씀)
 
   reading/                 1. 파일 읽기
-    extractors/            hwp·hwpx·docx·xlsx·pdf·txt에서 글자·표 블록 뽑기
+    extractors/            hwp·hwpx·docx·xlsx(xlsm)·pdf·txt에서 글자·표 블록 뽑기
     read_files.py          파일마다: 역할·대외비·문서 유형·개인정보 표시, 추출(extractors), 저장, 바뀌지 않은 파일은 다시 씀
     block_tools.py         블록 다루는 도구: 비교용 글자, 표 다시 묶기·머리글·이름표 붙은 값, 기간·금액·날짜 해석
     document_outline.py    공고·제안서의 번호 항목 나무 (번호 단계, 잡음 줄, 숫자 조건)

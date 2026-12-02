@@ -65,6 +65,7 @@ from .schemas import (
     ENVIRONMENT_PROGRESS_FILE,
     PROGRESS_FILE,
     EnvironmentInfo,
+    FolderGroup,
     HistoryRecord,
     JudgmentReport,
     ProgressEvent,
@@ -78,10 +79,11 @@ from .schemas import (
 from .workflows import (
     REFRESH_STAGES,
     EnvironmentBusy,
+    add_chosen_groups,
     build_environment,
     environment_progress,
     environment_status,
-    folder_groups,
+    folder_choices,
     load_environment_info,
     run_records,
     startup_status,
@@ -162,8 +164,9 @@ class BuildRequest(BaseModel):
 
 
 class FolderRequest(BaseModel):
-    """폴더째 넣기."""
+    """폴더에서 고른 공고 넣기."""
     folder: str = ""               # 비우면 자료 폴더 안의 검토할 공고 폴더
+    names: list[str] = []          # 고른 공고 이름들 (GET /records/folder/groups의 name). 꼭 하나 이상
 
 
 class StartRequest(BaseModel):
@@ -192,6 +195,7 @@ class Jobs:
         self.lock = threading.Lock()
         self.environment = JobState()
         self.records: set[str] = set()
+        self.cancels: dict[str, threading.Event] = {}   # 분석 중인 기록 ID → 취소 신호
 
     def start(self, work: Callable[[], None]) -> None:
         """일 하나를 시작한다."""
@@ -429,20 +433,33 @@ def create_app(
             except ValueError as error:
                 raise HTTPException(400, str(error)) from error
 
-    @app.post("/records/folder", response_model=list[HistoryRecord], status_code=201, tags=["분석 기록"])
-    def post_folder(request: FolderRequest) -> list[HistoryRecord]:
-        """폴더 안의 하위 폴더마다 공고 묶음 하나씩 넣는다 (이 컴퓨터의 폴더 경로)."""
-        if request.folder:
-            folder = Path(request.folder)
+    def notice_folder(folder: str) -> Path:
+        """공고를 고를 폴더 (비우면 자료 폴더 안의 검토할 공고 폴더). 없으면 400."""
+        if folder:
+            chosen = Path(folder)
         else:
             source = load_local_settings().source_dir
             if not source:
                 raise HTTPException(400, "폴더를 주거나 내 컴퓨터 설정에서 자료 폴더를 정하세요")
-            folder = Path(source) / rules().input_folders.target_notices
-        groups = folder_groups(folder)
-        if not groups:
-            raise HTTPException(400, f"넣을 공고 묶음이 없음: {folder}")
-        return [add_record(workspace(), name, paths, current_user()) for name, paths in groups]
+            chosen = Path(source) / rules().input_folders.target_notices
+        if not chosen.is_dir():
+            raise HTTPException(400, f"폴더가 없음: {chosen}")
+        return chosen
+
+    @app.get("/records/folder/groups", response_model=list[FolderGroup], tags=["분석 기록"])
+    def get_folder_groups(folder: str = "") -> list[FolderGroup]:
+        """폴더 안의 공고 목록 (기록을 만들지 않음): 하위 폴더 하나가 공고 하나. 화면은 체크박스로 보여 주고
+        고른 것만 POST /records/folder로 넣는다. records가 있으면 이미 넣은 공고 (기본으로 체크를 빼 두기)."""
+        return folder_choices(workspace(), notice_folder(folder))
+
+    @app.post("/records/folder", response_model=list[HistoryRecord], status_code=201, tags=["분석 기록"])
+    def post_folder(request: FolderRequest) -> list[HistoryRecord]:
+        """폴더 안에서 고른 공고만 넣는다 (분석 대기 기록들. 분석은 돌려준 ID로 /records/start).
+        names가 비었거나 폴더에 없는 이름이 있으면 400 (폴더 전체를 한꺼번에 넣지 않음)."""
+        try:
+            return add_chosen_groups(workspace(), notice_folder(request.folder), request.names, current_user())
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
 
     @app.post("/records/start", response_model=Message, status_code=202, tags=["분석 기록"])
     def start(request: StartRequest) -> Message:
@@ -463,15 +480,20 @@ def create_app(
             if running:
                 raise HTTPException(409, f"이미 분석 중: {', '.join(running)}")
             jobs.records |= set(chosen)
+            cancels = {record_id: threading.Event() for record_id in chosen}
+            jobs.cancels.update(cancels)
         local, folder, user = load_local_settings(), workspace(), current_user()
 
         def work() -> None:
             try:
                 run_records(folder, chosen, current, provider_for, lambda event: None, local.source_dir or None,
-                            set(request.refresh) & set(REFRESH_STAGES), user=user, max_parallel=local.max_parallel_groups)
+                            set(request.refresh) & set(REFRESH_STAGES), user=user, max_parallel=local.max_parallel_groups,
+                            cancels=cancels)
             finally:   # 기록마다의 오류는 그 기록의 진행 알림에 남는다
                 with jobs.lock:
                     jobs.records -= set(chosen)
+                    for record_id in chosen:
+                        jobs.cancels.pop(record_id, None)
 
         jobs.start(work)
         return Message(message=f"분석을 시작함: {len(chosen)}개")
@@ -481,6 +503,20 @@ def create_app(
         """넣은 공고 묶음."""
         record_folder(record_id)
         return load_record(workspace(), record_id)
+
+    @app.post("/records/{record_id}/cancel", response_model=Message, status_code=202, tags=["분석 기록"])
+    def cancel(record_id: str) -> Message:
+        """분석을 취소한다 (화면의 X: 잘못 시작한 분석을 멈춤. 일시정지가 아님). 기다리던 AI 요청은 바로 끄고,
+        그 기록은 보고서 없이 끝난다 (진행 알림 마지막 줄 stage finished, state 취소 → 기록 상태 취소됨).
+        멈추는 데 1초 안팎이 걸리므로 화면은 진행 알림을 계속 읽어 끝을 확인한다. 같은 묶음으로 시작한 다른 기록은 계속 돈다.
+        이 서버에서 분석 중인 기록이 아니면 409 (다른 컴퓨터에서 시작한 분석은 그 컴퓨터에서 취소)."""
+        record_folder(record_id)
+        with jobs.lock:
+            signal = jobs.cancels.get(record_id)
+            if signal is None:
+                raise HTTPException(409, f"이 컴퓨터에서 분석 중인 기록이 아님: {record_id}")
+            signal.set()
+        return Message(message=f"분석 취소를 요청함: {record_id}")
 
     @app.delete("/records/{record_id}", response_model=HistoryRecord, tags=["분석 기록"])
     def remove_record(record_id: str, force: bool = False) -> HistoryRecord:

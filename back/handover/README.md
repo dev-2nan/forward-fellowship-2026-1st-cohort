@@ -51,7 +51,11 @@ flowchart TD
     tabs --> export
 ```
 
-- 기록 목록 화면은 `GET /records` (상태: 대기 / 실행 중 / 오류 / 사람 판단 대기 / 검토 완료).
+- 기록 목록 화면은 `GET /records` (상태: 대기 / 실행 중 / 오류 / 취소됨 / 사람 판단 대기 / 검토 완료).
+- 분석 취소(화면의 X, 일시정지가 아님)는 `POST /records/{id}/cancel` (202). 기다리던 AI 요청을 바로 끄고 1초 안팎에 멈춥니다.
+  끝은 진행 알림으로 확인합니다: 마지막 줄이 `stage` finished, `state` "취소"이고 기록 상태는 "취소됨"(보고서 없음).
+  같이 시작한 다른 기록은 계속 돕니다. 취소된 기록은 지우거나(`DELETE`) 다시 시작(`POST /records/start`)할 수 있습니다.
+  이 컴퓨터의 서버가 돌리는 분석만 취소할 수 있습니다 (아니면 409).
 - 기록 지우기는 `DELETE /records/{id}`. 기록 폴더를 통째로 지워 보고서와 사람의 검토까지 사라지고 되돌릴 수 없으므로,
   화면은 부르기 전에 사람에게 확인받습니다 (기록 이름, 검토가 있으면 그 사실). 실행 중이면 409이고, 멈춘 기록만 `?force=true`로 지웁니다.
 - 다시 분석(`POST /records/{id}/again` 다음 `POST /records/start`)은 `refresh`를 주지 않아도 요구 분류와 LLM 판정을
@@ -143,7 +147,14 @@ flowchart TD
 
 ### 3단계 파일 업로드 (`UploadScreen`)
 - `POST /records` (form: `name`, `files` 여러 개) → 기록 하나 (상태 `대기`). 그다음 `POST /records/start` `{record_ids: [ID]}`.
-- 폴더째 여러 공고를 넣을 때: `POST /records/folder` (하위 폴더 하나가 공고 하나).
+- 폴더(수집기가 받는 검토할 공고 폴더 등)에서 여러 공고를 골라 넣을 때: 두 단계입니다. 폴더 전체를 한꺼번에 넣지는 않습니다.
+  1. `GET /records/folder/groups?folder=` (비우면 검토할 공고 폴더): 공고(하위 폴더) 목록. 기록을 만들지 않습니다.
+     공고마다 `name`, `files`, `unsupported`(읽지 못하는 형식), `modified_at`(받은 시각), `records`(이미 넣은 기록과 상태).
+     체크박스로 보여 주고, `records`가 있는 공고는 기본으로 체크를 빼 두세요.
+  2. `POST /records/folder` `{folder, names: [고른 name들]}` → 고른 공고만 기록으로 (201). 비었거나 폴더에 없는 이름이면 400.
+     돌려받은 기록 ID로 `POST /records/start {record_ids}`를 부릅니다 (`waiting: true`는 대기 기록 전부를 돌리므로 화면에서 쓰지 않기).
+  브라우저가 이 폴더 안을 직접 읽을 수 없어서 서버가 목록을 줍니다. 파일은 서버가 폴더에서 바로 복사합니다.
+- 읽는 형식: hwp, hwpx, pdf, docx, xlsx, xlsm(매크로는 읽지 않고 셀 값만), txt. 화면의 받는 형식 목록에 XLSM(`.xlsm`)을 더해 주세요.
 
 ### 분석 중 (`JudgingScreen`, `AgentProgress`)
 `GET /records/{id}/progress`는 진행 알림 목록입니다 (시간 순서, 같은 단계에 여러 줄). `AgentProgress`의 `ProgressStep`과 이렇게 맞춥니다.
@@ -234,9 +245,11 @@ flowchart TD
 | `GET /environment/progress` | 기초 정리 진행 알림 | | progress-event 목록 |
 | `GET /records` | 기록 목록 | | record-summary 목록 |
 | `POST /records` | 공고 파일 올리기 (201) | form: `name`, `files` | record |
-| `POST /records/folder` | 폴더의 하위 폴더마다 공고 하나씩 (201) | `{folder: ""}` (비우면 검토할 공고 폴더) | record 목록 |
+| `GET /records/folder/groups` | 폴더 안의 공고 목록 (기록을 만들지 않음) | `?folder=` (비우면 검토할 공고 폴더) | folder-group 목록 |
+| `POST /records/folder` | 고른 공고만 넣기 (201). 비었거나 폴더에 없는 이름이면 400 | `{folder: "", names: []}` | record 목록 |
 | `POST /records/start` | 분석 시작 (202, 여러 개 동시에) | `{record_ids: [], waiting: false, llm: true, refresh: []}` | `{message}` |
 | `GET /records/{id}` | 넣은 공고 묶음 | | record |
+| `POST /records/{id}/cancel` | 분석 취소 (202, 화면의 X). 끝나면 진행 알림 마지막 줄 state "취소", 기록 상태 "취소됨". 이 서버가 돌리는 분석이 아니면 409 | | `{message}` |
 | `DELETE /records/{id}` | 기록 지우기 (폴더째, 되돌릴 수 없음. 실행 중이면 409) | `?force=true` (멈춘 기록) | 지운 record |
 | `POST /records/{id}/again` | 같은 파일로 새 기록 (다시 분석, 201). 이 기록은 시작할 때 LLM 저장본 없이 다시 부름 | | record |
 | `GET /records/{id}/progress` | 분석 진행 알림 (시작 전이면 빈 목록) | | progress-event 목록 |

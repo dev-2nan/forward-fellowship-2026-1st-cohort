@@ -16,8 +16,12 @@
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
+import os
+import subprocess
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple, Protocol, TypeVar
@@ -37,6 +41,50 @@ class LLMRefused(Exception):
 
 class LLMLoginNeeded(LLMRefused):
     """로그인이 안 됐거나 만료돼 부르지 못했다. 남은 요청도 같은 이유로 실패하므로 보내지 않는다."""
+
+
+# ---------------------------------------------------------------- 분석 취소
+
+class Cancelled(Exception):
+    """사람이 분석을 취소했다 (화면의 X). 그 기록의 분석을 멈추고 보고서는 만들지 않는다."""
+
+
+CANCEL_CHECK_SECONDS = 0.5   # claude -p를 기다리는 동안 취소를 확인하는 간격
+current_cancel: contextvars.ContextVar[threading.Event | None] = contextvars.ContextVar("current_cancel", default=None)
+
+
+def stop_if_cancelled() -> None:
+    """이 스레드가 맡은 분석에 취소 요청이 있으면 Cancelled (분석 단계 사이, AI 요청마다 부름)."""
+    cancel = current_cancel.get()
+    if cancel is not None and cancel.is_set():
+        raise Cancelled("사람이 분석을 취소함")
+
+
+def run_until_cancelled(command: list[str], input: str, **options) -> subprocess.CompletedProcess:
+    """subprocess.run처럼 명령을 돌리되, 기다리는 동안 취소 요청이 오면 명령을 (자식 프로세스까지) 끄고 Cancelled."""
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, encoding=options.get("encoding", "utf-8"))
+    pending_input: str | None = input
+    while True:
+        try:
+            stdout, stderr = process.communicate(pending_input, timeout=CANCEL_CHECK_SECONDS)
+            return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+        except subprocess.TimeoutExpired:
+            pending_input = None   # 입력은 처음 한 번만 보낸다
+            try:
+                stop_if_cancelled()
+            except Cancelled:
+                stop_process_tree(process)
+                raise
+
+
+def stop_process_tree(process: subprocess.Popen) -> None:
+    """프로세스와 그 자식들을 끈다 (Windows의 claude는 node 자식 프로세스를 띄운다)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    else:
+        process.kill()
+    process.communicate()
 
 
 class LLMProvider(Protocol):
@@ -87,16 +135,14 @@ class ClaudeCodeProvider:
 
     문서 글자는 표준 입력으로 넘기고, 지시문 끝에 답의 JSON 모양(스키마)을 붙여 JSON 하나만 답하게 한다.
     답은 output_model로 검증한다 (모양이 틀리면 거절로 본다). 프롬프트 캐싱·배치는 여기서 조절할 수 없다.
-    runner는 명령을 실행하는 함수다 (테스트에서는 가짜 함수를 넣는다).
+    runner는 명령을 실행하는 함수다 (테스트에서는 가짜 함수를 넣는다). 기본은 기다리는 동안 분석 취소를 받는 실행.
     """
 
     def __init__(self, model: str, command: str = "claude", runner: Callable | None = None) -> None:
         """모델 이름과 부를 명령을 받는다."""
-        import subprocess
-
         self.model = model
         self.command = command
-        self.runner = runner or subprocess.run
+        self.runner = runner or run_until_cancelled
 
     def build_command(self, instruction: str, output_model: type[BaseModel]) -> list[str]:
         """실행할 명령 (지시문 + 답의 JSON 모양)."""
@@ -260,6 +306,8 @@ def run_requests(
     done, refused, providers = [], [], {}
     login_problem = ""
     for number, request in enumerate(requests, start=1):
+        stop_if_cancelled()
+
         def notify(message: str, state: State) -> None:
             """이 요청의 진행 알림과 사용 내역."""
             if report:

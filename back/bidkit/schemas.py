@@ -725,6 +725,21 @@ class RecordSummary(Record):
     seconds: int | None = None     # 분석에 걸린 시간 (보고서의 timing)
 
 
+class FolderRecord(Record):
+    """폴더의 공고 하나로 이미 넣은 기록."""
+    record_id: str
+    status: str                    # 기록 상태 (대기, 실행 중, 취소됨, 사람 판단 대기, 검토 완료 …)
+
+
+class FolderGroup(Record):
+    """폴더 안의 공고 하나: 하위 폴더 하나 (폴더 바로 아래 파일들은 폴더 이름의 공고 하나). 고르기 전이라 아직 기록이 아니다."""
+    name: str                      # 공고 이름 (넣을 때 고르는 이름이자 기록 이름. 예: "검토할 공고/AI 교육 운영 용역")
+    files: list[str]               # 들어 있는 파일 (공고 폴더 기준 경로)
+    unsupported: list[str] = []    # 그 가운데 읽지 못하는 형식의 파일
+    modified_at: str               # 가장 최근에 바뀐 파일의 시각 (새로 받은 공고 알아보기)
+    records: list[FolderRecord] = []   # 같은 이름으로 이미 넣은 기록 (넣은 순서). 비었으면 아직 넣지 않은 공고
+
+
 # ================================================================ 처음 실행 확인
 
 LOGIN_CHECK, SOURCE_CHECK, SETTINGS_CHECK, ENVIRONMENT_CHECK = "AI 로그인", "자료 폴더", "팀 설정", "회사 자료 기초 정리"
@@ -804,6 +819,7 @@ class State(StrEnum):
     WAITING = "AI 미실행"         # AI를 부르지 않는 실행이라 결과가 없음 (예전 기록의 "LLM 미실행"도 이것으로 읽음)
     REFUSED = "거절"
     FAILED = "오류"
+    CANCELLED = "취소"            # 사람이 분석을 취소함 (마지막 줄, 단계 finished)
 
     @classmethod
     def _missing_(cls, value: object) -> State | None:
