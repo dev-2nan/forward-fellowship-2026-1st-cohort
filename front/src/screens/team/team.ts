@@ -35,7 +35,7 @@ export const SECTIONS: Section[] = [
 /** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 정중한 합니다체로 맞춘다. 없는 칸은 백엔드 문구 그대로 */
 export const TEAM_COPY: Record<string, string> = {
   business_domains: '우리 회사가 수행하는 사업 영역을 단어로 입력합니다. 공고 주제에 이 키워드가 없으면 비권장, 애매하면 조건부 권장으로 분류됩니다.',
-  judgment_memo: '팀의 판단 원칙을 글로 적습니다. AI가 판정할 때 지침으로 참고하며, 보고서에도 참고한 메모가 함께 표시됩니다. 비워 두면 사용하지 않습니다.',
+  judgment_memo: 'AI가 판단할 때 추가로 참고할 기준을 적습니다. 비워 두면 기본 기준으로 판단합니다.',
   similar_performance_years: '공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 인정합니다.',
   company_name: '실적증명서 · 인증서가 우리 회사 문서인지 확인할 때 사용합니다.',
   confidential_keywords: '파일 이름이나 문서 앞부분에 이 키워드가 있으면 해당 파일은 읽지도, AI에 보내지도 않습니다.',

@@ -32,7 +32,7 @@ export const sampleTeamFields = [
   {
     "key": "judgment_memo",
     "label": "판단 기준 메모",
-    "description": "팀의 판단 기준을 글로 적으면 AI 판정에 참고로 붙고, 보고서에 어떤 메모로 판정했는지 남는다. 비어 있으면 쓰지 않는다.",
+    "description": "AI가 판단할 때 추가로 참고할 기준을 적는다. 비워 두면 기본 기준으로 판단한다.",
     "input": "long_text",
     "choices": [],
     "list_mode": "",

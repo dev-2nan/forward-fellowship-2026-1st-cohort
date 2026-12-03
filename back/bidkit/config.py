@@ -524,8 +524,7 @@ def team_setting_fields(saved: WorkspaceSettings, current: Rules, defaults: Rule
     return [
         field("business_domains", "사업 영역", "회사의 사업 영역 키워드. 공고 주제가 맞는지 보는 기준이다 "
               "(부적합 → 비권장, 일부 적합 → 조건부 권장).", "text_list", NEXT_ANALYSIS_LLM, list_mode="replace_all"),
-        field("judgment_memo", "판단 기준 메모", "팀의 판단 기준을 글로 적으면 AI 판정에 참고로 붙고, 보고서에 어떤 메모로 "
-              "판정했는지 남는다. 비어 있으면 쓰지 않는다.", "long_text", NEXT_ANALYSIS_LLM,
+        field("judgment_memo", "판단 기준 메모", "AI가 판단할 때 추가로 참고할 기준을 적는다. 비워 두면 기본 기준으로 판단한다.", "long_text", NEXT_ANALYSIS_LLM,
               max_length=defaults.judgment.judgment_memo_max_chars),
         field("similar_performance_years", "유사 실적 기간 (년)", "공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 본다.",
               "number", NEXT_ANALYSIS, minimum=1),
