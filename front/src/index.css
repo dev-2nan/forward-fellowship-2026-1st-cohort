@@ -47,7 +47,8 @@
   --color-ok: #1f7a4d;
   --color-fail: #c42b2b;
   --color-fail-soft: #fdecec;
-  --color-check: #9a5b00; /* 호박색. 추적 파랑과 구분 */
+  --color-check: #3d6b70; /* 차분한 회청록. 확인 필요처럼 자주 나오는 상태라 튀지 않게 */
+  --color-cond: #9a5b00; /* 호박색. "조건이 붙은 충족": 조건부 권장 · 일부 적합 · 충족·미증명 */
   --color-missing: #66707f;
   --color-missing-soft: #eff1f4;
 

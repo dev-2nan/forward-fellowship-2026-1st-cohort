@@ -1,6 +1,6 @@
 /* 분석 백엔드 판정 보고서의 값을 화면 부품에 맞추는 규칙.
    글자는 백엔드가 주는 한글을 그대로 쓰고(back/handover/README.md 8절 7), 여기서는 도장의 색조와 아이콘만 정한다.
-   색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
+   색조는 디자인 시스템의 판정 상태색 넷, 조건부 권장 전용 cond(호박), 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
 import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
 import type { BadgeTone } from '../components/ui/StatusBadge'
 import type { CardSource, EvaluationItem, Evidence, JudgmentReport, Location, QualitativeRating, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
@@ -12,7 +12,7 @@ export type Mark = { tone: BadgeTone; icon: LucideIcon }
 /** 요구 하나의 상태 6종 */
 export const STATUS_MARK: Record<RequirementStatus, Mark> = {
   '충족·증명': { tone: 'ok', icon: CircleCheck },
-  '충족·미증명': { tone: 'check', icon: CircleAlert },
+  '충족·미증명': { tone: 'cond', icon: CircleAlert },
   미충족: { tone: 'fail', icon: CircleX },
   '확인 필요': { tone: 'check', icon: CircleHelp },
   '제출 준비': { tone: 'plain', icon: ClipboardList },
@@ -22,14 +22,14 @@ export const STATUS_MARK: Record<RequirementStatus, Mark> = {
 /** 공고 전체의 자동 · 최종 판정 */
 export const VERDICT_MARK: Record<Verdict, Mark> = {
   권장: { tone: 'ok', icon: CircleCheck },
-  '조건부 권장': { tone: 'check', icon: CircleHelp },
+  '조건부 권장': { tone: 'cond', icon: CircleAlert },
   비권장: { tone: 'fail', icon: CircleX },
 }
 
 /** 사업 영역 적합성 */
 export const TOPIC_MARK: Record<TopicFit, Mark> = {
   적합: { tone: 'ok', icon: CircleCheck },
-  '일부 적합': { tone: 'check', icon: CircleAlert },
+  '일부 적합': { tone: 'cond', icon: CircleAlert },
   부적합: { tone: 'fail', icon: CircleX },
   '확인 필요': { tone: 'check', icon: CircleHelp },
 }

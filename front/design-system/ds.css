@@ -26,7 +26,8 @@
   --color-ok: #1f7a4d;
   --color-fail: #c42b2b;
   --color-fail-soft: #fdecec;
-  --color-check: #9a5b00;
+  --color-check: #3d6b70;
+  --color-cond: #9a5b00;
   --color-missing: #66707f;
   --color-missing-soft: #eff1f4;
   --color-diff: #6d4aa8;
@@ -162,6 +163,7 @@ pre.code { margin: 12px 0 0; padding: 12px 14px; background: var(--color-band); 
 .badge.ok { border-color: var(--color-ok); color: var(--color-ok); }
 .badge.fail { border-color: var(--color-fail); color: var(--color-fail); background: var(--color-fail-soft); }
 .badge.check { border-color: var(--color-check); color: var(--color-check); }
+.badge.cond { border-color: var(--color-cond); color: var(--color-cond); }
 .badge.missing { border-color: var(--color-missing); border-style: dashed; color: var(--color-missing); }
 .badge.plain { border-color: var(--color-missing); color: var(--color-missing); }
 /* ChoiceGroup · VerdictSummary · FinalDecisionBar (2026-12-01) */
