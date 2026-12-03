@@ -1,11 +1,11 @@
-import { CircleAlert, CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { CircleHelp, MessageSquareText, Minus, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { aiText } from '../../app/format'
-import { cardDifferences, cardLabel, cardSources, decidedBy, evalFields, evalPoints, formatDifferences, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { cardLabel, cardSources, decidedBy, differenceRows, evalFields, evalPoints, isTopicReason, sourceRef, STATUS_MARK, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { CardDifferences } from '../../components/CardDifferences'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
-import { StateText } from '../../components/ui/StateText'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { VerdictReason, VerdictSummary } from '../../components/VerdictSummary'
 import type { EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, UsefulCard } from '../../data/back/types'
@@ -89,24 +89,15 @@ function Card({ card }: { card?: UsefulCard }) {
         <span className="text-caption text-ink-3">상세 근거를 불러올 수 없는 항목입니다</span>
       </li>
     )
-  const diffs = cardDifferences(card)
   return (
     <li className="border-b border-rule py-2 last:border-b-0">
       <div className="flex items-start justify-between gap-2">
         <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(card)}</span>
         <span className="shrink-0 text-caption text-ink-3">{card.origin || card.category}</span>
       </div>
-      {diffs.length > 0 && (
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
-          <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
-          <StateText tone="check">다른 자료와 값 차이</StateText>
-          <span>
-            <NumText text={formatDifferences(card)} mono={false} />
-          </span>
-        </p>
-      )}
+      <CardDifferences rows={differenceRows(card)} />
       <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {cardSources(card).slice(0, 2).map((s, i) => (
+        {cardSources(card).map((s, i) => (
           <SourceChip key={i} source={sourceRef(s)} inert />
         ))}
       </div>

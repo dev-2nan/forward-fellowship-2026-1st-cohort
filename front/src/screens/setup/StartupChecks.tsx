@@ -1,4 +1,4 @@
-import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, Play, RotateCw } from 'lucide-react'
+import { ArrowRight, Check, CircleAlert, LoaderCircle, LogIn, LogOut, Play, RotateCw } from 'lucide-react'
 import { aiText } from '../../app/format'
 import { Button } from '../../components/ui/Button'
 import type { StartupView } from '../../data/back/models'
@@ -9,6 +9,8 @@ type Props = {
   view: StartupView
   waitingLogin: boolean
   onLogin: () => void
+  /** 1번 줄이 됐을 때의 "로그아웃"(계정을 바꿀 때). 확인 팝업은 부르는 쪽이 띄운다 */
+  onLogout?: () => void
   onCheck: () => void
   /** 팀 설정 탭으로(#/team). 3번 줄의 버튼 */
   onTeam?: () => void
@@ -20,7 +22,7 @@ type Props = {
  *  노선 문법은 TrackBar 와 같다: 지나온 길과 현재 위치만 주황, 앞으로 갈 곳은 ink/45 윤곽 점과 ink/20 선, 현재 단계 이름은 track-ink.
  *  각 줄의 상태 글자(됨 · 할 일 · 대기)는 판정이 아니므로 상태색 · 도장을 쓰지 않는다(DESIGN.md 두 체계 Rule).
  *  이름과 설명은 백엔드가 주는 한글 그대로. 순서는 백엔드가 정한다(workflows.startup_status): 0 로그인, 3 기초 정리. */
-export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, onRebuild }: Props) {
+export function StartupChecks({ view, waitingLogin, onLogin, onLogout, onCheck, onTeam, onRebuild }: Props) {
   const running = view.job.state === 'running'
   const states = routeStates(view)
   const checks = view.status.checks
@@ -72,21 +74,29 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
                 <p className="mt-0.5 break-all text-body-sm text-ink-2">{aiText(cleanRoleText(c.message))}</p>
                 {notInstalled && (
                   <p className="mt-1 text-body-sm text-ink-2">
-                    AI 분석 도구(Claude Code)가 설치되어 있지 않습니다. 설치 후 "다시 확인"을 눌러 주세요. (담당자 설치 명령:{' '}
+                    AI 분석 도구(Claude Code)가 설치되어 있지 않습니다. 설치하면 이 화면이 자동으로 확인합니다. (담당자 설치 명령:{' '}
                     <code className="rounded-xs border border-rule bg-field px-1 font-mono text-caption font-semibold text-ink">npm install -g @anthropic-ai/claude-code</code>)
                   </p>
                 )}
-                {i === 0 && waitingLogin && !c.ok && (
-                  <p role="status" className="mt-1 text-body-sm text-ink-2">
-                    열린 창과 브라우저에서 로그인을 마치면 자동으로 다음 단계로 넘어갑니다.
+                {/* 로그인이 안 된 동안은 몇 초마다, 그리고 앱 창으로 돌아올 때 확인한다(useSetup). 그래서 "다시 확인"을 누를 필요가 없다 */}
+                {i === 0 && !c.ok && !notInstalled && (
+                  <p role="status" className="mt-1 flex items-center gap-1.5 text-body-sm text-ink-2">
+                    <LoaderCircle aria-hidden size={14} strokeWidth={2.25} className="shrink-0 animate-spin text-ink-3" />
+                    {waitingLogin ? '열린 창과 브라우저에서 로그인을 마치면 자동으로 다음 단계로 넘어갑니다.' : '로그인을 마치면 자동으로 다음 단계로 넘어갑니다.'}
                   </p>
                 )}
+                {i === 0 && c.ok && onLogout && running && <p className="mt-1 text-caption text-ink-3">기초 정리가 도는 동안은 로그아웃할 수 없습니다.</p>}
                 {i === 1 && current && <p className="mt-1 text-body-sm text-ink-2">오른쪽 "내 컴퓨터 설정"에서 폴더를 고르고 저장해 주세요.</p>}
               </div>
               <div className="self-center">
                 {i === 0 && !c.ok && !notInstalled && (
                   <Button onClick={onLogin} icon={<LogIn aria-hidden size={15} />}>
                     {waitingLogin ? '로그인 창 다시 열기' : 'Claude 로그인'}
+                  </Button>
+                )}
+                {i === 0 && c.ok && onLogout && (
+                  <Button onClick={onLogout} disabled={running} icon={<LogOut aria-hidden size={15} />}>
+                    로그아웃
                   </Button>
                 )}
                 {/* 팀 설정: 백엔드 준비 순서에 있으니 검사 결과는 여기 두고, 고치는 곳은 "팀 설정" 탭이다 */}

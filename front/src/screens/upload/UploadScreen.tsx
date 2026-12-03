@@ -1,17 +1,19 @@
-import { ArrowLeft, ArrowRight, LoaderCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { fileExtension, fileFormat, kb } from '../../app/format'
+import { ensureReady, NotReady } from '../../app/ready'
+import { useSettingsModal } from '../../app/settingsModal'
+import { useReadiness } from '../../app/useReadiness'
 import { FileDrop, type UploadFile } from '../../components/FileDrop'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
-import { Callout } from '../../components/ui/Callout'
 import type { HistoryRecord } from '../../data/back/types'
 import type { FoundNotice, ReceivedFile } from '../../data/types'
 import { ChosenNotice } from './ChosenNotice'
-import { FolderBatchCard } from './FolderBatchCard'
-import { ensureReady, NotReady } from '../../app/ready'
-import { useSettingsModal } from '../../app/settingsModal'
+import { FolderPanel } from './FolderPanel'
+import { SourcePanel } from './SourcePanel'
 import { startAnalysis, startError, uploadFiles } from './start'
+import { useFolderBatch } from './useFolderBatch'
 
 const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, XLSM, TXT만'
 const EMPTY_FILE = '빈 파일(0B)은 분석할 수 없습니다'
@@ -26,8 +28,11 @@ const entry = (name: string, size: number, from: '수집기에서 받음' | '직
   return { name, format, size: kb(size), state: 'ready', note: from, local }
 }
 
+/** 하단 주요 버튼이 시작할 칸. files: 파일로 공고 1건 · folder: 검토할 공고 폴더의 공고 여러 건 */
+type Source = 'files' | 'folder'
+
 type Props = {
-  /** 2단계에서 고른 공고. 오른쪽 칸과 기록 이름에 쓰고, 수집기 파일을 이 공고의 폴더에서 받아 온다 */
+  /** 2단계에서 고른 공고. 왼쪽 칸 아래와 기록 이름에 쓰고, 수집기 파일을 이 공고의 폴더에서 받아 온다 */
   notice?: FoundNotice
   /** 2단계에서 수집기가 받아 둔 공고 파일 */
   received?: ReceivedFile[]
@@ -35,7 +40,7 @@ type Props = {
   onDetachNotice?: () => void
   /** 분석을 시작했으면 기록 번호 · 실제 기록 이름 · 파일 수를 알린다(4·5단계가 이 기록을 본다) */
   onStarted?: (recordId: string, recordName: string, fileCount: number) => void
-  /** 폴더 일괄 병렬 분석으로 여러 기록을 시작했을 때 */
+  /** 폴더의 공고 여러 건을 시작했을 때(공고마다 위쪽 탭으로 연다) */
   onBatchStarted?: (created: HistoryRecord[]) => void
   /** 이전 화면으로 돌아갈 때(2단계에서 왔으면 2단계로, 직접 진입했으면 시작 화면으로) */
   onBack?: () => void
@@ -46,7 +51,9 @@ type Props = {
 /** 파일 이름에서 확장자만 떼어 기본 공고명으로 쓴다 */
 const fileStem = (name: string) => name.replace(/\.[^.]+$/, '')
 
-/** 3단계 공고 파일 업로드. 목록에 남은 파일을 분석 백엔드(bidkit)에 올리고 분석을 시작한 뒤 4단계 처리 중으로 넘어간다.
+/** 3단계 공고 파일 업로드. 왼쪽 "파일로 공고 1건", 오른쪽 "폴더의 공고 여러 건" 두 칸 중 머리의 라디오로 고른 쪽을
+ *  하단 바의 주요 버튼 하나가 시작한다(위쪽 공고 탭과 겹치지 않게 탭을 쓰지 않음). 파일을 올리면 왼쪽, 폴더 공고를 체크하면 오른쪽이 저절로 골라진다.
+ *  분석 준비(로그인 · 기초 정리)는 화면에 들어올 때 미리 확인해 하단 바 한 줄에 적고 버튼을 끈다(칸 높이가 바뀌지 않게).
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
 export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBatchStarted, onBack, backLabel = '시작 화면으로', onNext }: Props) {
   const { openSettings } = useSettingsModal()
@@ -58,6 +65,14 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
         : entry(f.name, f.size, '수집기에서 받음'),
     ),
   )
+  // 2단계에서 공고를 골라 왔으면 폴더 공고를 미리 고르지 않는다(실수로 여러 건이 시작되지 않게)
+  const [fromNotice] = useState(() => Boolean(notice || received?.length))
+  const folder = useFolderBatch(!fromNotice)
+  // 사람이 고른 칸. 고르기 전에는 폴더 공고가 미리 골라져 있으면 폴더, 아니면 파일
+  const [chosen, setChosen] = useState<Source | undefined>(fromNotice ? 'files' : undefined)
+  const source: Source = chosen ?? (folder.selected.length > 0 ? 'folder' : 'files')
+  const { reason, offline } = useReadiness()
+
   const [customTitle, setCustomTitle] = useState('')
   const [busy, setBusy] = useState<'upload' | 'start'>()
   const [error, setError] = useState<string>()
@@ -73,11 +88,17 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
   const defaultTitle = ready[0] ? fileStem(ready[0].name) : ''
   const recordName = effectiveNotice ? effectiveNotice.title : customTitle.trim() || defaultTitle
   const uploadKey = `${recordName}\n${ready.map((f) => f.name).join('\n')}`
+  const count = folder.selected.length
 
   // 2단계 공고가 연결돼 있는데 수집기 파일이 하나도 없으면(예: 새로고침 등) 상단 공고명까지 즉시 초기화한다
   useEffect(() => {
     if (notice && !hasCollectorFile) onDetachNotice?.()
   }, [notice, hasCollectorFile, onDetachNotice])
+
+  const choose = (next: Source) => {
+    setChosen(next)
+    setError(undefined)
+  }
 
   const add = (picked: File[]) => {
     const added = picked.map((f) => entry(f.name, f.size, '직접 올림', f))
@@ -86,7 +107,7 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
     if (notice && !next.some((f) => !f.local)) onDetachNotice?.()
     // 목록이 바뀌면 앞서 올린 기록을 다시 쓰지 않는다(같은 이름의 다른 파일로 바꿨을 수 있다)
     setUploaded(undefined)
-    setError(undefined)
+    choose('files')
   }
   const remove = (name: string) => {
     const next = files.filter((f) => f.name !== name)
@@ -99,24 +120,29 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
     setError(undefined)
   }
 
+  const startFiles = async () => {
+    let id = uploaded?.key === uploadKey ? uploaded.id : undefined
+    if (!id) {
+      setBusy('upload')
+      // 기록 이름: 2단계 공고 파일이 남아 있으면 공고명, 아니면 직접 입력한 이름(비었으면 첫 파일 이름)
+      id = await uploadFiles(recordName, ready, effectiveNotice?.noticeId)
+      setUploaded({ id, key: uploadKey })
+    }
+    setBusy('start')
+    await startAnalysis(id)
+    onStarted?.(id, recordName, ready.length)
+    onNext?.()
+  }
+
   const start = async () => {
     setError(undefined)
     setNotReady(false)
     try {
-      // 회사 자료 기초 정리가 없거나 도는 중이면 회사 자료와 비교하지 못한 판정이 나오므로 올리기 전에 막는다
+      // 회사 자료 기초 정리가 없거나 도는 중이면 회사 자료와 비교하지 못한 판정이 나오므로 올리기 전에 막는다(미리 확인한 뒤 바뀌었을 수 있다)
       setBusy('start')
       await ensureReady()
-      let id = uploaded?.key === uploadKey ? uploaded.id : undefined
-      if (!id) {
-        setBusy('upload')
-        // 기록 이름: 2단계 공고 파일이 남아 있으면 공고명, 아니면 직접 입력한 이름(비었으면 첫 파일 이름)
-        id = await uploadFiles(recordName, ready, effectiveNotice?.noticeId)
-        setUploaded({ id, key: uploadKey })
-      }
-      setBusy('start')
-      await startAnalysis(id)
-      onStarted?.(id, recordName, ready.length)
-      onNext?.()
+      if (source === 'files') await startFiles()
+      else onBatchStarted?.(await folder.start())
     } catch (e) {
       setError(startError(e))
       setNotReady(e instanceof NotReady)
@@ -125,6 +151,14 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
     }
   }
 
+  const empty = source === 'files' ? ready.length === 0 : count === 0
+  const label = source === 'files' ? '적합 판정 시작' : count === 0 ? '분석할 공고 선택' : `${count}건 적합 판정 시작`
+  const settingsButton = (
+    <Button size="sm" onClick={() => openSettings('setup')}>
+      {reason?.building ? '설정에서 보기' : '설정에서 확인'}
+    </Button>
+  )
+
   return (
     <StepFrame
       step="upload"
@@ -132,23 +166,39 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
       footer={
         <StepBar
           summary={
-            <p role="status">
-              {busy === 'upload' ? (
-                '분석할 파일을 올리는 중'
-              ) : busy === 'start' ? (
-                '분석을 시작하는 중'
+            busy === 'upload' ? (
+              <p role="status">분석할 파일을 올리는 중</p>
+            ) : busy === 'start' ? (
+              <p role="status">분석을 시작하는 중</p>
+            ) : error ? (
+              <BarWarn text={error} action={notReady ? settingsButton : undefined} />
+            ) : reason ? (
+              reason.building ? (
+                <p role="status" className="flex min-w-0 items-center gap-2">
+                  <LoaderCircle aria-hidden size={15} className="shrink-0 animate-spin text-ink-3" />
+                  <span className="truncate">{reason.message}</span>
+                  {settingsButton}
+                </p>
               ) : (
-                <>
-                  분석할 파일 <BarNum>{ready.length}</BarNum>개
-                  {failed.length > 0 && (
-                    <>
-                      <BarSep />
-                      올리지 않는 파일 <BarNum>{failed.length}</BarNum>개
-                    </>
-                  )}
-                </>
-              )}
-            </p>
+                <BarWarn text={reason.message} action={settingsButton} />
+              )
+            ) : offline ? (
+              <BarWarn text="분석기에 연결하지 못했습니다. 분석기를 켜면 이 화면으로 돌아올 때 다시 확인합니다." />
+            ) : source === 'files' ? (
+              <p role="status">
+                분석할 파일 <BarNum>{ready.length}</BarNum>개
+                {failed.length > 0 && (
+                  <>
+                    <BarSep />
+                    올리지 않는 파일 <BarNum>{failed.length}</BarNum>개(그 파일의 요건은 빠짐)
+                  </>
+                )}
+              </p>
+            ) : (
+              <p role="status">
+                폴더의 공고 <BarNum>{count}</BarNum>건 · 공고마다 위쪽 탭으로 열어 분석
+              </p>
+            )
           }
           actions={
             <>
@@ -159,60 +209,68 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
               )}
               <Button
                 variant="primary"
-                disabled={ready.length === 0 || busy !== undefined}
+                disabled={empty || busy !== undefined || reason !== undefined}
                 onClick={start}
                 trailingIcon={busy ? <LoaderCircle aria-hidden size={17} className="animate-spin" /> : <ArrowRight aria-hidden size={17} />}
               >
-                적합 판정 시작
+                {label}
               </Button>
             </>
           }
         />
       }
     >
-      <WorkArea layout="split">
-        <div className="flex min-w-0 flex-col gap-3">
-          {error && (
-            <Callout
-              kind="error"
-              title="분석을 시작하지 못했습니다"
-              action={notReady ? <Button onClick={() => openSettings('setup')}>설정에서 확인</Button> : undefined}
-            >
-              {error}
-            </Callout>
-          )}
-          <FileDrop files={files} onFiles={add} onRemove={remove} disabled={busy !== undefined} />
-          {files.length === 0 && (
-            <Callout kind="empty" title="올릴 파일이 없습니다">
-              2단계에서 첨부파일을 받거나, 위 영역에 공고 파일을 끌어 놓으면 여기에 표시됩니다.
-            </Callout>
-          )}
-          {failed.map((f) => (
-            <Callout key={f.name} kind="error" title={`${f.name} 파일은 올리지 않습니다`}>
-              {f.note}. 이 파일 없이도 판정은 진행되지만, 이 파일에서 나올 요건은 빠집니다.
-            </Callout>
-          ))}
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <ChosenNotice
-            notice={effectiveNotice}
-            customTitle={customTitle}
-            defaultTitle={defaultTitle}
-            onCustomTitle={(v) => {
-              setCustomTitle(v)
-              setUploaded(undefined)
-            }}
+      <WorkArea layout="halves" scroll={false}>
+        <div role="radiogroup" aria-label="무엇으로 분석할지" className="contents">
+          <SourcePanel
+            name="upload-source"
+            title="파일로 공고 1건"
+            description={effectiveNotice ? '2단계에서 받은 첨부파일입니다. 파일을 더 올리거나 뺄 수 있습니다.' : '공고 파일을 직접 올려 한 건을 분석합니다.'}
+            active={source === 'files'}
+            onSelect={() => choose('files')}
+            disabled={busy !== undefined}
+            status={
+              <>
+                파일 <span className="font-mono">{ready.length}</span>개
+              </>
+            }
+          >
+            <FileDrop files={files} onFiles={add} onRemove={remove} disabled={busy !== undefined} embedded />
+            {files.length === 0 && <p className="text-caption text-ink-3">2단계에서 받은 첨부파일도 여기에 나옵니다.</p>}
+            <span className="flex-1" />
+            <ChosenNotice
+              notice={effectiveNotice}
+              customTitle={customTitle}
+              defaultTitle={defaultTitle}
+              onCustomTitle={(v) => {
+                setCustomTitle(v)
+                setUploaded(undefined)
+              }}
+              disabled={busy !== undefined}
+            />
+          </SourcePanel>
+          <FolderPanel
+            batch={folder}
+            active={source === 'folder'}
+            onSelect={() => choose('folder')}
+            onTouch={() => choose('folder')}
             disabled={busy !== undefined}
           />
-          {onBatchStarted && (
-            <FolderBatchCard
-              onBatchStarted={onBatchStarted}
-              disabled={busy !== undefined}
-              defaultCollapsed={Boolean(effectiveNotice)}
-            />
-          )}
         </div>
       </WorkArea>
     </StepFrame>
+  )
+}
+
+/** 하단 바의 경고 한 줄(fail 글자). 길면 자르고 마우스를 올리면 전체 */
+function BarWarn({ text, action }: { text: string; action?: ReactNode }) {
+  return (
+    <p role="alert" className="flex min-w-0 items-center gap-2 font-semibold text-fail">
+      <TriangleAlert aria-hidden size={15} strokeWidth={2.25} className="shrink-0" />
+      <span className="truncate" title={text}>
+        {text}
+      </span>
+      {action}
+    </p>
   )
 }

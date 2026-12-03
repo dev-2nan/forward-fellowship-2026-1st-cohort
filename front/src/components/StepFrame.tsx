@@ -46,8 +46,8 @@ export function StepFrame({ step, note, notes = {}, badges = {}, children, foote
 }
 
 type AreaProps = {
-  /** split: 왼쪽 목록 1.4 : 오른쪽 칸 1(최소 460px). center: 위아래·좌우 가운데 한 칸. page: 위에서부터 쌓이는 가운데 문서 */
-  layout: 'split' | 'center' | 'page'
+  /** split: 왼쪽 목록 1.4 : 오른쪽 칸 1(최소 460px). halves: 같은 무게의 두 칸 1 : 1(3단계 파일 / 폴더). center: 위아래·좌우 가운데 한 칸. page: 위에서부터 쌓이는 가운데 문서 */
+  layout: 'split' | 'halves' | 'center' | 'page'
   /** 칸마다 따로 스크롤하면(목록·근거 칸) false. 기본은 작업 영역 전체가 스크롤한다 */
   scroll?: boolean
   children: ReactNode
@@ -59,6 +59,7 @@ export function WorkArea({ layout, scroll = true, children, className = '' }: Ar
   const base = `min-h-0 flex-1 px-5 py-3 ${scroll ? 'relative overflow-y-auto' : ''}`
   const grid = {
     split: 'grid grid-cols-[minmax(0,1.4fr)_minmax(460px,1fr)] gap-3',
+    halves: 'grid grid-cols-2 gap-3',
     center: 'flex items-center justify-center',
     page: 'flex items-start justify-center',
   }[layout]

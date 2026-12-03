@@ -11,7 +11,7 @@
    회사 자료(실적·인증·인력 등)를 미리 정리해 둡니다 (= **기초 정리**, 코드에서는 "환경세팅").
 2. **공고 분석**: 사용자가 공고 파일을 올리면 회사 자료와 비교해 **자동 판정**(권장 / 조건부 권장 / 비권장)과
    **이유**를 냅니다. 이유마다 공고 원문 위치와 회사 자료 위치(출처)가 붙습니다.
-3. **활용 정보**: 그 공고에 들어갈 때 쓸 회사 정보를 **5개 분류(탭)** 로 정리합니다. 사용자가 원할 때 봅니다. PDF가 필요하면 보고서 화면을 인쇄합니다 (프론트. 백엔드는 파일로 내보내지 않음).
+3. **활용 정보**: 그 공고에 들어갈 때 쓸 회사 정보를 **6개 분류(탭)** 로 정리합니다. 사용자가 원할 때 봅니다. PDF가 필요하면 보고서 화면을 인쇄합니다 (프론트. 백엔드는 파일로 내보내지 않음).
 
 자동 판정은 참고 의견입니다. **참여 여부의 최종 결정은 사람**이 화면에서 고릅니다 (자동과 다르게 고르면 이유 필수).
 
@@ -32,7 +32,7 @@ flowchart TD
     open(["화면 켜짐"]) --> startup["POST /startup<br/>처음 실행 확인 (+ 필요하면 기초 정리 자동 시작)"]
     startup --> ready{"status.ready?"}
     ready -- "아니오: status.next_step을 보여 줌" --> what{"안 된 것"}
-    what -- "AI 로그인" --> login["로그인 버튼 → POST /llm/login"]
+    what -- "AI 로그인" --> login["로그인 버튼 → POST /llm/login<br/>(계정 바꿀 때: 로그아웃 → POST /llm/logout)"]
     what -- "자료 폴더" --> local["설정 화면 → PUT /settings/local"]
     what -- "팀 설정" --> team["설정 화면 → PUT /settings"]
     what -- "회사 자료 기초 정리 (도는 중)" --> wait["GET /environment/progress 를 몇 초마다"]
@@ -46,7 +46,7 @@ flowchart TD
     start --> progress["분석 중: GET /records/{id}/progress 를 몇 초마다<br/>마지막 줄 stage가 finished면 끝"]
     progress --> judge["4단계 적합 판정: GET /records/{id}/report"]
     judge --> final["최종 판정: POST /records/{id}/reviews"]
-    judge --> tabs["5단계 보고서 탭: 같은 report의 useful (5개 분류)"]
+    judge --> tabs["5단계 보고서 탭: 같은 report의 useful (6개 분류)"]
     final --> export["PDF: 보고서 화면 인쇄 (프론트)"]
     tabs --> export
 ```
@@ -139,6 +139,8 @@ flowchart TD
 
 - 팀 설정 항목 (이 순서): 사업 영역, 판단 기준 메모, 유사 실적 기간, 회사 이름, 대외비 말, 역할 폴더, 원본 증빙 폴더, 평가 연결 키워드.
 - 내 컴퓨터 설정 항목: 자료 폴더, 작업 폴더, 내 이름, 동시 분석 수.
+  - 동시 분석 수는 서버 전체의 한도입니다. `POST /records/start`를 여러 번 불러도 합쳐서 그 수만 돌고, 나머지 기록은 근거 준비 단계만 끝낸 채
+    기다립니다 (진행 알림에 다음 단계가 아직 없음). 기다리는 기록도 `POST /records/{id}/cancel`로 바로 취소됩니다.
 - **저장 방법**: `PUT /settings`에는 **바꾼 항목만** 채우고 나머지는 비웁니다 (비운 항목 = 기본값). 그래서 "기본값으로 되돌리기"는 그 항목을 비우고 저장하면 됩니다.
   `PUT`은 저장된 설정을 통째로 바꾸므로, 화면의 `saved`를 바탕으로 고친 항목만 바꿔 보냅니다.
 - **확인**: 입력하는 동안 `POST /settings/check`(저장 안 함)를 부르면 `[{field, message}]`가 옵니다. `field`가 같은 입력칸 옆에 `message`를 보여 줍니다.
@@ -202,7 +204,8 @@ flowchart TD
   공고를 문서 구조(번호 기호, "이름: 값" 줄, 표의 행) 단위로 나눈 결과라 줄이 많으니, 종류 그룹을 접어 두고 펼쳐 보게 하는 것을 권합니다.
 
 ### 5단계 판단 보고서 (`ReportScreen`)
-같은 report의 `useful`입니다. 키 5개가 탭이고 순서도 이대로입니다: **검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보**.
+같은 report의 `useful`입니다. 키 6개가 탭이고 순서도 이대로입니다: **검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 추천 인력 / 기타 정보**.
+기본 필수 문서는 회사 단위 서류(직원 수·신용등급 같은 수치, 커리큘럼)이고, 추천 인력은 사람별 이력(인적 정보 카드, 투입 인력 후보)입니다.
 
 탭 안의 카드 하나:
 
@@ -234,6 +237,7 @@ flowchart TD
 | `GET /startup` | 처음 실행 확인 (바꾸지 않음) | | 위와 같음 |
 | `GET /llm/status` | LLM을 부를 준비가 됐는지 (토큰을 쓰지 않음) | | `{ready, message, provider}` |
 | `POST /llm/login` | 구독 로그인 창 열기 | | `{message}` |
+| `POST /llm/logout` | 구독 로그아웃 (계정 바꿀 때, 이 컴퓨터의 Claude Code 전체). 분석·기초 정리가 도는 중이면 409 | | `{message}` |
 | `GET /settings` | 팀 설정 화면 | | `{saved, current, defaults, fields, problems}` (team-settings-view) |
 | `POST /settings/check` | 팀 설정 확인만 (저장 안 함) | workspace-settings | `[{field, message}]` |
 | `PUT /settings` | 팀 설정 바꾸기 (바꾼 항목만, 틀리면 400) | workspace-settings | 위 `GET`과 같음 |
@@ -271,12 +275,12 @@ flowchart TD
 | `HistoryEvent` | 진행 알림, 검토 | |
 | `ValueItem` (검증·비검증 탭) | `useful["검증된 문서"]`, `useful["비검증 문서"]` | 비검증인 이유는 카드의 `grade`·`differences`·`problems` |
 | `PastItem` (지난 제안서 탭) | `useful["지난 제안서 결과 피드백"]`, `useful["기타 정보"]`(대응 사례) | |
-| `DocItem` (필수서류 탭) | `useful["기본 필수 문서"]`, 상태가 `제출 준비`인 요구 | |
+| `DocItem` (필수서류 탭) | `useful["기본 필수 문서"]`, 상태가 `제출 준비`인 요구 | 인력은 `useful["추천 인력"]` (따로 탭) |
 
 ## 8. 정한 것
 
 1. **값 승인 화면(ValueConflict, Candidate, Approval)은 만들지 않습니다.** 카드는 고치지 않고, 틀린 곳은 원본 파일을 고친 뒤 기초 정리를 다시 합니다.
-2. **활용 정보 탭은 백엔드의 5개 분류**대로 프론트가 맞춥니다 (`useful`의 키와 순서).
+2. **활용 정보 탭은 백엔드의 6개 분류**대로 프론트가 맞춥니다 (`useful`의 키와 순서).
 3. **자동 판정을 보여 주고 사람이 최종 결정합니다.** 지금 프론트 보고서의 "참여 여부는 권하지 않는다"는
    "자동 판정은 참고 의견으로 보여 주고, 결정은 사람이 한다"로 바뀌어야 합니다.
 4. **위치 글자는 백엔드가 만듭니다** (`location.text`, 번호는 1부터, 명령줄 보고서와 같은 표기).

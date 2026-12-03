@@ -69,7 +69,7 @@ src/
 │                       TrackBar, VerdictSummary, AgentProgress, FileDrop, NoticeLog
 ├─ screens/<단계>/      그 화면과, 그 화면에서만 쓰는 부품
 │  ├─ search/(SearchForm, query)  select/(NoticeDetail)
-│  ├─ upload/(start, ChosenNotice)  judging/  judge/(items, JudgeLog, ItemPanel, FinalDecisionDialog, MyRating, VerdictBanner)  report/(ReportSections)
+│  ├─ upload/(start, ChosenNotice, SourcePanel, FolderPanel, useFolderBatch)  judging/  judge/(items, JudgeLog, ItemPanel, FinalDecisionDialog, MyRating, VerdictBanner)  report/(ReportSections)
 │  ├─ setup/(SetupScreen, StartupChecks, LocalSettingsForm, useSetup, setup)  team/(TeamSettingsScreen, TeamSettings, TeamFields, team)
 │  ├─ history/(HistoryScreen, RecordLog, records)
 ├─ data/

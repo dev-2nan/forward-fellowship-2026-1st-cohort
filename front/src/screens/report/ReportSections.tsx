@@ -1,11 +1,10 @@
-import { CircleAlert } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { aiText } from '../../app/format'
-import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, formatDifferences, sourceRef, STATUS_MARK } from '../../app/judgment'
+import { cardLabel, cardSources, differenceRows, evalSide, evalTitle, sourceRef, STATUS_MARK } from '../../app/judgment'
+import { CardDifferences } from '../../components/CardDifferences'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
-import { StateText } from '../../components/ui/StateText'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Tabs } from '../../components/ui/Tabs'
 import type { EvaluationItem, JudgmentReport, QualitativeRating, RequirementResult, UsefulCard } from '../../data/back/types'
@@ -192,37 +191,26 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
             <p className="py-2 text-body-sm text-ink-3">없음</p>
           ) : (
             <ul>
-              {useful[k].map((c) => {
-                const diffs = cardDifferences(c)
-                return (
-                  <li key={c.card_id} className="border-b border-rule py-2.5 last:border-b-0 print:break-inside-avoid">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(c)}</span>
-                      <span className="shrink-0 text-caption text-ink-3">{c.origin}</span>
-                    </div>
-                    {(c.reasons ?? []).length > 0 && (
-                      <p className="mt-1 text-caption leading-relaxed text-ink-2">
-                        <span className="text-ink-3">고른 이유: </span>
-                        {aiText(c.reasons!.join(' · '))}
-                      </p>
-                    )}
-                    {diffs.length > 0 && (
-                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
-                        <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
-                        <StateText tone="check">다른 자료와 값 차이</StateText>
-                        <span>
-                          <NumText text={formatDifferences(c)} mono={false} />
-                        </span>
-                      </p>
-                    )}
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {cardSources(c).slice(0, 2).map((s, i) => (
-                        <SourceChip key={i} source={sourceRef(s)} inert />
-                      ))}
-                    </div>
-                  </li>
-                )
-              })}
+              {useful[k].map((c) => (
+                <li key={c.card_id} className="border-b border-rule py-2.5 last:border-b-0 print:break-inside-avoid">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-body-sm leading-snug font-semibold text-ink">{cardLabel(c)}</span>
+                    <span className="shrink-0 text-caption text-ink-3">{c.origin}</span>
+                  </div>
+                  {(c.reasons ?? []).length > 0 && (
+                    <p className="mt-1 text-caption leading-relaxed text-ink-2">
+                      <span className="text-ink-3">고른 이유: </span>
+                      {aiText(c.reasons!.join(' · '))}
+                    </p>
+                  )}
+                  <CardDifferences rows={differenceRows(c)} />
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {cardSources(c).map((s, i) => (
+                      <SourceChip key={i} source={sourceRef(s)} inert />
+                    ))}
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
         </div>

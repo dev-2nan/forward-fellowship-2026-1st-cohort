@@ -28,16 +28,20 @@ type Props = {
   onRemove?: (name: string) => void
   /** 올리는 동안처럼 목록을 바꾸면 안 될 때 */
   disabled?: boolean
+  /** 다른 칸(3단계 SourcePanel) 안에 넣을 때: 바깥 테두리 · 여백을 빼고, 파일이 있으면 끌어 놓을 자리를 한 줄로 줄이며,
+   *  파일 목록이 칸 높이를 넘으면 목록 안에서만 스크롤한다(아래 공고 정보가 밀려나지 않게) */
+  embedded?: boolean
 }
 
 /** 3단계 공고 파일 업로드. 끌어 놓을 자리는 실선(점선은 "자료 없음" 전용)이고, 끌어 오는 동안만 주황으로 바뀐다.
  *  파일마다 텍스트 추출 결과를 남기고, 읽지 못한 파일은 숨기지 않고 원인을 적는다. */
-export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) {
+export function FileDrop({ files, onFiles, onRemove, disabled = false, embedded = false }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
+  const compact = embedded && files.length > 0
 
   return (
-    <section aria-label="공고 파일 업로드" className="border border-rule bg-sheet">
+    <section aria-label="공고 파일 업로드" className={embedded ? 'flex min-h-0 flex-col gap-2' : 'border border-rule bg-sheet'}>
       <div
         onDragOver={(e) => {
           e.preventDefault()
@@ -49,19 +53,23 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
           setOver(false)
           if (!disabled) onFiles?.(Array.from(e.dataTransfer.files))
         }}
-        className={`m-4 flex flex-col items-center gap-2 border px-6 py-8 text-center transition-colors ${
-          over ? 'border-track bg-track-soft' : 'border-control bg-field'
-        }`}
+        className={`flex shrink-0 border text-center transition-colors ${embedded ? '' : 'm-4'} ${
+          compact ? 'flex-row items-center justify-center gap-3 px-4 py-2' : 'flex-col items-center gap-2 px-6 py-8'
+        } ${over ? 'border-track bg-track-soft' : 'border-control bg-field'}`}
       >
-        <Upload aria-hidden size={20} strokeWidth={2} className={over ? 'text-track-ink' : 'text-ink-2'} />
-        <p className="text-body font-semibold text-ink">입찰공고문 · 제안요청서 · 제출서식을 끌어 놓으세요</p>
-        <div className="flex items-center gap-1.5 text-caption text-ink-3">
-          받는 형식
-          {ACCEPT.map((f) => (
-            <FormatTag key={f} format={f} standalone />
-          ))}
-        </div>
-        <Button className="mt-1" disabled={disabled} onClick={() => input.current?.click()}>
+        <Upload aria-hidden size={compact ? 16 : 20} strokeWidth={2} className={over ? 'text-track-ink' : 'text-ink-2'} />
+        <p className={`${compact ? 'text-body-sm' : 'text-body'} font-semibold text-ink`}>
+          {compact ? '파일을 더 끌어 놓거나' : '입찰공고문 · 제안요청서 · 제출서식을 끌어 놓으세요'}
+        </p>
+        {!compact && (
+          <div className="flex items-center gap-1.5 text-caption text-ink-3">
+            받는 형식
+            {ACCEPT.map((f) => (
+              <FormatTag key={f} format={f} standalone />
+            ))}
+          </div>
+        )}
+        <Button className={compact ? '' : 'mt-1'} size={compact ? 'sm' : undefined} disabled={disabled} onClick={() => input.current?.click()}>
           파일 고르기
         </Button>
         <input
@@ -81,7 +89,7 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
       </div>
 
       {files.length > 0 && (
-        <ul className="border-t border-rule">
+        <ul className={embedded ? 'min-h-0 overflow-y-auto border border-rule' : 'border-t border-rule'}>
           {files.map((f) => (
             <li
               key={f.name}

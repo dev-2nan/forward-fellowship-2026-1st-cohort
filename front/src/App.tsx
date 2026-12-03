@@ -69,7 +69,7 @@ export default function App() {
   }
 
   return (
-    <SettingsModalContext value={{ openSettings }}>
+    <SettingsModalContext value={{ openSettings, settingsOpen: settingsTab !== null }}>
       <CurrentContext value={flow.current}>
         {screen()}
         {settingsTab && !onSettingsPage && <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} />}
