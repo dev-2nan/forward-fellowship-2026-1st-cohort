@@ -46,7 +46,7 @@ export const sampleTeamFields = [
   {
     "key": "similar_performance_years",
     "label": "유사 실적 기간 (년)",
-    "description": "공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 본다.",
+    "description": "공고 기준일로부터 최근 몇 년 안에 끝난 실적까지 유사 실적으로 본다.",
     "input": "number",
     "choices": [],
     "list_mode": "",

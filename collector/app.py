@@ -625,8 +625,10 @@ def _idle_watchdog():
 @app.get("/api/ping")
 def ping():
     """이미 켜진 수집기인지 확인할 때 쓰는 주소 (두 번 실행해도 서버를 하나만 띄우려고).
-    version 이 지금 파일과 다르면 실행 파일이 예전 서버를 끄고 새로 띄운다."""
-    return jsonify({"ok": True, "app": APP_ID, "version": SERVER_VERSION, "busy": _busy > 0})
+    version 이 지금 파일과 다르면 실행 파일이 예전 서버를 끄고 새로 띄운다.
+    idle_seconds: 화면에서 마지막 요청(heartbeat 포함)이 온 뒤 지난 초. 끌지는 run.py 가 정한다."""
+    return jsonify({"ok": True, "app": APP_ID, "version": SERVER_VERSION, "busy": _busy > 0,
+                    "idle_seconds": int(time.time() - _last_seen)})
 
 
 @app.post("/api/shutdown")

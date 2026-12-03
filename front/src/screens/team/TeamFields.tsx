@@ -6,7 +6,7 @@ import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { FieldLabel } from '../../components/ui/FieldLabel'
 import { TextField } from '../../components/ui/TextField'
 import type { SettingField } from '../../data/back/types'
-import { type DraftValue, isChanged, joinSubPath, type ProofRow, TEAM_COPY } from './team'
+import { type DraftValue, isChanged, joinSubPath, type ProofRow, ROLE_HINT, similarYearsCopy, TEAM_COPY } from './team'
 
 type Props = {
   field: SettingField
@@ -26,7 +26,7 @@ type Props = {
  *  글자 하나짜리 칸은 TextField 하나, 역할 · 묶음 · 증빙처럼 여러 값을 갖는 칸은 칸 이름 아래에 TextField 를 쌓는다. */
 export function TeamField({ field: f, value, onChange, onReset, problem, sourceDir, companyFolder = '회사 자료' }: Props) {
   const changed = isChanged(f, value)
-  const copy = TEAM_COPY[f.key] ?? aiText(f.description)
+  const copy = f.key === 'similar_performance_years' ? similarYearsCopy(String(value)) : (TEAM_COPY[f.key] ?? aiText(f.description))
   const reset = changed && (
     <Button onClick={onReset} icon={<RotateCcw aria-hidden size={14} />}>
       기본값으로
@@ -41,7 +41,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
         type={f.input === 'number' ? 'number' : 'text'}
         min={f.minimum ?? undefined}
         mono={f.input === 'number'}
-        className={f.input === 'number' ? 'max-w-[320px]' : 'max-w-[480px]'}
+        className="max-w-[480px]"
         value={value as string}
         hint={hint}
         error={problem}
@@ -122,7 +122,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
                 mono={isRole}
                 prefix={isRole ? '자료 폴더 /' : undefined}
                 value={map[c.value] ?? ''}
-                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 입력합니다' : undefined}
+                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 입력합니다' : isRole ? ROLE_HINT[c.value] : undefined}
                 onChange={(e) => onChange({ ...map, [c.value]: e.target.value })}
               />
             )

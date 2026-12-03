@@ -32,16 +32,30 @@ export const SECTIONS: Section[] = [
   },
 ]
 
+/** 유사 실적 기간 설명. 입력한 햇수를 문장에 넣어 바로 읽히게 한다 (비어 있으면 N년) */
+export function similarYearsCopy(years: string): string {
+  return `공고 기준일로부터 ${years.trim() || 'N'}년 안에 끝난 실적만 유사 실적으로 인정합니다.`
+}
+
 /** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 정중한 합니다체로 맞춘다. 없는 칸은 백엔드 문구 그대로 */
 export const TEAM_COPY: Record<string, string> = {
   business_domains: '우리 회사가 수행하는 사업 영역을 단어로 입력합니다. 공고 주제에 이 키워드가 없으면 비권장, 애매하면 조건부 권장으로 분류됩니다.',
   judgment_memo: 'AI가 판단할 때 추가로 참고할 기준을 적습니다. 비워 두면 기본 기준으로 판단합니다.',
-  similar_performance_years: '공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 인정합니다.',
+  similar_performance_years: similarYearsCopy(''),
   company_name: '실적증명서 · 인증서가 우리 회사 문서인지 확인할 때 사용합니다.',
   confidential_keywords: '파일 이름이나 문서 앞부분에 이 키워드가 있으면 해당 파일은 읽지도, AI에 보내지도 않습니다.',
   input_folders: '내 컴퓨터 설정의 "자료 폴더" 바로 아래에서 어떤 폴더가 어떤 자료인지 연결합니다. 실제 폴더 이름이 다르면 여기서 맞춰 주세요.',
   proof_folders: '위 역할 폴더의 "회사 자료" 하위 폴더를 지정합니다. 이 폴더에 넣은 파일은 별도 검증 없이 원본 증빙으로 바로 인정합니다.',
   evaluation_links: '공고의 평가 항목에 이 키워드가 있으면, 해당하는 회사 자료 묶음을 근거로 연결합니다.',
+}
+
+/** 역할 폴더 칸 아래에 한 줄로 붙는 설명: 이 폴더에 무엇을 두고 어디에 쓰이는지 */
+export const ROLE_HINT: Record<string, string> = {
+  sample_notices: '회사가 실제로 입찰했던 공고 묶음을 둡니다. AI가 판단할 때 참고 사례로 씁니다.',
+  past_proposals: '작성을 마친 제안서 가운데 AI가 판단할 때 참고할 제안서를 둡니다.',
+  company_records: '실적 · 증빙 · 인력 자료와 교육 과정 같은 사내 자료를 둡니다.',
+  past_results: '지난 제안서로 받은 평가 결과와 피드백을 둡니다.',
+  target_notices: '공고 검색에서 내려받은 공고가 저장되는 곳입니다. 하위 폴더 하나를 공고 하나로 보고 분석합니다.',
 }
 
 const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
