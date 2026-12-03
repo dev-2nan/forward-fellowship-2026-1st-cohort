@@ -526,7 +526,7 @@ def team_setting_fields(saved: WorkspaceSettings, current: Rules, defaults: Rule
               "(부적합 → 비권장, 일부 적합 → 조건부 권장).", "text_list", NEXT_ANALYSIS_LLM, list_mode="replace_all"),
         field("judgment_memo", "판단 기준 메모", "AI가 판단할 때 추가로 참고할 기준을 적는다. 비워 두면 기본 기준으로 판단한다.", "long_text", NEXT_ANALYSIS_LLM,
               max_length=defaults.judgment.judgment_memo_max_chars),
-        field("similar_performance_years", "유사 실적 기간 (년)", "공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 본다.",
+        field("similar_performance_years", "유사 실적 기간 (년)", "공고 기준일로부터 최근 몇 년 안에 끝난 실적까지 유사 실적으로 본다.",
               "number", NEXT_ANALYSIS, minimum=1),
         field("company_name", "회사 이름", "원본 증빙(실적증명서·인증서)의 보유자가 이 회사인지 확인할 때 쓴다.",
               "text", REREAD_FILES),
