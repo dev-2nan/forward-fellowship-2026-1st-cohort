@@ -200,7 +200,7 @@ export function RecordLog({
   )
 }
 
-/** 체크 칸. 고르면 주황으로 채운다(NoticeLog 와 같은 선택 문법) */
+/** 체크 칸. 고르면 파랑으로 채운다(NoticeLog 와 같은 선택 문법) */
 function CheckBox({ checked, mixed = false }: { checked: boolean; mixed?: boolean }) {
   const on = checked || mixed
   return (

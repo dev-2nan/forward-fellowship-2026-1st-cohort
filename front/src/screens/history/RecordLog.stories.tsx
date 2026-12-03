@@ -23,7 +23,7 @@ const record = (id: string, at: string, extra: Partial<RecordSummary>): RecordSu
   ...extra,
 })
 
-/** 백엔드 상태 다섯 가지: 실행 중(주황 회전) · 사람 판단 대기 · 검토 완료 · 오류(빨강 경고) · 대기(분석 시작 전이라 열 수 없음). */
+/** 백엔드 상태 다섯 가지: 실행 중(파랑 회전) · 사람 판단 대기 · 검토 완료 · 오류(빨강 경고) · 대기(분석 시작 전이라 열 수 없음). */
 export const 여러_상태: Story = {
   args: {
     list: [

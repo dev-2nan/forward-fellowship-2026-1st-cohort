@@ -32,7 +32,7 @@ function Box({ checked }: { checked: boolean }) {
   )
 }
 
-/** 폴더 안 공고 묶음 체크 목록. NoticeLog · RecordLog 와 같은 선택 문법(track-soft + 1px 안쪽 주황 윤곽 + 2px 안쪽 잉크 포커스)을 쓴다. */
+/** 폴더 안 공고 묶음 체크 목록. NoticeLog · RecordLog 와 같은 선택 문법(track-soft + 1px 안쪽 파랑 윤곽 + 2px 안쪽 잉크 포커스)을 쓴다. */
 export function FolderGroupList({ groups, prefix = '', selected, disabled = false, onToggle }: Props) {
   return (
     <ul className="relative min-h-0 flex-1 overflow-y-auto border border-rule bg-sheet">

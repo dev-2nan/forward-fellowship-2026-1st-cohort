@@ -34,7 +34,7 @@ const COLS = 'grid grid-cols-[20px_176px_minmax(0,1fr)_112px] items-center gap-x
 const BODY_COLS = 'grid grid-cols-[176px_minmax(0,1fr)_112px] items-center gap-x-4'
 
 /** 공고 목록. 판정 기록(JudgeLog)과 같은 줄 문법: R번호 자리에 공고번호(고정폭), 판정 도장 자리에 마감까지 남은 날(고정폭).
- *  줄 전체가 버튼이다. 체크 · 고름은 주황(선택)으로, 마감 임박은 글자로 드러낸다. */
+ *  줄 전체가 버튼이다. 체크 · 고름은 파랑(선택)으로, 마감 임박은 글자로 드러낸다. */
 export function NoticeLog({
   items,
   mode,
@@ -162,7 +162,7 @@ export function NoticeLog({
   )
 }
 
-/** 체크 칸(여러 건) 또는 선택 원(한 건). 고르면 주황으로 채운다 */
+/** 체크 칸(여러 건) 또는 선택 원(한 건). 고르면 파랑으로 채운다 */
 function Mark({ mode, on, disabled = false }: { mode: 'check' | 'pick'; on: boolean; disabled?: boolean }) {
   if (mode === 'pick')
     return (

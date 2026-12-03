@@ -49,7 +49,7 @@ export function JudgeLog({ tabs, tab, onTab, groups, selectedKey, onSelect, numb
                   type="button"
                   aria-pressed={on}
                   onClick={() => onSelect(r.key)}
-                  // 선택: 주황 바림 + 1px 안쪽 주황 윤곽. 포커스: 2px 잉크 윤곽(NoticeLog 와 같다)
+                  // 선택: 파랑 바림 + 1px 안쪽 파랑 윤곽. 포커스: 2px 잉크 윤곽(NoticeLog 와 같다)
                   className={`${cols} w-full cursor-pointer border-b border-rule px-4 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
                     on ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
                   }`}

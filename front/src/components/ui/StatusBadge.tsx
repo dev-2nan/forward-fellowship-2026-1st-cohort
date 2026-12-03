@@ -1,15 +1,16 @@
 import { CircleCheck, CircleHelp, CircleMinus, CircleX, type LucideIcon } from 'lucide-react'
 import { VERDICT_LABEL, type Verdict } from '../../data/types'
 
-/** 도장의 색조. 판정 상태색 넷(ok · fail · check · missing)과 중립(plain).
+/** 도장의 색조. 판정 상태색 넷(ok · fail · check · missing), 조건이 붙은 충족(조건부 권장 · 일부 적합 · 충족·미증명) cond, 중립(plain).
  *  plain: 판정 결과도, 자료 없음도 아닌 상태(예: 백엔드 요구 상태의 "제출 준비", "해당 없음"). 회색 실선이라 점선(없음)과 구분된다 */
-export type BadgeTone = 'ok' | 'fail' | 'check' | 'missing' | 'plain'
+export type BadgeTone = 'ok' | 'fail' | 'check' | 'cond' | 'missing' | 'plain'
 
 /* 인쇄 서식처럼: 흰 칸 + 상태색 테두리와 글자. 자료 없음만 점선, 부적합만 바탕을 채운다. */
 const STYLE: Record<BadgeTone, string> = {
   ok: 'border-ok text-ok',
   fail: 'border-fail text-fail bg-fail-soft',
   check: 'border-check text-check',
+  cond: 'border-cond text-cond',
   missing: 'border-missing border-dashed text-missing',
   plain: 'border-missing text-missing',
 }

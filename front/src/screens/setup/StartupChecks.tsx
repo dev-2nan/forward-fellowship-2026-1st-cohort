@@ -19,7 +19,7 @@ type Props = {
 }
 
 /** 처음 실행 확인 넷(LLM 로그인 → 자료 폴더 → 팀 설정 → 회사 자료 기초 정리)을 세로 진행 노선으로 그린다.
- *  노선 문법은 TrackBar 와 같다: 지나온 길과 현재 위치만 주황, 앞으로 갈 곳은 ink/45 윤곽 점과 ink/20 선, 현재 단계 이름은 track-ink.
+ *  노선 문법은 TrackBar 와 같다: 지나온 길과 현재 위치만 파랑, 앞으로 갈 곳은 ink/45 윤곽 점과 ink/20 선, 현재 단계 이름은 track-ink.
  *  각 줄의 상태 글자(됨 · 할 일 · 대기)는 판정이 아니므로 상태색 · 도장을 쓰지 않는다(DESIGN.md 두 체계 Rule).
  *  이름과 설명은 백엔드가 주는 한글 그대로. 순서는 백엔드가 정한다(workflows.startup_status): 0 로그인, 3 기초 정리. */
 export function StartupChecks({ view, waitingLogin, onLogin, onLogout, onCheck, onTeam, onRebuild }: Props) {

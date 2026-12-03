@@ -34,7 +34,7 @@ const GROUPS: { title: string; note: string; items: Swatch[] }[] = [
   },
   {
     title: '추적',
-    note: '주황은 추적에만 쓴다: 진행 노선, 현재 위치, 선택한 줄. 판정 상태에는 쓰지 않는다.',
+    note: '파랑은 추적에만 쓴다: 진행 노선, 현재 위치, 선택한 줄. 판정 상태에는 쓰지 않는다.',
     items: [
       { token: 'track', use: '진행 노선, 점, 처리 진행 막대, 포커스' },
       { token: 'track-ink', use: '현재 단계 이름, 선택한 R번호' },

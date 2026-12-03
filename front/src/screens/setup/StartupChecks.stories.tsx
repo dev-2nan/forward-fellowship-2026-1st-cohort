@@ -70,7 +70,7 @@ export const Claude_Code_없음: Story = {
   },
 }
 
-/** 앞의 셋이 다 됨: 기초 정리가 돈다(주황 회전 = 처리 진행). */
+/** 앞의 셋이 다 됨: 기초 정리가 돈다(파랑 회전 = 처리 진행). */
 export const 기초_정리_중: Story = {
   args: {
     view: view(
@@ -86,7 +86,7 @@ export const 기초_정리_중: Story = {
   },
 }
 
-/** 네 가지가 다 됨: 노선이 끝까지 주황. */
+/** 네 가지가 다 됨: 노선이 끝까지 파랑. */
 export const 준비_완료: Story = {
   args: {
     view: view([

@@ -4,6 +4,7 @@ const TONE = {
   ok: 'text-ok',
   check: 'text-check',
   missing: 'text-missing',
+  diff: 'text-diff',
   plain: 'text-ink-2',
   dim: 'text-ink-3',
 } as const
