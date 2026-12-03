@@ -2,7 +2,7 @@ import type { Step } from '../app/steps'
 
 type Props = { steps: readonly Step[] }
 
-/** 공고 한 건의 5단계 추적. 주황은 지나온 길과 현재 위치에만 쓴다. 단계 상태는 stepsAt()이 만든다.
+/** 공고 한 건의 5단계 추적. 파랑은 지나온 길과 현재 위치에만 쓴다. 단계 상태는 stepsAt()이 만든다.
  *  판정이 난 단계(4 적합 판정)는 이름 옆에 작은 판정 도장(badge)을 붙인다. */
 export function TrackBar({ steps }: Props) {
   return (
@@ -53,7 +53,7 @@ export function TrackBar({ steps }: Props) {
               <span className={`shrink-0 text-body-sm font-semibold ${current ? 'text-track-ink' : reached ? 'text-ink' : skipped ? 'text-ink-3' : 'text-ink-2'}`}>
                 {step.label}
               </span>
-              {/* 4단계의 판정 도장. 판정 상태색은 도장에만 쓰고 노선(주황)과 섞지 않는다 */}
+              {/* 4단계의 판정 도장. 판정 상태색은 도장에만 쓰고 노선(파랑)과 섞지 않는다 */}
               {step.badge && <span className="shrink-0">{step.badge}</span>}
               {(step.time || step.note) && (
                 <span

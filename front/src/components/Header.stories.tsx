@@ -41,7 +41,7 @@ export const 운송장_칸: Story = {
   ),
 }
 
-/** 현재 단계는 주황 노선이 멈추는 곳과 단계 이름 색으로만 보여 준다. */
+/** 현재 단계는 파랑 노선이 멈추는 곳과 단계 이름 색으로만 보여 준다. */
 export const 진행_노선_단계별: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
@@ -54,7 +54,7 @@ export const 진행_노선_단계별: Story = {
   ),
 }
 
-/** 판정이 난 단계(4 적합 판정)는 이름 옆에 작은 판정 도장을 붙인다(StepFrame badges). 노선의 주황과 판정 상태색은 섞지 않는다. */
+/** 판정이 난 단계(4 적합 판정)는 이름 옆에 작은 판정 도장을 붙인다(StepFrame badges). 노선의 파랑과 판정 상태색은 섞지 않는다. */
 export const 진행_노선_판정_도장: Story = {
   render: () => (
     <div className="bg-head">

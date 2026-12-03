@@ -33,7 +33,7 @@ type Props = {
   embedded?: boolean
 }
 
-/** 3단계 공고 파일 업로드. 끌어 놓을 자리는 실선(점선은 "자료 없음" 전용)이고, 끌어 오는 동안만 주황으로 바뀐다.
+/** 3단계 공고 파일 업로드. 끌어 놓을 자리는 실선(점선은 "자료 없음" 전용)이고, 끌어 오는 동안만 파랑으로 바뀐다.
  *  파일마다 텍스트 추출 결과를 남기고, 읽지 못한 파일은 숨기지 않고 원인을 적는다. */
 export function FileDrop({ files, onFiles, onRemove, disabled = false, embedded = false }: Props) {
   const input = useRef<HTMLInputElement>(null)

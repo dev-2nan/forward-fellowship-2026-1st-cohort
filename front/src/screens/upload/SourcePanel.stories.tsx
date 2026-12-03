@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { SourcePanel } from './SourcePanel'
 
-/* 3단계의 "무엇으로 분석할지" 칸. 골라진 칸(ink 테두리 + 왼쪽 주황 3px)과 안 골라진 칸. */
+/* 3단계의 "무엇으로 분석할지" 칸. 골라진 칸(ink 테두리 + 왼쪽 파랑 3px)과 안 골라진 칸. */
 
 const meta = {
   title: '화면/파일 업로드 · 분석할 칸',

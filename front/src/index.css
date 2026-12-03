@@ -28,37 +28,41 @@
   --text-label--line-height: 1.4;
 
   /* 운송장: 바탕, 칸, 괘선, 잉크 */
-  --color-ground: #f3f4f6;
+  --color-ground: #f2f4f7;
   --color-sheet: #ffffff;
-  --color-field: #f8f9fa;
-  --color-rule: #d9dde3;
-  --color-rule-strong: #9aa1ab;
-  --color-control: #838995; /* 입력칸·보조 버튼·선택 원의 경계. 모든 밝은 면에서 3:1 이상 */
-  --color-ink: #1c2330;
-  --color-ink-2: #4a5363;
-  --color-ink-3: #646b78;
+  --color-field: #f7f9fc;
+  --color-rule: #d6dde7;
+  --color-rule-strong: #9ca7b7;
+  --color-control: #7d8899; /* 입력칸·보조 버튼·선택 원의 경계. 모든 밝은 면에서 3:1 이상 */
+  --color-ink: #162033;
+  --color-ink-2: #425069;
+  --color-ink-3: #5d6a80;
 
   /* 추적: 진행 단계, 현재 위치, 선택, 처리 진행률에만 쓴다 */
-  --color-track: #e8590c;
-  --color-track-ink: #b8460a;
-  --color-track-soft: #fff1e7;
+  --color-track: #2160c4;
+  --color-track-ink: #184a9b;
+  --color-track-soft: #eaf1fc;
 
   /* 판정 상태: 추적색과 섞지 않는다. fail은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용) */
   --color-ok: #1f7a4d;
   --color-fail: #c42b2b;
-  --color-fail-soft: #fde9e9;
-  --color-check: #1d5fb4;
-  --color-missing: #5f6672;
-  --color-missing-soft: #f1f2f4;
+  --color-fail-soft: #fdecec;
+  --color-check: #9a5b00; /* 호박색. 추적 파랑과 구분 */
+  --color-missing: #66707f;
+  --color-missing-soft: #eff1f4;
 
-  /* 앱 바: 화면에서 유일하게 어두운 띠 */
-  --color-band: #1c2330;
-  --color-band-2: #262e3d;
+  /* 값 차이: 다른 자료와 값이 다를 때만. 판정 상태색 · 추적색과 섞지 않는다 */
+  --color-diff: #6d4aa8;
+  --color-diff-soft: #f4f0fa;
+
+  /* 앱 바: 화면에서 유일하게 어두운 띠(짙은 남색) */
+  --color-band: #12284a;
+  --color-band-2: #1e3a66;
   --color-band-ink: #ffffff;
-  --color-band-ink-2: #b3bccb;
+  --color-band-ink-2: #aab9d3;
 
   /* 공고 머리(제목 + 진행 단계): 앱 바(어두움)와 작업 영역(밝음) 사이의 중간 톤 */
-  --color-head: #f0eeea; /* #d9d4cc 40% + 흰색 60%. 주황 노선 3:1, 현재 단계 글자 4.5:1 이상 */
+  --color-head: #eaf0f7; /* 옅은 파랑 회색. 파랑 노선 5.2:1, 현재 단계 글자 4.5:1 이상 */
 
   --radius-xs: 2px;
   --radius-sm: 4px;

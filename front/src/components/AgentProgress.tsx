@@ -21,7 +21,7 @@ type Props = {
   total?: string
 }
 
-/** 에이전트가 처리하는 동안의 화면. 처리 기록이 한 줄씩 쌓이고, 진행 막대는 추적색(주황)으로 그린다.
+/** 에이전트가 처리하는 동안의 화면. 처리 기록이 한 줄씩 쌓이고, 진행 막대는 추적색(파랑)으로 그린다.
  *  지어낸 퍼센트나 예상 시간은 보여 주지 않는다. 셀 수 있는 것(파일, 요건)만 센다. */
 export function AgentProgress({ title, steps, progress, finished = false, total }: Props) {
   const pct = progress ? Math.round((progress.done / Math.max(progress.total, 1)) * 100) : 0

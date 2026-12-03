@@ -78,7 +78,7 @@
   <ul style="margin:0;padding-left:18px;line-height:1.9;color:var(--color-ink-2)">
     <li>흰 운송장 칸 + 1px 괘선 + 칸마다 붙은 라벨</li>
     <li>번호·금액·시각은 고정폭 숫자(JetBrains Mono)</li>
-    <li>주황은 추적 전용, 상태색은 판정 전용</li>
+    <li>파랑은 추적 전용, 상태색은 판정 전용</li>
     <li>어두운 면은 맨 위 앱 바 한 줄뿐</li>
     <li>각진 도장 배지, 그림자 없음, 0~4px 모서리</li>
   </ul>
@@ -90,7 +90,7 @@
   <h2>규칙</h2>
   <p class="lead">모든 화면과 컴포넌트가 지키는 규칙입니다. 판단이 애매하면 여기로 돌아옵니다.</p>
   <div class="rules">
-    <div class="rule-card"><b>추적색 전용</b><p>주황(track, track-ink, track-soft)은 진행 단계, 현재 위치, 선택, 포커스, 처리 진행에만 쓴다. 판정 상태, 경고, 장식에는 쓰지 않는다.</p></div>
+    <div class="rule-card"><b>추적색 전용</b><p>파랑(track, track-ink, track-soft)은 진행 단계, 현재 위치, 선택, 포커스, 처리 진행에만 쓴다. 판정 상태, 경고, 장식에는 쓰지 않는다.</p></div>
     <div class="rule-card"><b>두 체계</b><p>상태색은 판정에만 쓰고 추적색과 섞지 않는다. 예외로 fail 빨강은 시스템 오류 줄에도 쓴다(도장 모양은 판정 전용). 상태는 색만으로 구분하지 않는다.</p></div>
     <div class="rule-card"><b>한 줄의 어둠</b><p>어두운 면(band)은 맨 위 앱 바 한 줄뿐이다. 다른 곳에 어두운 띠나 카드를 만들지 않는다.</p></div>
     <div class="rule-card"><b>하나의 머리</b><p>운송장 칸과 진행 노선은 head 면 하나를 공유하고, 칸 나눔은 ink/20 괘선으로만 한다.</p></div>
@@ -122,17 +122,20 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="color">
   <div class="kind">파운데이션</div>
   <h2>색상</h2>
-  <p class="lead">남흑 잉크와 회백색 서식 위에, 추적용 주황 하나와 판정용 상태색 네 개가 분리되어 놓인다. 견본의 숫자는 흰색 또는 잉크 글자와의 명도 대비다.</p>
+  <p class="lead">짙은 남색 앱 바와 회청색 서식 위에, 추적용 파랑 하나, 판정용 상태색 네 개, 값 차이용 보라 하나가 분리되어 놓인다. 견본의 숫자는 흰색 또는 잉크 글자와의 명도 대비다.</p>
   <h3>면과 잉크 · 위에서 아래로 명도가 내려간다: 앱 바 → 공고 머리 → 작업 영역 위 흰 칸</h3>
   <div class="swatches" data-sw="band:앱 바|head:공고 머리 (운송장 칸 + 진행 노선)|ground:작업 영역 바탕|sheet:흰 칸, 배지·칩 바탕|field:표 머리, 판정 이유 칸|rule:1px 괘선|rule-strong:구분 막대, 스크롤바|control:버튼·입력칸 경계 (3:1 이상)|ink:본문, 주요 버튼|ink-2:보조 글자, 칸 라벨|ink-3:시각, 출처 위치"></div>
   <h3>추적 · 진행 단계, 현재 위치, 선택에만</h3>
   <div class="swatches" data-sw="track:진행 노선, 점, 포커스, 처리 진행 막대|track-ink:현재 단계 이름, 선택한 R번호|track-soft:선택한 줄·후보 바탕"></div>
   <h3>판정 상태 · 에이전트 판정 결과에만 (fail은 시스템 오류 줄에도)</h3>
-  <div class="swatches" data-sw="ok:적합|fail:부적합, 시스템 오류|fail-soft:부적합 도장·오류 줄 바탕|check:확인 필요 (보라 아님)|missing:자료 없음 (점선)|missing-soft:출처 없음 칩, 빈 상태 바탕"></div>
+  <div class="swatches" data-sw="ok:적합|fail:부적합, 시스템 오류|fail-soft:부적합 도장·오류 줄 바탕|check:확인 필요 (호박색)|missing:자료 없음 (점선)|missing-soft:출처 없음 칩, 빈 상태 바탕"></div>
+  <h3>값 차이 · "다른 자료와 값 차이"에만</h3>
+  <div class="swatches" data-sw="diff:값 차이 머리 줄, 카드에 쓴 값의 왼쪽 선|diff-soft:카드에 쓴 값 바탕"></div>
   <table class="spec"><thead><tr><th>토큰</th><th>값</th><th>Tailwind 예</th></tr></thead><tbody>
-    <tr><td>--color-head</td><td class="v">#f0eeea</td><td class="tw">bg-head</td></tr>
-    <tr><td>--color-track</td><td class="v">#e8590c</td><td class="tw">bg-track · border-track · ring-track</td></tr>
-    <tr><td>--color-track-ink</td><td class="v">#b8460a</td><td class="tw">text-track-ink</td></tr>
+    <tr><td>--color-head</td><td class="v">#eaf0f7</td><td class="tw">bg-head</td></tr>
+    <tr><td>--color-track</td><td class="v">#2160c4</td><td class="tw">bg-track · border-track · ring-track</td></tr>
+    <tr><td>--color-track-ink</td><td class="v">#184a9b</td><td class="tw">text-track-ink</td></tr>
+    <tr><td>--color-diff</td><td class="v">#6d4aa8 · soft #f4f0fa</td><td class="tw">text-diff · border-diff · bg-diff-soft</td></tr>
     <tr><td>상태</td><td class="v">ok · fail · check · missing</td><td class="tw">text-ok border-ok · bg-fail-soft</td></tr>
     <tr><td>머리 안 괘선</td><td class="v">ink 20%</td><td class="tw">border-ink/20</td></tr>
   </tbody></table>
@@ -237,10 +240,10 @@ import { SourceChip } from '../components/SourceChip'
   <ul style="margin:14px 0 0;padding-left:18px;line-height:1.9;color:var(--color-ink-2)">
     <li>상태는 색 + 아이콘 + 글자로 표시한다</li>
     <li>모든 동작은 키보드로 가능. 판정 기록 줄은 Enter·Space로 고르고, 후보는 방향키로 고른다(같은 이름의 radio)</li>
-    <li>포커스는 2px 주황 윤곽, 2px 띄움. 판정 기록 줄만 선택(주황)과 구분되도록 2px 잉크 윤곽을 안쪽에 그린다</li>
+    <li>포커스는 2px 파랑 윤곽, 2px 띄움. 판정 기록 줄만 선택(파랑)과 구분되도록 2px 잉크 윤곽을 안쪽에 그린다</li>
     <li>조작 요소 경계(보조 버튼, 입력칸)는 control로 그려 3:1을 넘긴다. rule-strong(2.61:1)은 경계로 쓰지 않는다</li>
     <li>처리 중 회전 아이콘은 움직임 줄이기 설정에서 멈춘다. 진행은 글자("요건 5 / 9")로도 전달된다</li>
-    <li>공고 머리 배경을 더 진하게 바꾸면 주황 대비가 무너지니 다시 계산한다</li>
+    <li>공고 머리 배경을 더 진하게 바꾸면 파랑 대비가 무너지니 다시 계산한다</li>
   </ul>
 </section>
 
@@ -319,7 +322,7 @@ import { SourceChip } from '../components/SourceChip'
 &lt;StatusBadge tone="plain" label="제출 준비" icon={ClipboardList} /&gt;   // tone: ok | fail | check | missing | plain</pre>
   <div class="dd">
     <div><div class="dd-show"><span class="badge check"><svg class="i" data-i="check"></svg>확인 필요</span><span class="badge fail"><svg class="i" data-i="fail"></svg>부적합</span></div><div class="dd-text"><b>이렇게</b>색, 아이콘, 글자를 항상 함께.</div></div>
-    <div class="no"><div class="dd-show"><span style="width:10px;height:10px;border-radius:50%;background:var(--color-check)"></span><span style="width:10px;height:10px;border-radius:50%;background:var(--color-fail)"></span><span class="badge" style="border-color:var(--color-track);color:var(--color-track-ink)">주의</span></div><div class="dd-text"><b>이렇게 하지 않기</b>색 점만으로 상태를 표시하지 않는다. 주황으로 상태를 만들지 않는다.</div></div>
+    <div class="no"><div class="dd-show"><span style="width:10px;height:10px;border-radius:50%;background:var(--color-check)"></span><span style="width:10px;height:10px;border-radius:50%;background:var(--color-fail)"></span><span class="badge" style="border-color:var(--color-track);color:var(--color-track-ink)">주의</span></div><div class="dd-text"><b>이렇게 하지 않기</b>색 점만으로 상태를 표시하지 않는다. 파랑으로 상태를 만들지 않는다.</div></div>
   </div>
 </section>
 
@@ -377,7 +380,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="dot">
   <div class="kind">원자 · TrackBar 안</div>
   <h2>TrackDot</h2>
-  <p class="lead">진행 노선의 점. 지나온 단계와 현재 단계는 주황으로 채우고, 남은 단계는 윤곽만.</p>
+  <p class="lead">진행 노선의 점. 지나온 단계와 현재 단계는 파랑으로 채우고, 남은 단계는 윤곽만.</p>
   <div class="canvas head"><div class="row"><div class="item"><span class="dot on"></span><span class="cap">done · current</span></div><div class="item"><span class="dot"></span><span class="cap">waiting</span></div></div></div>
   <table class="spec"><tbody><tr><td>크기</td><td class="v">14px · 테두리 2px</td><td>채움 track / 윤곽 ink/45</td></tr></tbody></table>
 </section>
@@ -434,7 +437,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="step">
   <div class="kind">분자 · TrackDot + 단계 이름 + 시각</div>
   <h2>TrackStep</h2>
-  <p class="lead">진행 노선의 한 칸. 현재 단계는 주황 노선이 거기서 멈추는 것과 단계 이름 색(track-ink)으로만 표시한다. 별도 면을 씌우지 않는다.</p>
+  <p class="lead">진행 노선의 한 칸. 현재 단계는 파랑 노선이 거기서 멈추는 것과 단계 이름 색(track-ink)으로만 표시한다. 별도 면을 씌우지 않는다.</p>
   <div class="canvas head flush"><div class="track" style="grid-template-columns:repeat(3,1fr);border-bottom:0">
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>3</em><span>파일 업로드</span></div><div class="meta"><span class="mono">10-28 14:02</span>파일 3개</div></div>
     <div class="step current"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r off"></span></div><div class="name"><em>4</em><span>적합 판정</span></div><div class="meta"><span class="mono">10-28 14:05</span>근거 확인 중</div></div>
@@ -447,7 +450,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="row">
   <div class="kind">분자 · R번호 + 요건 + StatusBadge + SourceChip</div>
   <h2>RequirementRow</h2>
-  <p class="lead">판정 기록 한 줄. 선택한 줄은 track-soft 바탕 + 1px 안쪽 주황 윤곽 + R번호 track-ink. 한쪽 막대 강조는 쓰지 않는다. 키보드 포커스는 2px 잉크 윤곽이라 선택과 겹쳐도 구분된다.</p>
+  <p class="lead">판정 기록 한 줄. 선택한 줄은 track-soft 바탕 + 1px 안쪽 파랑 윤곽 + R번호 track-ink. 한쪽 막대 강조는 쓰지 않는다. 키보드 포커스는 2px 잉크 윤곽이라 선택과 겹쳐도 구분된다.</p>
   <div class="canvas flush"><div class="log">
     <div class="log-cols log-row"><span class="id">R-03</span><span class="t">신용평가등급 확인서 (정량평가 10점)</span><span class="cv">제공 자료에 없음</span><span class="vd"><span class="badge sm missing"><svg class="i" data-i="missing"></svg>자료 없음</span><small>근거 1건</small></span><span><span class="chip"><span class="ftag">HWP</span><span class="file">입찰공고문</span><span class="at">4-1 9번</span></span></span></div>
     <div class="log-cols log-row is-hover"><span class="id">R-06</span><span class="t">총 30시간 이상 프로그램 기획 및 운영</span><span class="cv">보유 커리큘럼 최대 18시간</span><span class="vd"><span class="badge sm fail"><svg class="i" data-i="fail"></svg>부적합</span><small>근거 2건</small></span><span><span class="chip"><span class="ftag">HWPX</span><span class="file">제안요청서</span><span class="at">세부 과업 나</span></span></span></div>
@@ -576,7 +579,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="noticelog">
   <div class="kind">유기체 · src/components/NoticeLog.tsx</div>
   <h2>NoticeLog</h2>
-  <p class="lead">1·2단계 공고 목록. 판정 기록과 같은 줄 문법으로, R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날. 1단계는 체크 칸(여러 건), 2단계는 선택 원(한 건). 고른 줄은 track-soft 바탕 + 1px 안쪽 주황 윤곽. 아래 공고는 2026-11-30 나라장터에서 찾은 실제 공고(예시)다.</p>
+  <p class="lead">1·2단계 공고 목록. 판정 기록과 같은 줄 문법으로, R번호 자리에 공고번호, 도장 자리에 마감까지 남은 날. 1단계는 체크 칸(여러 건), 2단계는 선택 원(한 건). 고른 줄은 track-soft 바탕 + 1px 안쪽 파랑 윤곽. 아래 공고는 2026-11-30 나라장터에서 찾은 실제 공고(예시)다.</p>
   <div class="canvas flush"><div class="log">
     <div class="log-cols log-head" style="grid-template-columns:20px 176px minmax(0,1fr) 112px"><span></span><span>공고번호</span><span>공고명 · 공고기관</span><span>입찰 마감</span></div>
     <div class="log-cols log-row sel" style="grid-template-columns:20px 176px minmax(0,1fr) 112px"><span>☑</span><span class="id">R26BK01865066-000</span><span class="t">【2026년 AID지원사업】AI전공 공통 교육과정 개발 입찰공고<br><small>유한대학 산학협력단 · 용역 · 키워드 AI 교육</small></span><span class="mono">D-15<br><small>2026-12-15 13:00</small></span></div>
@@ -627,27 +630,27 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="cdiff">
   <div class="kind">유기체 · src/components/CardDifferences.tsx</div>
   <h2>CardDifferences</h2>
-  <p class="lead">회사 카드의 "다른 자료와 값 차이". 항목 이름은 왼쪽 열, 값은 오른쪽에 한 줄씩. 카드에 쓴 값은 ground 바탕과 굵은 글자(범례 "카드에 쓴 값"), 다른 자료의 값은 보통 글자. 값마다 바로 아래 줄에 출처(파일 이름 · 짧은 위치). 차이 종류("표기 차이")는 머리 줄과 겹쳐 쓰지 않는다. 4단계 판정 근거와 5단계 활용 정보가 같이 쓴다. 값은 실제 분석 기록의 인력 카드이고 이름은 예시다.</p>
+  <p class="lead">회사 카드의 "다른 자료와 값 차이". 항목 이름은 왼쪽 열, 값은 오른쪽에 한 줄씩. 카드에 쓴 값은 diff-soft 바탕 · 왼쪽 3px diff 선과 굵은 글자(범례 "카드에 쓴 값"), 다른 자료의 값은 보통 글자. 값마다 바로 아래 줄에 출처(파일 이름 · 짧은 위치). 차이 종류("표기 차이")는 머리 줄과 겹쳐 쓰지 않는다. 4단계 판정 근거와 5단계 활용 정보가 같이 쓴다. 값은 실제 분석 기록의 인력 카드이고 이름은 예시다.</p>
   <div class="canvas sheet" style="max-width:520px;font-size:12px">
-    <div style="display:flex;align-items:center;gap:6px"><b style="color:var(--color-check)">! 다른 자료와 값 차이</b><span style="margin-left:auto;font-size:11px;color:var(--color-ink-3)"><i style="display:inline-block;width:10px;height:10px;border:1px solid var(--color-rule);background:var(--color-ground);border-radius:2px;margin-right:4px"></i>카드에 쓴 값</span></div>
+    <div style="display:flex;align-items:center;gap:6px"><b style="color:var(--color-diff)">! 다른 자료와 값 차이</b><span style="margin-left:auto;font-size:11px;color:var(--color-ink-3)"><i style="display:inline-block;width:10px;height:10px;border-left:3px solid var(--color-diff);background:var(--color-diff-soft);border-radius:2px;margin-right:4px"></i>카드에 쓴 값</span></div>
     <div style="display:grid;grid-template-columns:4.5rem 1fr;gap:0 8px;padding:4px 0">
       <b style="color:var(--color-ink-2)">소속</b>
       <div>
-        <div style="background:var(--color-ground);border-radius:2px;padding:2px 6px"><b>회사 예시</b><div style="font-size:11px;color:var(--color-ink-3)">연구기관 제안서(예시) · 표 37</div></div>
-        <div style="padding:2px 6px;color:var(--color-ink-2)">회사 예시 교육연구소(R&amp;D) 책임연구원<div style="font-size:11px;color:var(--color-ink-3)">대학 제안서(예시) · 표 40</div></div>
-        <div style="padding:2px 6px;color:var(--color-ink-2)">회사 예시 교육연구소 책임연구원<div style="font-size:11px;color:var(--color-ink-3)">인력 예시 A 이력서 · 1쪽 표 1</div></div>
+        <div style="background:var(--color-diff-soft);border-left:3px solid var(--color-diff);border-radius:2px;padding:2px 6px"><b>회사 예시</b><div style="font-size:11px;color:var(--color-ink-3)">연구기관 제안서(예시) · 표 37</div></div>
+        <div style="padding:2px 6px;border-left:3px solid transparent;color:var(--color-ink-2)">회사 예시 교육연구소(R&amp;D) 책임연구원<div style="font-size:11px;color:var(--color-ink-3)">대학 제안서(예시) · 표 40</div></div>
+        <div style="padding:2px 6px;border-left:3px solid transparent;color:var(--color-ink-2)">회사 예시 교육연구소 책임연구원<div style="font-size:11px;color:var(--color-ink-3)">인력 예시 A 이력서 · 1쪽 표 1</div></div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:4.5rem 1fr;gap:0 8px;padding:4px 0;border-top:1px solid var(--color-rule)">
       <b style="color:var(--color-ink-2)">근무 유형</b>
       <div>
-        <div style="background:var(--color-ground);border-radius:2px;padding:2px 6px"><b>상근</b><div style="font-size:11px;color:var(--color-ink-3)">연구기관 제안서(예시) · 표 28</div></div>
-        <div style="padding:2px 6px;color:var(--color-ink-2)">정규<div style="font-size:11px;color:var(--color-ink-3)">대학 제안서(예시) · 표 40</div></div>
+        <div style="background:var(--color-diff-soft);border-left:3px solid var(--color-diff);border-radius:2px;padding:2px 6px"><b>상근</b><div style="font-size:11px;color:var(--color-ink-3)">연구기관 제안서(예시) · 표 28</div></div>
+        <div style="padding:2px 6px;border-left:3px solid transparent;color:var(--color-ink-2)">정규<div style="font-size:11px;color:var(--color-ink-3)">대학 제안서(예시) · 표 40</div></div>
       </div>
     </div>
   </div>
   <table class="spec"><tbody>
-    <tr><td>카드에 쓴 값</td><td class="v">ground 바탕 · 12px 600 ink</td><td>상태색 바탕을 쓰지 않는다. 범례 글자로도 알린다</td></tr>
+    <tr><td>카드에 쓴 값</td><td class="v">diff-soft 바탕 · 왼쪽 3px diff 선 · 12px 600 ink</td><td>판정 상태색을 쓰지 않는다. 범례 글자로도 알린다. 인쇄에서 바탕이 빠져도 선이 남는다</td></tr>
     <tr><td>다른 자료의 값</td><td class="v">12px ink-2</td><td>같은 항목의 다른 값이 여럿이면 한 항목 아래에 쌓는다</td></tr>
     <tr><td>출처</td><td class="v">11px ink-3 · 말줄임</td><td>파일 이름(확장자 없이) · 짧은 위치. 전체 경로 · 위치는 마우스를 올리면</td></tr>
   </tbody></table>
@@ -680,7 +683,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="recordlog">
   <div class="kind">유기체 · src/screens/history/RecordLog.tsx</div>
   <h2>RecordLog</h2>
-  <p class="lead">분석 기록 목록(#/history). 판정 기록 · 공고 목록과 같은 줄 문법. 상태는 백엔드 글자 그대로이고 실행 중만 주황 회전, 오류만 fail. 줄 높이 64px로 맞춘다. 줄을 누르면 그 기록이 와 있는 단계(처리 중 · 4단계 · 5단계)로 열고, 왼쪽 체크박스(다중 선택)와 오른쪽 단건 삭제 버튼 · 확인 팝업(DeleteConfirmDialog)으로 불필요한 기록을 삭제한다(실행 중 기록은 비활성). 아래 시각 · 걸린 시간은 예시.</p>
+  <p class="lead">분석 기록 목록(#/history). 판정 기록 · 공고 목록과 같은 줄 문법. 상태는 백엔드 글자 그대로이고 실행 중만 파랑 회전, 오류만 fail. 줄 높이 64px로 맞춘다. 줄을 누르면 그 기록이 와 있는 단계(처리 중 · 4단계 · 5단계)로 열고, 왼쪽 체크박스(다중 선택)와 오른쪽 단건 삭제 버튼 · 확인 팝업(DeleteConfirmDialog)으로 불필요한 기록을 삭제한다(실행 중 기록은 비활성). 아래 시각 · 걸린 시간은 예시.</p>
   <div class="canvas flush"><div class="log">
     <div class="log-cols log-head" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span>넣은 시각</span><span>공고 · 파일</span><span>상태</span><span>자동 판정</span><span>최종 판정</span><span>걸린 시간</span></div>
     <div class="log-cols log-row" style="grid-template-columns:104px minmax(0,1fr) 128px 128px 128px 88px"><span class="mono">12-01 13:35</span><span class="t">2027년 직업교육훈련 시스템 운영 프로그램 관리용역</span><span>사람 판단 대기</span><span><span class="badge sm fail"><svg class="i" data-i="fail"></svg>비권장</span></span><span>저장 전</span><span class="mono">3분 34초</span></div>
@@ -693,7 +696,7 @@ import { SourceChip } from '../components/SourceChip'
 <section class="sec" id="filedrop">
   <div class="kind">유기체 · src/components/FileDrop.tsx</div>
   <h2>FileDrop</h2>
-  <p class="lead">3단계 공고 파일 업로드. 놓을 자리는 실선(점선은 "없음" 전용)이고, 끌어 오는 동안만 주황으로 바뀐다. 읽지 못한 파일은 숨기지 않고 원인과 할 일을 적는다.</p>
+  <p class="lead">3단계 공고 파일 업로드. 놓을 자리는 실선(점선은 "없음" 전용)이고, 끌어 오는 동안만 파랑으로 바뀐다. 읽지 못한 파일은 숨기지 않고 원인과 할 일을 적는다.</p>
   <div class="canvas"><div class="fd">
     <div class="fd-zone"><svg class="i" data-i="upload" style="width:20px;height:20px;color:var(--color-ink-2)"></svg><b>입찰공고문 · 제안요청서 · 제출서식을 끌어 놓으세요</b><div class="fmts">받는 형식 <span class="ftag solo">HWP</span><span class="ftag solo">HWPX</span><span class="ftag solo">PDF</span><span class="ftag solo">DOCX</span><span class="ftag solo">XLSX</span><span class="ftag solo">TXT</span></div><button class="btn btn-secondary">파일 고르기</button></div>
     <div class="fd-row"><span class="ftag solo">HWP</span><span>입찰공고문(유의서 포함).hwp</span><span class="sz">412KB</span><span class="st"><svg class="i" data-i="done"></svg>요건 5건 추출</span></div>
@@ -788,8 +791,8 @@ function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05
 document.querySelectorAll('[data-sw]').forEach(function (box) {
   box.innerHTML = box.dataset.sw.split('|').map(function (pair) {
     var p = pair.split(':'), name = p[0], use = p[1], hex = v(name);
-    var onWhite = ratio(hex, '#ffffff'), onInk = ratio(hex, '#1c2330');
-    var fg = onWhite >= onInk ? '#ffffff' : '#1c2330';
+    var onWhite = ratio(hex, '#ffffff'), onInk = ratio(hex, '#162033');
+    var fg = onWhite >= onInk ? '#ffffff' : '#162033';
     return '<div class="sw"><div class="sw-chip" style="background:' + hex + ';color:' + fg + '">Aa ' + Math.max(onWhite, onInk).toFixed(1) + '</div>' +
       '<div class="sw-meta"><b>' + name + '</b><span>' + hex + '</span><p>' + use + '</p></div></div>';
   }).join('');
