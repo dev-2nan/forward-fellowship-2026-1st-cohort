@@ -81,6 +81,7 @@ from .schemas import (
 from .workflows import (
     REFRESH_STAGES,
     EnvironmentBusy,
+    EnvironmentNotReady,
     add_chosen_groups,
     build_environment,
     environment_progress,
@@ -498,6 +499,9 @@ def create_app(
         for record_id in chosen:
             if (record_folder(record_id) / REPORT_FILE).exists():
                 raise HTTPException(409, f"이미 분석한 기록: {record_id} (다시 분석은 /records/{record_id}/again)")
+        local = load_local_settings()
+        if load_environment_info(workspace()) is None and not (local.source_dir and Path(local.source_dir).is_dir()):
+            raise HTTPException(400, "회사 자료 기초 정리를 하지 않아 분석할 수 없음: 설정에서 자료 폴더를 정하고 기초 정리를 마치세요")
         current = rules()
         provider_for = providers(current, request.llm)
         with jobs.lock:
@@ -507,13 +511,15 @@ def create_app(
             jobs.records |= set(chosen)
             cancels = {record_id: threading.Event() for record_id in chosen}
             jobs.cancels.update(cancels)
-        local, folder, user = load_local_settings(), workspace(), current_user()
+        folder, user = workspace(), current_user()
 
         def work() -> None:
             try:
                 run_records(folder, chosen, current, provider_for, lambda event: None, local.source_dir or None,
                             set(request.refresh) & set(REFRESH_STAGES), user=user, max_parallel=local.max_parallel_groups,
                             cancels=cancels)
+            except EnvironmentNotReady:   # 기록마다 진행 알림에 이유가 남았다 (화면은 오류로 보여 줌)
+                pass
             finally:   # 기록마다의 오류는 그 기록의 진행 알림에 남는다
                 with jobs.lock:
                     jobs.records -= set(chosen)
