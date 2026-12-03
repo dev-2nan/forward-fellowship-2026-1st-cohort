@@ -13,7 +13,7 @@
    유사 실적, 활용할 카드. 없는 카드 ID는 쓰지 않고 문제로 남긴다.
 3. 판정 규칙 (코드): config judgment 설명의 규칙. 충족이 증명인지 미증명인지는 근거 카드의 등급으로 코드가 정한다.
    평가 항목은 판정을 바꾸지 않는다. 종류를 못 정했거나 이을 근거 카드가 없는 평가 항목은 기타로 보낸다.
-4. 활용 정보: 근거로 쓰인 카드와 LLM이 고른 카드를 4칸으로 (검증된 문서 → 비검증 문서 → 지난 제안서 → 기본 필수 문서).
+4. 활용 정보: 근거로 쓰인 카드와 LLM이 고른 카드를 6칸으로 (검증된 문서 → 비검증 문서 → 지난 제안서 → 기본 필수 문서 → 추천 인력 → 기타).
 """
 from __future__ import annotations
 
@@ -87,9 +87,10 @@ QUALIFICATION = "자격"
 EVALUATION = "평가"
 OTHER = "기타"
 PRICE, QUANTITATIVE, QUALITATIVE, NOTICE = "가격", "정량", "정성", "안내"
-# 활용 정보 5개 분류 (원래 8가지 분류가 아니라 제안서를 쓸 때 어떻게 쓰는지로 나눔. 분류는 코드가, 선별은 판정 C 안에서)
-BUCKETS = ["검증된 문서", "비검증 문서", "지난 제안서 결과 피드백", "기본 필수 문서", "기타 정보"]
-VERIFIED, UNVERIFIED, FEEDBACK, BASICS, OTHER_INFO = BUCKETS
+# 활용 정보 6개 분류 (원래 8가지 분류가 아니라 제안서를 쓸 때 어떻게 쓰는지로 나눔. 분류는 코드가, 선별은 판정 C 안에서)
+# 기본 필수 문서는 회사 단위 서류(수치·커리큘럼), 추천 인력은 사람별 이력(투입 인력 후보)
+BUCKETS = ["검증된 문서", "비검증 문서", "지난 제안서 결과 피드백", "기본 필수 문서", "추천 인력", "기타 정보"]
+VERIFIED, UNVERIFIED, FEEDBACK, BASICS, STAFF_INFO, OTHER_INFO = BUCKETS
 SIMILAR_REASON = "공고와 비슷한 실적"   # 유사 실적으로 고른 카드의 이유 (LLM이 이유를 주면 뒤에 붙음)
 
 
@@ -123,13 +124,15 @@ class CompanyCards:
             return VERIFIED if card.grade is Grade.ORIGINAL else UNVERIFIED   # 원본 증빙 두 폴더(실적증명, 인증_수상)
         if collection == BID_RESULTS:
             return FEEDBACK
-        if collection in (FIGURES, STAFF, CURRICULA):
+        if collection in (FIGURES, CURRICULA):
             return BASICS
+        if collection == STAFF:
+            return STAFF_INFO
         return OTHER_INFO   # 지난 제안서의 대응 사례 등
 
     def proven(self, card_id: str) -> bool:
-        """충족·증명의 근거가 되는 카드인지 (검증된 문서, 기본 필수 문서)."""
-        return self.bucket(card_id) in (VERIFIED, BASICS)
+        """충족·증명의 근거가 되는 카드인지 (검증된 문서, 기본 필수 문서, 추천 인력)."""
+        return self.bucket(card_id) in (VERIFIED, BASICS, STAFF_INFO)
 
     def label(self, card_id: str) -> str:
         """보고서의 카드 제목줄: 카드 내용만 (분류·등급·출처는 category, origin, card.sources 칸에 따로 있음).
@@ -625,7 +628,7 @@ def useful_info(
     results: list[RequirementResult], similar: list[UsefulCard], picks: list[CardPick], company: CompanyCards,
     evaluations: list[EvaluationItem] | None = None,
 ) -> dict[str, list[UsefulCard]]:
-    """활용 정보 5개 분류 (판정과 상관없이). 이 공고에 이어진 카드만 고른다: 자격 요구·평가 항목의 근거, 같은 이름의
+    """활용 정보 6개 분류 (판정과 상관없이). 이 공고에 이어진 카드만 고른다: 자격 요구·평가 항목의 근거, 같은 이름의
     지난 평가의견, 유사 실적, LLM이 고른 카드(이유와 함께). 분류는 코드가 카드 묶음·등급으로 정한다 (분류 안은 처음 쓰인 순서)."""
     uses: dict[str, UsefulCard] = {}
 

@@ -255,6 +255,19 @@ def login_status(rules, runner: Callable | None = None) -> tuple[bool, str]:
     return False, "Claude Code 로그인 안 됨"
 
 
+def logout(rules, runner: Callable | None = None) -> str:
+    """Claude Code 구독 로그아웃 (`claude auth logout`, 계정을 바꿀 때). 이 컴퓨터의 Claude Code 전체가 로그아웃된다
+    (터미널에서 쓰는 Claude Code도). 돌려주는 값: 설명. 명령이 실패하면 RuntimeError, Claude Code가 없으면 FileNotFoundError."""
+    import subprocess
+
+    completed = (runner or subprocess.run)([rules.llm.claude_code_command, "auth", "logout"],
+                                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()[:200]
+        raise RuntimeError(f"Claude Code 로그아웃 실패: {detail or completed.returncode}")
+    return "Claude Code 로그아웃됨"
+
+
 def ensure_login(rules, echo: Callable[[str], None] = print, runner: Callable | None = None,
                  login_runner: Callable | None = None) -> str:
     """LLM 작업을 시작하기 전에 로그인을 확인하고, 안 됐으면 `claude auth login`(구독 로그인)을 바로 실행한다.

@@ -96,7 +96,14 @@ from .judging.report_text import (
     report_document,
     timing_text,
 )
-from .judging.verdict import BASICS, FEEDBACK, OTHER_INFO, UNVERIFIED, VERIFIED
+from .judging.verdict import (
+    BASICS,
+    FEEDBACK,
+    OTHER_INFO,
+    STAFF_INFO,
+    UNVERIFIED,
+    VERIFIED,
+)
 from .llm_client import ensure_login, is_cached, login_status, make_provider
 from .reading.document_outline import (
     Outline,
@@ -893,7 +900,7 @@ STAGE_DESCRIPTIONS = {
     CODE_CHECK: "코드로 정할 수 있는 요구(원본 증빙, 신용등급 등)를 먼저 판정",
     LLM_JUDGMENT: "LLM이 남은 요구의 충족 여부, 평가 항목, 사업 영역, 유사 실적, 쓸 만한 카드를 판단",
     VERDICT: "판정 규칙으로 권장·조건부 권장·비권장을 정함 (코드)",
-    USEFUL_INFO: "이 공고에 쓸 회사 카드를 5개 분류로 모음",
+    USEFUL_INFO: "이 공고에 쓸 회사 카드를 6개 분류로 모음",
     FINISHED: "보고서 저장",
 }
 
@@ -929,7 +936,8 @@ def values_markdown() -> str:
         (EvaluationType.OTHER, "종류를 못 정했거나 근거 카드와 잇지 못함"), (EvaluationType.NOTICE, "점수 항목이 아닌 안내 줄")])
     lines += table("활용 정보 분류 (report.useful의 키, 이 순서)", "판정과 상관없이 이 공고에 쓸 회사 카드. 프론트의 탭.", [
         (VERIFIED, "실적·인증 가운데 원본 증빙(실적증명·인증_수상 폴더)"), (UNVERIFIED, "실적·인증 가운데 원본 증빙이 없는 것"),
-        (FEEDBACK, "지난 제안서 결과와 평가의견"), (BASICS, "회사 수치(직원 수·신용등급 등), 인력, 커리큘럼"),
+        (FEEDBACK, "지난 제안서 결과와 평가의견"), (BASICS, "회사 수치(직원 수·신용등급 등), 커리큘럼"),
+        (STAFF_INFO, "사람별 이력 (이력서·지난 제안서 인력 표, 투입 인력 후보)"),
         (OTHER_INFO, "그 밖에 쓸 만한 것 (지난 제안서의 대응 사례 등)")])
     lines += table("근거 등급 (카드의 grade, useful[].origin의 ①~④)", "실적·인증 카드의 가장 강한 출처.", [
         (Grade.ORIGINAL, "① 원본 증빙 문서가 있음 (평가 반영 예상)"), (Grade.SUMMARY, "② 원본 없이 실적 정리 엑셀에 있음"),

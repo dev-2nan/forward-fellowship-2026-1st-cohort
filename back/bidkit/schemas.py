@@ -517,7 +517,7 @@ class UsefulCard(Record):
     기록만으로 다시 볼 수 있게 한다."""
     card_id: str
     collection: str                # 카드 묶음 (실적, 인증·수상, 필수 정보 …)
-    category: str                  # 활용 정보 분류 (검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 기타 정보)
+    category: str                  # 활용 정보 분류 (검증된 문서 / 비검증 문서 / 지난 제안서 결과 피드백 / 기본 필수 문서 / 추천 인력 / 기타 정보)
     origin: str                    # 원래 8가지 분류 표시 (예: "① 원본 증빙", "③ 지난 제안서", "⑦ 인적 정보")
     label: str                     # 화면의 카드 제목줄: 카드 내용만 (분류·등급·출처는 category, origin, card.sources에 따로 있음)
     reasons: list[str] = []        # 이 카드를 고른 이유 (예: "R3 근거", "E2 정성 평가 근거", "공고와 비슷한 실적", "AI 추천: …")
@@ -636,7 +636,7 @@ class JudgmentReport(Record):
     quantitative_expected: float | None = None   # 정량 항목 예상 점수 합 (점수를 낸 항목만)
     quantitative_max: float | None = None        # 그 항목들의 배점 합
     similar_performance: list[UsefulCard] = []
-    useful: dict[str, list[UsefulCard]] = {}   # 활용 정보 5개 분류 (판정과 상관없이, 이 공고에 필요한 것만 선별)
+    useful: dict[str, list[UsefulCard]] = {}   # 활용 정보 6개 분류 (판정과 상관없이, 이 공고에 필요한 것만 선별)
     feedback_all: list[UsefulCard] = []        # 결과 피드백 전체 (선별과 따로, 함께 참고하도록)
     judgment_memo: str = ""                    # LLM 판정에 붙인 팀 판단 기준 메모 (없으면 빈칸)
     llm: LLMUsage = LLMUsage()

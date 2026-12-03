@@ -10,7 +10,7 @@ const meta = {
   component: StartupChecks,
   parameters: { layout: 'padded' },
   decorators: [(Story) => <div className="w-[760px]">{Story()}</div>],
-  args: { waitingLogin: false, onLogin: () => {}, onCheck: () => {} },
+  args: { waitingLogin: false, onLogin: () => {}, onLogout: () => {}, onCheck: () => {} },
 } satisfies Meta<typeof StartupChecks>
 
 export default meta

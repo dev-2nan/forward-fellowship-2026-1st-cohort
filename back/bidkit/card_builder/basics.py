@@ -1,4 +1,4 @@
-"""기본 필수 문서 카드: 필수 정보(회사 수치)·커리큘럼(⑤)과 인적 정보(⑦). 활용 정보의 "기본 필수 문서"로 함께 쓰이고,
+"""필수 정보(회사 수치)·커리큘럼(⑤)과 인적 정보(⑦) 카드. 활용 정보에서는 ⑤가 "기본 필수 문서", ⑦이 "추천 인력"이고,
 같은 규칙(사람·항목별로 기준일이 가장 최근인 값을 채택, common.adopt_latest)을 쓴다.
 
 필수 정보·커리큘럼
@@ -6,13 +6,16 @@
 
 인적 정보
 인적 정보 (카테고리 ⑦): 이력서와 지난 제안서 인력 표에서 사람별·항목별 최신값을 채택한다.
+문서 날짜는 본문(표지 날짜, 작성일 등) → 파일명 → 파일의 수정한 날짜 순으로 찾는다 (날짜 없는 이력서도 비교되도록).
+파일명·파일 수정일로 정한 날짜는 늘 믿을 수는 없어 본문 날짜가 있는 문서보다 뒤로 둔다.
+지난 제안서가 이력서 내용에 덧붙여 더 적은 값은 제안서 값을 쓴다.
 """
 from __future__ import annotations
 
 from pathlib import Path
 from typing import NamedTuple
 
-from ..config import Rules
+from ..config import PAST_PROPOSAL, Rules
 from ..reading.block_tools import (
     LABELED_LINE_PATTERN,
     LIST_TABLE,
@@ -66,6 +69,7 @@ from .common import (
     read_each_document,
     same_period,
     shape_rules_for,
+    trusted_date_first,
 )
 
 CURRICULUM_UNDATED = f"{UNDECIDED}: 개정일이 없어 최신판인지 정할 수 없음 (Q07: 개정일 필수)"
@@ -384,11 +388,11 @@ def read_staff_candidates(document: Document, rules: Rules) -> list[StaffCandida
     - 사람마다 한 행인 표(제안서 인력 표): 이름 머리글이 있는 행을 머리글로 보고 그 아래 행마다 한 사람.
     공고·지난 제안서는 표 모양으로 고른다: 앞의 것은 항목 표, 뒤의 것은 목록 표에서만 읽는다.
     이름 칸이 없는 "항목 → 값" 표는, 문서에 그런 표가 하나뿐이면 제목 줄("이력서: 길태오", "표하람 이력서")의 이름을 쓴다.
-    기준일은 문서 기준일이다.
+    기준일은 문서 기준일이다. 문서 안과 파일명에 날짜가 없으면(날짜 없는 이력서) 파일의 수정한 날짜를 쓴다.
     """
     settings = rules.staff
     field_by_label = labels_to_fields(settings.labels.model_dump())
-    as_of = find_document_date(document, rules)
+    as_of = find_document_date(document, rules, file_time=True)
     candidates, nameless = [], []
     shape_rules = shape_rules_for(document, rules)
     outside = count_outside_paragraphs(document.blocks)
@@ -438,8 +442,37 @@ def find_name_in_title(document: Document, rules: Rules) -> Block | None:
     return None
 
 
+def adopt_staff_field(group: list[StaffCandidate], field: str) -> tuple[SourcedValue, list[Difference]]:
+    """한 사람의 항목 하나에서 쓸 값을 고른다.
+
+    1. 문서 안에 적힌 기준일이 가장 최근인 값 (파일명·파일 수정일로 정한 기준일은 늘 믿을 수는 없어 그 뒤. trusted_date_first)
+    2. 단, 지난 제안서의 값이 고른 값을 담고 더 적었으면(이력서 내용에 덧붙여 씀) 그 제안서 값을 쓴다.
+    다른 값들은 표기 차이로 남는다 (한쪽이 다른 쪽을 담는 값은 같은 것으로 봄).
+    """
+    dated = [DatedValue(make_sourced_field(candidate.document, candidate.blocks_by_field, field, keep_text), candidate.as_of)
+             for candidate in group]
+
+    def by_date(item: DatedValue) -> tuple:
+        """믿을 만한 기준일이 최근인 것부터."""
+        return trusted_date_first(item.as_of)
+
+    value, _, differences = adopt_latest(dated, same_or_contained, field, DifferenceKind.WORDING, by_date)
+    chosen = compact(str(value.value or ""))
+    extended = sorted(
+        (item for item, candidate in zip(dated, group)
+         if candidate.document.file.document_type == PAST_PROPOSAL and chosen
+         and chosen in compact(str(item.value.value or "")) and len(compact(str(item.value.value))) > len(chosen)),
+        key=by_date,
+    )
+    if extended:
+        first = extended[0]
+        value, _, differences = adopt_latest(dated, same_or_contained, field, DifferenceKind.WORDING,
+                                             lambda item: (item is not first, *by_date(item)))
+    return value, differences
+
+
 def merge_staff_candidates(candidates: list[StaffCandidate], rules: Rules) -> list[StaffCard]:
-    """같은 이름의 인력 후보를 한 사람의 카드로 합친다. 항목마다 기준일이 가장 최근인 값을 채택한다(Q14, Q22)."""
+    """같은 이름의 인력 후보를 한 사람의 카드로 합친다. 항목마다 쓸 값은 adopt_staff_field로 고른다(Q14, Q22)."""
     by_name: dict[str, list[StaffCandidate]] = {}
     for candidate in candidates:
         by_name.setdefault(compact(candidate.name), []).append(candidate)
@@ -448,14 +481,10 @@ def merge_staff_candidates(candidates: list[StaffCandidate], rules: Rules) -> li
     for group in by_name.values():
         fields, differences = {}, []
         for field in STAFF_FIELDS:
-            value, _, field_differences = adopt_latest(
-                [DatedValue(make_sourced_field(candidate.document, candidate.blocks_by_field, field, keep_text), candidate.as_of)
-                 for candidate in group],
-                same_or_contained, field, DifferenceKind.WORDING,
-            )
+            value, field_differences = adopt_staff_field(group, field)
             fields[field] = value
             differences.extend(field_differences)
-        ordered = sorted(group, key=lambda candidate: latest_first(candidate.as_of))
+        ordered = sorted(group, key=lambda candidate: trusted_date_first(candidate.as_of))
         cards.append(StaffCard(
             card_id=make_stable_id("staff", compact(group[0].name)),
             name=group[0].name,

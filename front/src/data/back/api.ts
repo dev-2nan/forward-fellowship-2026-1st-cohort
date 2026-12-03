@@ -77,6 +77,8 @@ export const startupStatus = () => call<StartupView>('GET', '/startup')
 export const llmStatus = () => call<LoginStatus>('GET', '/llm/status')
 /** 구독 로그인 창을 연다. 끝나면 llmStatus 가 ready 가 된다 */
 export const llmLogin = () => call<Message>('POST', '/llm/login')
+/** Claude Code 로그아웃(계정을 바꿀 때). 이 컴퓨터의 Claude Code 전체가 풀린다. 분석 · 기초 정리가 도는 중이면 409 */
+export const llmLogout = () => call<Message>('POST', '/llm/logout')
 
 // ---------------------------------------------------------------- 설정
 

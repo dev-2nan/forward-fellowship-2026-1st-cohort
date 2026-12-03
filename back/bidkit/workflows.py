@@ -56,6 +56,7 @@ from .judging.records import (
 )
 from .judging.verdict import CompanyCards, find_notice_date, judge_group
 from .llm_client import (
+    CANCEL_CHECK_SECONDS,
     Cancelled,
     LLMProvider,
     current_cancel,
@@ -534,6 +535,35 @@ def record_refresh(record: HistoryRecord, refresh: set[str] | None) -> set[str]:
     return set(REFRESH_STAGES) if record.source_record else set(refresh or ())
 
 
+class AnalysisSlots:
+    """이 서버(프로세스) 전체에서 동시에 분석하는 기록 수를 지킨다.
+
+    화면은 공고를 올릴 때마다 따로 분석을 시작하므로(POST /records/start 여러 번), 시작 요청마다 한도를 두면
+    합쳐서 한도를 넘는다. 그래서 모든 시작 요청이 이 자리 하나를 나눠 쓴다. 자리가 없으면 기다리고(근거 준비만 끝난 상태),
+    기다리는 동안 취소하면 바로 나간다(분석은 시작하자마자 취소로 끝남).
+    """
+
+    def __init__(self) -> None:
+        self.running = 0
+        self.condition = threading.Condition()
+
+    def wait_for_turn(self, limit: int, cancel: threading.Event | None) -> None:
+        """자리가 날 때까지 기다렸다가 하나를 차지한다."""
+        with self.condition:
+            while self.running >= max(limit, 1) and not (cancel and cancel.is_set()):
+                self.condition.wait(CANCEL_CHECK_SECONDS)
+            self.running += 1
+
+    def leave(self) -> None:
+        """자리를 비운다."""
+        with self.condition:
+            self.running -= 1
+            self.condition.notify_all()
+
+
+ANALYSIS_SLOTS = AnalysisSlots()
+
+
 def run_records(
     workspace_dir: Path | str, record_ids: list[str], rules: Rules,
     provider_for: Callable[[str], LLMProvider] | None, sink: Sink, source_dir: Path | str | None = None,
@@ -542,6 +572,7 @@ def run_records(
 ) -> dict[str, JudgmentReport | None]:
     """기록들을 동시에 판정한다. 기록 ID → 보고서.
     동시에 도는 수는 max_parallel(내 컴퓨터 설정), 0이면 config judgment.max_parallel_groups.
+    이 한도는 이 서버 전체에서 지킨다 (여러 번 나눠 시작한 분석도 합쳐서, ANALYSIS_SLOTS).
 
     시작하기 전에 환경세팅 카드가 오래됐으면(자료 파일·설정이 바뀜, 또는 아직 없음) 자동으로 갱신한다
     (바뀐 파일만 다시 읽고, 같은 내용의 LLM 결과는 다시 쓴다). source_dir는 이 컴퓨터에서의 자료 폴더 위치이고,
@@ -577,9 +608,18 @@ def run_records(
         for report in reports.values():
             report.emit(FINISHED, f"오류: {type(error).__name__}: {error}", State.FAILED)
         raise
-    with ThreadPoolExecutor(max_workers=max_parallel or rules.judgment.max_parallel_groups) as pool:
-        futures = {record.record_id: pool.submit(run_record, workspace_dir, record, rules, company, provider_for,
-                                                 reports[record.record_id], notes, record_refresh(record, refresh),
-                                                 (cancels or {}).get(record.record_id))
-                   for record in records}
+    limit = max_parallel or rules.judgment.max_parallel_groups
+
+    def run_in_turn(record: HistoryRecord) -> JudgmentReport | None:
+        """자리가 나면 기록 하나를 분석한다."""
+        cancel = (cancels or {}).get(record.record_id)
+        ANALYSIS_SLOTS.wait_for_turn(limit, cancel)
+        try:
+            return run_record(workspace_dir, record, rules, company, provider_for, reports[record.record_id], notes,
+                              record_refresh(record, refresh), cancel)
+        finally:
+            ANALYSIS_SLOTS.leave()
+
+    with ThreadPoolExecutor(max_workers=max(len(records), 1)) as pool:   # 한도는 ANALYSIS_SLOTS가 지킨다
+        futures = {record.record_id: pool.submit(run_in_turn, record) for record in records}
         return {record_id: future.result() for record_id, future in futures.items()}

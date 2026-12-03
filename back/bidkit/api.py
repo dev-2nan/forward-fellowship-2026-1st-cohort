@@ -6,7 +6,7 @@
 - 오래 걸리는 일(환경세팅, 분석)은 요청을 받으면 바로 "시작함"을 돌려주고 서버 안에서 따로 돈다.
   프론트는 진행 알림(/environment/progress, /records/{id}/progress)을 몇 초마다 다시 읽는다.
 - LLM은 이 컴퓨터의 Claude Code 구독으로 부른다. llm=true로 시작할 때 로그인이 안 됐으면 409로 거절한다
-  (화면은 /llm/status를 보여 주고 /llm/login으로 로그인 창을 연다).
+  (화면은 /llm/status를 보여 주고 /llm/login으로 로그인 창을 연다. 계정을 바꿀 때는 /llm/logout).
 - 오류: 없는 기록은 404, 틀린 요청·설정은 400, 지금 할 수 없는 일(로그인 필요, 이미 도는 중, 이미 분석함)은 409.
 """
 from __future__ import annotations
@@ -61,7 +61,7 @@ from .judging.records import (
     record_dir,
     save_review,
 )
-from .llm_client import login_status, make_provider
+from .llm_client import login_status, logout, make_provider
 from .schemas import (
     ENVIRONMENT_PROGRESS_FILE,
     PROGRESS_FILE,
@@ -97,6 +97,7 @@ LOCAL_ORIGINS = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"   # 이 컴퓨터�
 
 ProviderFactory = Callable[[Rules], Callable[[str], object]]
 LoginCheck = Callable[[Rules], tuple[bool, str]]
+LogoutCommand = Callable[[Rules], str]
 
 
 # ---------------------------------------------------------------- 요청·응답 모양 (그 밖은 schemas의 모델)
@@ -210,14 +211,17 @@ class Jobs:
 def create_app(
     store: Path | str | None = None, config: Path = DEFAULT_CONFIG_PATH, background: bool = True,
     provider_factory: ProviderFactory | None = None, login_check: LoginCheck | None = None,
+    logout_command: LogoutCommand | None = None,
 ) -> FastAPI:
     """API 앱. store를 주지 않으면 요청마다 내 컴퓨터 설정의 작업 폴더를 쓴다.
-    provider_factory, login_check는 테스트에서 가짜 LLM을 넣을 때 쓴다."""
+    provider_factory, login_check, logout_command는 테스트에서 가짜 LLM을 넣을 때 쓴다."""
     app = FastAPI(title="bidkit API", description="제안서 공고 진입 판단 백엔드 (이 컴퓨터 안에서만)")
     app.add_middleware(CORSMiddleware, allow_origin_regex=LOCAL_ORIGINS, allow_methods=["*"], allow_headers=["*"])
     jobs = Jobs(background)
+    app.state.jobs = jobs   # 테스트가 "도는 중"을 흉내 낼 때 쓴다
     make_providers = provider_factory or (lambda rules: (lambda task: make_provider(rules, task)))
     check_login = login_check or login_status
+    run_logout = logout_command or logout
 
     def workspace() -> Path:
         """작업 폴더."""
@@ -313,6 +317,25 @@ def create_app(
         except FileNotFoundError as error:
             raise HTTPException(409, f"Claude Code가 없음: {current.llm.claude_code_command}") from error
         return Message(message="로그인 창을 열었음. 브라우저에서 로그인을 마친 뒤 /llm/status로 확인")
+
+    @app.post("/llm/logout", response_model=Message, tags=["LLM"])
+    def llm_logout() -> Message:
+        """Claude Code 구독 로그아웃 (계정을 바꿀 때. 다시 쓰려면 /llm/login). 이 컴퓨터의 Claude Code 전체가 로그아웃되므로
+        (터미널에서 쓰는 Claude Code도) 화면은 누르기 전에 사람에게 확인받는다.
+        이 서버에서 분석이나 기초 정리가 도는 중이면 409 (도는 AI 요청이 실패하므로)."""
+        current = rules()
+        if current.llm.provider != "claude_code":
+            raise HTTPException(400, "API 제공자는 로그아웃 대신 ANTHROPIC_API_KEY를 지움")
+        with jobs.lock:
+            if jobs.records or jobs.environment.state == "running":
+                raise HTTPException(409, "분석이나 기초 정리가 도는 중이라 로그아웃할 수 없음 (끝난 뒤 다시)")
+        try:
+            message = run_logout(current)
+        except FileNotFoundError as error:
+            raise HTTPException(409, f"Claude Code가 없음: {current.llm.claude_code_command}") from error
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            raise HTTPException(409, str(error)) from error
+        return Message(message=message)
 
     # ------------------------------------------------------------ 이 컴퓨터
 

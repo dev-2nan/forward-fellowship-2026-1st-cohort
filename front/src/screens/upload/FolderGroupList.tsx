@@ -5,9 +5,18 @@ import { pastLabel, readableCount } from './folderBatch'
 
 type Props = {
   groups: FolderGroup[]
+  /** 줄 이름 앞에서 뗄 폴더 이름(칸 머리에 이미 보이는 검토할 공고 폴더). 전체 이름은 마우스를 올리면 */
+  prefix?: string
   selected: string[]
   disabled?: boolean
   onToggle: (name: string) => void
+}
+
+/** "06_성능테스트/공고 이름" → "공고 이름". 폴더 바로 아래 파일들(이름이 폴더 이름뿐)은 그렇게 적는다 */
+const shortName = (name: string, prefix: string) => {
+  if (!prefix) return name
+  if (name === prefix) return '(폴더 바로 아래 파일)'
+  return name.startsWith(`${prefix}/`) ? name.slice(prefix.length + 1) : name
 }
 
 function Box({ checked }: { checked: boolean }) {
@@ -24,9 +33,9 @@ function Box({ checked }: { checked: boolean }) {
 }
 
 /** 폴더 안 공고 묶음 체크 목록. NoticeLog · RecordLog 와 같은 선택 문법(track-soft + 1px 안쪽 주황 윤곽 + 2px 안쪽 잉크 포커스)을 쓴다. */
-export function FolderGroupList({ groups, selected, disabled = false, onToggle }: Props) {
+export function FolderGroupList({ groups, prefix = '', selected, disabled = false, onToggle }: Props) {
   return (
-    <ul className="relative max-h-60 overflow-y-auto border border-rule bg-sheet">
+    <ul className="relative min-h-0 flex-1 overflow-y-auto border border-rule bg-sheet">
       {groups.map((g) => {
         const checked = selected.includes(g.name)
         const readable = readableCount(g)
@@ -50,7 +59,7 @@ export function FolderGroupList({ groups, selected, disabled = false, onToggle }
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-body-sm font-semibold text-ink" title={g.name}>
-                  {g.name}
+                  {shortName(g.name, prefix)}
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-ink-3">
                   {empty ? (

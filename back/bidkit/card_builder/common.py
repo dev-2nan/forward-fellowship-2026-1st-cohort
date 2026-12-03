@@ -61,6 +61,7 @@ PARSE_FAILED = "해석 실패: 원문은 있으나 해석하지 못함"
 MULTIPLE_CELLS = f"{UNDECIDED}: 같은 항목에 해당하는 칸이 여러 개"
 
 DATE_FROM_FILE_NAME = "파일명 기준: 문서 안에 날짜가 없어 파일명으로 기준일을 정함"
+DATE_FROM_FILE_TIME = "파일 수정일 기준: 문서 안과 파일명에 날짜가 없어 파일의 수정한 날짜로 기준일을 정함"
 LATEST_DATE_TIE = f"{UNDECIDED}: 기준일이 같은 출처들의 값이 다름"
 FILE_NAME_YEAR_MONTH_PATTERN = re.compile(r"(?<!\d)(\d{2})(0[1-9]|1[0-2])(?!\d)")   # 파일명의 2512 → 2025-12
 FILE_NAME_YEAR_PATTERN = re.compile(r"(?<!\d)(20\d{2})(?!\d)")                    # 파일명의 (2025), _2025
@@ -419,14 +420,16 @@ def verify_quoted(
 
 # ================================================================ 문서 기준일
 
-def find_document_date(document: Document, rules: Rules) -> SourcedValue[Period]:
+def find_document_date(document: Document, rules: Rules, file_time: bool = False) -> SourcedValue[Period]:
     """문서의 기준일. 인력·회사 수치처럼 "기준일이 가장 최근인 값"을 쓸 때 값 옆에 날짜가 없으면 이것을 쓴다.
 
     찾는 순서 (config.toml의 document_dates)
     1. 앞부분 문단·줄 가운데 날짜만 있는 줄 (제안서 표지의 날짜)
     2. 기준일 말(개정, 작성일 등)이 들어 있는 줄의 날짜
     3. 파일명의 날짜 (예: _2512 → 2025-12, (2025) → 2025년). 근거 줄이 없으므로 "파일명 기준"으로 남긴다.
-    셋 다 없으면 빈칸.
+    4. file_time이면 파일의 수정한 날짜 (인력: 날짜를 적지 않은 이력서도 제안서와 최근 날짜를 비교하도록).
+       문서 속성(작성일·수정일)은 서식 파일의 날짜가 남거나(.docx) 없는(.hwpx) 경우가 많아 쓰지 않는다. "파일 수정일 기준"으로 남긴다.
+    모두 없으면 빈칸.
     """
     settings = rules.document_dates
     text_blocks = [block for block in document.blocks if block.kind != "cell" and block.text]
@@ -444,6 +447,9 @@ def find_document_date(document: Document, rules: Rules) -> SourcedValue[Period]
     year = FILE_NAME_YEAR_PATTERN.search(file_name)
     if year:
         return SourcedValue(value=parse_period(year.group(1)), problem=DATE_FROM_FILE_NAME)
+    if file_time and document.file.modified_ns:
+        modified = datetime.datetime.fromtimestamp(document.file.modified_ns / 1e9).date()
+        return SourcedValue(value=Period(start=modified, end=modified, precision="day"), problem=DATE_FROM_FILE_TIME)
     return SourcedValue()
 
 
@@ -454,6 +460,16 @@ def latest_first(as_of: SourcedValue[Period]) -> tuple[bool, int]:
     return (False, -as_of.value.end.toordinal())
 
 
+WEAK_DATES = (DATE_FROM_FILE_NAME, DATE_FROM_FILE_TIME)   # 늘 믿을 수는 없는 기준일 (문서 안에 적힌 날짜가 아님)
+
+
+def trusted_date_first(as_of: SourcedValue[Period]) -> tuple[bool, bool, int]:
+    """문서 안에 적힌 기준일을 먼저, 그다음 파일명·파일 수정일로 정한 기준일, 기준일 없는 것은 맨 뒤.
+    같은 무리 안에서는 최근인 것부터 (인력에서 쓴다)."""
+    missing, newest = latest_first(as_of)
+    return (missing, as_of.problem in WEAK_DATES, newest)
+
+
 class DatedValue(NamedTuple):
     """출처 하나가 적은 값과 그 출처의 기준일."""
     value: SourcedValue
@@ -462,6 +478,7 @@ class DatedValue(NamedTuple):
 
 def adopt_latest(
     dated_values: list[DatedValue], same: Callable[[Any, Any], bool], field: str, difference_kind: DifferenceKind,
+    order: Callable[[DatedValue], tuple] | None = None,
 ) -> tuple[SourcedValue, SourcedValue[Period], list[Difference]]:
     """여러 출처의 값 가운데 기준일이 가장 최근인 값을 채택한다 (회사 수치, 인력이 같이 쓴다. Q14, Q22).
 
@@ -469,11 +486,12 @@ def adopt_latest(
     - 값이 없는 출처는 비교에서 뺀다. 모두 없으면 해석하지 못한 원문이라도 보이게 그것을 둔다.
     - 기준일이 같은 최신 출처들의 값이 다르면 고르지 않고 판단 불가로 둔다 (엇갈린 값을 근거로 남김).
     - same은 두 값이 같은지 보는 함수다 (예: 수치는 숫자로, 글자는 띄어쓰기를 무시하고).
+    - order를 주면 그 순서의 맨 앞을 채택한다 (기본은 기준일이 최근인 순, 인력은 trusted_date_first).
     """
     filled = [dated for dated in dated_values if dated.value.value is not None]
     if not filled:
         return first_value([dated.value for dated in dated_values]), SourcedValue(), []
-    ordered = sorted(filled, key=lambda dated: latest_first(dated.as_of))
+    ordered = sorted(filled, key=order or (lambda dated: latest_first(dated.as_of)))
     adopted = ordered[0]
     value = adopted.value
     latest = [dated for dated in ordered if dated.as_of.value == adopted.as_of.value]

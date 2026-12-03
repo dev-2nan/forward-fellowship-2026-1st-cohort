@@ -1,4 +1,5 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
+import { useState } from 'react'
 import { AgentProgress } from '../../components/AgentProgress'
 import { SettingsShell } from '../../components/SettingsShell'
 import { BarNum, StepBar, WorkArea } from '../../components/StepFrame'
@@ -10,6 +11,7 @@ import { cleanRoleText } from '../../app/roles'
 import { go } from '../../app/route'
 import type { SettingsModalProps } from '../../app/settingsModal'
 import { LocalSettingsForm } from './LocalSettingsForm'
+import { LogoutDialog } from './LogoutDialog'
 import { StartupChecks } from './StartupChecks'
 import { useSetup } from './useSetup'
 
@@ -28,6 +30,8 @@ type Props = {
  *  작업 영역은 다른 단계와 같은 split: 왼쪽 준비 노선(+ 기초 정리 진행), 오른쪽 내 컴퓨터 설정. */
 export function SetupScreen({ onNext, modal, onDirtyChange }: Props) {
   const s = useSetup()
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const checks = s.view?.status.checks ?? []
   const okCount = checks.filter((c) => c.ok).length
   const ready = s.view?.status.ready ?? false
@@ -68,9 +72,6 @@ export function SetupScreen({ onNext, modal, onDirtyChange }: Props) {
           }
           actions={
             <>
-              <Button onClick={() => void s.check()} icon={<RotateCw aria-hidden size={15} />}>
-                다시 확인
-              </Button>
               <Button variant="primary" disabled={!modal && !ready} onClick={onNext} trailingIcon={!modal ? <ArrowRight aria-hidden size={17} /> : undefined}>
                 {modal ? '닫기' : '공고 분석 시작'}
               </Button>
@@ -82,8 +83,8 @@ export function SetupScreen({ onNext, modal, onDirtyChange }: Props) {
       <WorkArea layout="split" className="items-start [scrollbar-gutter:stable]">
         <div className="flex min-w-0 flex-col gap-3">
           {s.offline && (
-            <Callout kind="error" title="분석기에 연결하지 못했습니다" action={<Button onClick={() => void s.check()}>다시 확인</Button>}>
-              분석기가 켜져 있는지 확인하세요.
+            <Callout kind="error" title="분석기에 연결하지 못했습니다" action={<Button onClick={() => void s.check()} icon={<RotateCw aria-hidden size={15} />}>지금 다시 연결</Button>}>
+              분석기를 켜면 자동으로 다시 연결합니다(몇 초마다 다시 시도).
             </Callout>
           )}
           {s.error && (
@@ -96,11 +97,24 @@ export function SetupScreen({ onNext, modal, onDirtyChange }: Props) {
               view={s.view}
               waitingLogin={s.waitingLogin}
               onLogin={() => void s.login()}
+              onLogout={() => setLogoutOpen(true)}
               onCheck={() => void s.check()}
               onTeam={() => (modal ? modal.onTab('team') : go('team'))}
               onRebuild={() => void s.rebuild()}
             />
           )}
+          <LogoutDialog
+            open={logoutOpen}
+            busy={loggingOut}
+            onClose={() => setLogoutOpen(false)}
+            onConfirm={async () => {
+              setLoggingOut(true)
+              await s.logout()
+              // 실패해도 닫는다: 이유(분석이 도는 중 등)는 위의 오류 줄이 보여 준다
+              setLoggingOut(false)
+              setLogoutOpen(false)
+            }}
+          />
           {job?.state === 'failed' && (
             <Callout kind="error" title="회사 자료 기초 정리가 실패했습니다" action={<Button onClick={() => void s.rebuild()}>다시 시도</Button>}>
               {aiText(job.message)}

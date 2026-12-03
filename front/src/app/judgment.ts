@@ -3,7 +3,7 @@
    색조는 디자인 시스템의 판정 상태색 넷과 중립(plain)뿐이다(DESIGN.md Status Badge). 같은 색조끼리는 아이콘으로 구분한다. */
 import { CircleAlert, CircleCheck, CircleHelp, CircleSlash, CircleX, ClipboardList, type LucideIcon } from 'lucide-react'
 import type { BadgeTone } from '../components/ui/StatusBadge'
-import type { CardSource, EvaluationItem, Evidence, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
+import type { CardSource, EvaluationItem, Evidence, JudgmentReport, Location, QualitativeRating, ReasonItem, RequirementResult, RequirementStatus, TopicFit, UsefulCard, Verdict } from '../data/back/types'
 import type { SourceRef } from '../data/types'
 import { aiText, fileFormat } from './format'
 
@@ -84,7 +84,7 @@ export const cardLabel = (c: UsefulCard) => c.label.split(' | ').join(' · ')
 /** 카드 내용(card)에 담긴 출처들 */
 export const cardSources = (c: UsefulCard) => ((c.card as { sources?: CardSource[] } | undefined)?.sources ?? []) as CardSource[]
 
-export type CardDifference = { kind?: string; field?: string; field_name?: string; other_value?: unknown }
+export type CardDifference = { kind?: string; field?: string; field_name?: string; other_value?: unknown; evidence?: Evidence[] }
 
 const DIFF_FIELD_FALLBACK: Record<string, string> = {
   client: '발주처',
@@ -138,21 +138,52 @@ function formatAdoptedValue(raw: unknown): string {
 /** 다른 자료와 값이 다른 항목들(card.differences). 예: 실적증명서와 엑셀 정리의 기간 차이 */
 export const cardDifferences = (c: UsefulCard) => ((c.card as { differences?: CardDifference[] } | undefined)?.differences ?? []) as CardDifference[]
 
-/** 다른 자료와 값이 다른 항목들을 한 줄 설명으로 잇는다: 항목 한글 이름 · 차이 종류 · 채택한 값 ↔ 다른 값 */
-export function formatDifferences(c: UsefulCard): string {
-  const diffs = cardDifferences(c)
+/** 값 하나와 그 출처 한 줄. at 은 짧은 위치("표 37", "1쪽 표 1"), title 은 마우스를 올리면 보일 전체 경로 · 위치 */
+export type SourcedLine = { text: string; file: string; at: string; title: string }
+
+/** 다른 자료와 값 차이의 항목 하나: 카드에 쓴 값과, 그와 다른 자료의 값들 */
+export type DifferenceRow = { field: string; label: string; used: SourcedLine; others: SourcedLine[] }
+
+/** 위치를 짧게: 쪽 · 표 · 시트 칸만. 구역 · 문단 · 행 · 열은 전체 위치(title)에서 본다. 줄일 것이 없으면 백엔드 위치 글자 그대로 */
+export function shortLocation(location?: Location): string {
+  if (!location) return ''
+  const parts = [
+    location.page != null ? `${location.page}쪽` : '',
+    location.sheet ? `시트 ${location.sheet}${location.cell ? ` ${location.cell}` : ''}` : '',
+    location.table != null ? `표 ${location.table + 1}` : '',
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' ') : location.text
+}
+
+/** 값과 그 값의 첫 근거(Evidence)를 한 줄로 */
+function sourcedLine(text: string, evidence?: Evidence[]): SourcedLine {
+  const first = evidence?.[0]
+  if (!first) return { text, file: '', at: '', title: '' }
+  const file = fileName(first.original_name).replace(/\.[^.]+$/, '')
+  return { text, file, at: shortLocation(first.location), title: `${first.original_name} · ${first.location.text}` }
+}
+
+/** 다른 자료와 값 차이를 항목별로 묶는다(같은 항목의 다른 값이 여럿이면 한 항목 아래에). 차이 종류(표기 차이 등)는 쓰지 않는다:
+ *  제목 "다른 자료와 값 차이"가 이미 말해 준다 */
+export function differenceRows(c: UsefulCard): DifferenceRow[] {
   const cardObj = (c.card ?? {}) as Record<string, unknown>
-  return diffs
-    .map((d) => {
-      const label = d.field_name || (d.field ? DIFF_FIELD_FALLBACK[d.field] ?? d.field : '')
-      const fieldEntry = d.field ? (cardObj[d.field] as { value?: unknown } | undefined) : undefined
-      const adopted = formatAdoptedValue(fieldEntry?.value)
-      const other = d.other_value != null && d.other_value !== '' ? String(d.other_value) : ''
-      const compare = adopted && other ? `${adopted} ↔ ${other}` : other || adopted
-      return [label, d.kind, compare].filter(Boolean).join(' ')
-    })
-    .filter(Boolean)
-    .join(' · ')
+  const rows = new Map<string, DifferenceRow>()
+  for (const d of cardDifferences(c)) {
+    const field = d.field ?? ''
+    let row = rows.get(field)
+    if (!row) {
+      const entry = cardObj[field] as { value?: unknown; evidence?: Evidence[] } | undefined
+      row = {
+        field,
+        label: d.field_name || DIFF_FIELD_FALLBACK[field] || field,
+        used: sourcedLine(formatAdoptedValue(entry?.value), entry?.evidence),
+        others: [],
+      }
+      rows.set(field, row)
+    }
+    row.others.push(sourcedLine(d.other_value != null ? String(d.other_value) : '', d.evidence))
+  }
+  return [...rows.values()]
 }
 
 /** 정량은 예상 / 배점, 정성은 사람이 매긴 내 평가, 그 밖은 종류 */
