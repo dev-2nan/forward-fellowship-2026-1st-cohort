@@ -27,6 +27,8 @@ type Props = {
   errors?: { verdict?: string; reason?: string }
   /** 저장 API 오류 */
   saveError?: string
+  /** 함께 저장될 정성 평가 건수 */
+  ratedCount?: number
 }
 
 /** 4단계 최종 판정 팝업: 자동 판정(참고 의견) · 사람의 최종 판정 · 이유 · 저장.
@@ -45,6 +47,7 @@ export function FinalDecisionDialog({
   sample = false,
   errors = {},
   saveError,
+  ratedCount = 0,
 }: Props) {
   const formId = useId()
   const differs = value !== undefined && value !== automatic
@@ -72,9 +75,12 @@ export function FinalDecisionDialog({
               ) : value ? (
                 <>
                   선택한 최종 판정 <strong className="font-semibold text-ink">{value}</strong>
+                  {ratedCount > 0 ? ` · 정성 평가 ${ratedCount}건 함께 저장` : ''}
                 </>
+              ) : ratedCount > 0 ? (
+                `최종 판정을 선택해 주세요 · 정성 평가 ${ratedCount}건도 함께 저장됩니다`
               ) : (
-                '최종 판정을 고르세요'
+                '최종 판정을 선택해 주세요'
               )}
             </p>
           }

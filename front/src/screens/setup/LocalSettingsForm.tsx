@@ -13,15 +13,18 @@ const CHECK_DELAY_MS = 400
 type Props = {
   /** 저장한 뒤(처음 실행 확인을 다시 하도록) */
   onSaved: () => void
+  /** 저장하지 않은 변경 여부를 상위에 알린다(모달 탭 전환 · 닫기 보호용) */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 /** 내 컴퓨터 설정(GET · PUT /settings/local). 입력칸은 백엔드가 주는 fields 로 그린다(이름 · 설명 · 기본값 · 바꾸면 생기는 일).
  *  폴더 칸은 "폴더 고르기"로 이 컴퓨터의 폴더 창을 연다(POST /system/folder-dialog, 브라우저는 실제 경로를 주지 않음). 직접 붙여 넣어도 된다.
  *  입력하는 동안 확인해서 문제는 그 칸 아래에 바로 보여 준다. 저장은 문제가 없을 때만 된다. */
-export function LocalSettingsForm({ onSaved }: Props) {
+export function LocalSettingsForm({ onSaved, onDirtyChange }: Props) {
   const [view, setView] = useState<LocalSettingsView>()
   const [draft, setDraft] = useState<LocalDraft>({})
   const [problems, setProblems] = useState<SettingProblem[]>([])
+  const [checked, setChecked] = useState(true)
   const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState<string>()
@@ -35,6 +38,7 @@ export function LocalSettingsForm({ onSaved }: Props) {
         setView(v)
         setDraft(draftFrom(v.saved))
         setProblems(v.problems)
+        setChecked(true)
       })
       .catch((e: unknown) => !stop && setError(e instanceof Error ? e.message : String(e)))
     return () => {
@@ -48,7 +52,11 @@ export function LocalSettingsForm({ onSaved }: Props) {
     let stop = false
     const timer = window.setTimeout(() => {
       checkLocalSettings(settingsFrom(draft))
-        .then((found) => !stop && setProblems(found))
+        .then((found) => {
+          if (stop) return
+          setProblems(found)
+          setChecked(true)
+        })
         .catch(() => {})
     }, CHECK_DELAY_MS)
     return () => {
@@ -57,8 +65,17 @@ export function LocalSettingsForm({ onSaved }: Props) {
     }
   }, [draft, view])
 
+  const fields = view ? view.fields.filter((f) => LOCAL_INPUTS.includes(f.input)) : []
+  const saved = view ? draftFrom(view.saved) : {}
+  const dirty = fields.some((f) => (draft[f.key] ?? '') !== (saved[f.key] ?? ''))
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
   const change = (key: string, value: string) => {
     setDraft((prev) => ({ ...prev, [key]: value }))
+    setChecked(false)
     setSavedNote(false)
   }
 
@@ -82,6 +99,7 @@ export function LocalSettingsForm({ onSaved }: Props) {
       const settings = settingsFrom(draft)
       const found = await checkLocalSettings(settings)
       setProblems(found)
+      setChecked(true)
       if (found.length > 0) return
       const next = await saveLocalSettings(settings)
       setView(next)
@@ -95,11 +113,7 @@ export function LocalSettingsForm({ onSaved }: Props) {
     }
   }
 
-  if (!view) return error ? <Callout kind="error" title="내 컴퓨터 설정을 불러오지 못했어요">{error}</Callout> : null
-
-  const fields = view.fields.filter((f) => LOCAL_INPUTS.includes(f.input))
-  const saved = draftFrom(view.saved)
-  const dirty = fields.some((f) => (draft[f.key] ?? '') !== (saved[f.key] ?? ''))
+  if (!view) return error ? <Callout kind="error" title="내 컴퓨터 설정을 불러오지 못했습니다">{error}</Callout> : null
 
   return (
     <section aria-labelledby="local-settings-title" className="flex flex-col border border-rule bg-sheet">
@@ -107,7 +121,7 @@ export function LocalSettingsForm({ onSaved }: Props) {
         <h2 id="local-settings-title" className="text-headline font-bold text-ink">
           내 컴퓨터 설정
         </h2>
-        <p className="mt-0.5 text-body-sm text-ink-2">이 컴퓨터에만 저장돼요. 비워 둔 칸은 흐린 글자(기본값)를 써요.</p>
+        <p className="mt-0.5 text-body-sm text-ink-2">이 컴퓨터에만 저장됩니다. 비워 둔 칸은 흐린 글자(기본값)를 사용합니다.</p>
       </header>
       <form
         className="flex flex-col"
@@ -126,6 +140,8 @@ export function LocalSettingsForm({ onSaved }: Props) {
             const fallback = shown(f.default)
             const folder = f.input === 'folder'
             const changed = value !== (saved[f.key] ?? '')
+            // 백엔드 검증은 source_dir 존재 여부만 확인하므로 검증이 끝난 source_dir 에만 "폴더 있음"을 표시한다
+            const showFolderOk = f.key === 'source_dir' && Boolean(value) && checked && !problem
             return (
               <TextField
                 key={f.key}
@@ -139,11 +155,13 @@ export function LocalSettingsForm({ onSaved }: Props) {
                 hint={changed && copy.effect ? `${copy.description} ${copy.effect}` : copy.description}
                 error={problem}
                 confirm={
-                  folder && value && !problem ? (
+                  showFolderOk ? (
                     <span className="inline-flex items-center gap-1 font-semibold">
                       <Check aria-hidden size={13} strokeWidth={2.5} />
                       폴더 있음
                     </span>
+                  ) : f.key === 'source_dir' && value && !checked ? (
+                    <span className="text-ink-3">확인 중…</span>
                   ) : undefined
                 }
                 trailing={
@@ -158,16 +176,16 @@ export function LocalSettingsForm({ onSaved }: Props) {
             )
           })}
           {error && (
-            <Callout kind="error" title="요청을 처리하지 못했어요">
+            <Callout kind="error" title="요청을 처리하지 못했습니다">
               {error}
             </Callout>
           )}
         </div>
         <div className="flex items-center justify-end gap-3 border-t border-rule bg-field px-5 py-3">
           <span role="status" className="text-body-sm text-ink-2">
-            {savedNote ? '저장했어요' : dirty ? '아직 저장하지 않은 변경이 있어요' : ''}
+            {savedNote ? '저장했습니다' : dirty ? '저장하지 않은 변경 사항이 있습니다' : ''}
           </span>
-          <Button type="submit" disabled={saving || !dirty || problems.length > 0} icon={<Save aria-hidden size={15} />}>
+          <Button type="submit" disabled={saving || !dirty || !checked || problems.length > 0} icon={<Save aria-hidden size={15} />}>
             {saving ? '저장하는 중' : '설정 저장'}
           </Button>
         </div>

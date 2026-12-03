@@ -45,8 +45,13 @@ export function sourceRef(src: Evidence | CardSource): SourceRef {
   return { format: fileFormat(name), file: name.replace(/\.[^.]+$/, ''), at: src.location?.text ?? '' }
 }
 
-/** 판정 주체 표시: "코드" 또는 "LLM:<모델>" → "코드" · "AI" */
-export const decidedBy = (by?: string) => (by ? (by.startsWith('LLM') ? 'AI' : aiText(by)) : '')
+/** 판정 주체 표시: "코드" → "규칙", "LLM:<모델>" → "AI" */
+export const decidedBy = (by?: string) => {
+  if (!by) return ''
+  if (by.startsWith('LLM')) return 'AI'
+  if (by === '코드') return '규칙'
+  return aiText(by)
+}
 
 /** 판정 이유 하나가 가리키는 것: 요구(subject 가 "R20 …")면 그 요구, 아니면 사업 영역 판단.
  *  도장 · 설명 · 판정 주체를 여기서 정한다. explanation 이 비면 요구의 이유나 사업 영역 이유를 쓴다 */

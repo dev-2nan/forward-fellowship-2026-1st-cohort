@@ -11,7 +11,7 @@ import { fromForm, type QueryForm, toForm } from './query'
 const KEY_WARN_DAYS = 30
 
 const SOURCES: { id: SearchQuery['source']; label: string; hint: string }[] = [
-  { id: 'g2b', label: '나라장터', hint: '진행중 입찰공고 · API 키 필요' },
+  { id: 'g2b', label: '나라장터', hint: '진행 중 입찰공고 · API 키 필요' },
   { id: 'demo', label: '데모 (가상 공고)', hint: '키 없이 시연 · 수집기의 가상 데이터' },
 ]
 
@@ -40,10 +40,10 @@ export function SearchForm({ initial, busy, hasKey, keyDaysLeft, onSearch }: Pro
   }
 
   return (
-    <section aria-label="검색 조건" className="flex min-h-0 flex-col self-start border border-rule bg-sheet">
+    <section aria-label="검색 조건" className="flex flex-col border border-rule bg-sheet">
       <header className="border-b border-rule px-5 py-3">
         <h2 className="text-headline font-bold text-ink">검색 조건</h2>
-        <p className="mt-0.5 text-caption text-ink-3">진행중(마감 전) 공고만 찾습니다. 공고명에 키워드가 들어간 공고를 최근 것부터 찾습니다.</p>
+        <p className="mt-0.5 text-caption text-ink-3">진행 중(마감 전) 공고만 찾습니다. 공고명에 키워드가 들어간 공고를 최근 것부터 찾습니다.</p>
       </header>
       <form
         className="flex flex-col gap-4 px-5 py-4"

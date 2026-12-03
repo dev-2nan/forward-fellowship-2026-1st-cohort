@@ -1,5 +1,5 @@
 /* 4단계 왼쪽 판정 기록의 탭 · 묶음 · 줄. 판정 보고서(JudgmentReport)에서 화면 목록을 만든다.
-   꼭 볼 것은 펼쳐 두고, 덜 중요한 것(제출 준비 · 해당 없음 · 가격 · 기타 · 안내)은 접어 둔다(개수는 묶음 머리에 보인다). */
+   모든 묶음을 접지 않고 펼쳐 둔다(상태 · 중요도 순으로 위에 배치). */
 import { evalSide, evalTitle, type Mark, reasonGroups, reasonTarget, STATUS_MARK } from '../../app/judgment'
 import type { EvaluationItem, JudgmentReport, QualitativeRating, ReasonItem, RequirementResult } from '../../data/back/types'
 
@@ -24,7 +24,7 @@ export type LogRow = {
   side?: string
 }
 /** bare: 묶음 머리 없이 줄만 그린다(결론 탭 맨 위 "판정 요약 전체 보기" 줄처럼 아래 묶음 전체를 아우르는 줄) */
-export type LogGroup = { name: string; rows: LogRow[]; folded: boolean; bare?: boolean }
+export type LogGroup = { name: string; rows: LogRow[]; bare?: boolean }
 
 const LOW_STATUS = new Set(['제출 준비', '해당 없음'])
 const LOW_EVAL = new Set(['가격', '기타', '안내'])
@@ -47,14 +47,14 @@ export function tabItems(r: JudgmentReport) {
 const reqRow = (x: RequirementResult): LogRow => ({ key: x.number, number: x.number, text: x.text, mark: STATUS_MARK[x.status], markLabel: x.status })
 
 /** 같은 분류끼리 묶는다. 미충족 · 확인 필요가 위로 오게 상태 순으로 */
-function byCategory(items: RequirementResult[], folded: (x: RequirementResult) => boolean, suffix = ''): LogGroup[] {
+function byCategory(items: RequirementResult[], splitByStatus: (x: RequirementResult) => boolean, suffix = ''): LogGroup[] {
   const order = ['미충족', '확인 필요', '충족·미증명', '충족·증명', '제출 준비', '해당 없음']
   const groups = new Map<string, RequirementResult[]>()
   for (const x of [...items].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))) {
-    const name = folded(x) ? `${x.category} · ${x.status}` : x.category + suffix
+    const name = splitByStatus(x) ? `${x.category} · ${x.status}` : x.category + suffix
     groups.set(name, [...(groups.get(name) ?? []), x])
   }
-  return [...groups].map(([name, xs]) => ({ name, rows: xs.map(reqRow), folded: folded(xs[0]) }))
+  return [...groups].map(([name, xs]) => ({ name, rows: xs.map(reqRow) }))
 }
 
 export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, QualitativeRating>): LogGroup[] {
@@ -74,9 +74,9 @@ export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, Q
     const reasons = g.reasons.map((item, i) => reasonRow(item, `${REASON_KEY}${i}`))
     const conditions = g.conditions.map((item, i) => reasonRow(item, `${CONDITION_KEY}${i}`))
     return [
-      { name: '전체', rows: [summary], folded: false, bare: true },
-      { name: g.title, rows: reasons, folded: false },
-      ...(conditions.length ? [{ name: '조건부일 때 할 일', rows: conditions, folded: false }] : []),
+      { name: '전체', rows: [summary], bare: true },
+      { name: g.title, rows: reasons },
+      ...(conditions.length ? [{ name: '조건부일 때 할 일', rows: conditions }] : []),
     ]
   }
   if (tab === 'qualification') return byCategory(qualification(r), (x) => LOW_STATUS.has(x.status))
@@ -86,7 +86,7 @@ export function groupsFor(r: JudgmentReport, tab: Tab, ratings: Record<string, Q
     .map((type) => {
       const xs = evals(r).filter((x) => x.type === type)
       const sum = type === '정량' && r.quantitative_max ? ` · 예상 ${r.quantitative_expected ?? 0} / ${r.quantitative_max}점` : ''
-      return { name: type + sum, rows: xs.map((x) => ({ key: x.number, number: x.number, text: evalTitle(x), side: evalSide(x, ratings[x.number]) })), folded: LOW_EVAL.has(type) }
+      return { name: type + sum, rows: xs.map((x) => ({ key: x.number, number: x.number, text: evalTitle(x), side: evalSide(x, ratings[x.number]) })) }
     })
     .filter((g) => g.rows.length > 0)
 }
@@ -115,7 +115,7 @@ export function findSelected(r: JudgmentReport, key: string): Selected {
   return { kind: 'summary' }
 }
 
-/** 탭을 바꿨을 때 처음 고를 줄: 펼친 묶음의 첫 줄 */
+/** 탭을 바꿨을 때 처음 고를 줄: 첫 묶음의 첫 줄 */
 export function firstKey(groups: LogGroup[]) {
-  return groups.find((g) => !g.folded && g.rows.length > 0)?.rows[0]?.key ?? groups[0]?.rows[0]?.key ?? 'summary'
+  return groups.find((g) => g.rows.length > 0)?.rows[0]?.key ?? 'summary'
 }

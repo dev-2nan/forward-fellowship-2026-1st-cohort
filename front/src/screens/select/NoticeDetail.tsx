@@ -1,6 +1,6 @@
-import { Check, Download, ExternalLink, LoaderCircle } from 'lucide-react'
+import { Check, Download, ExternalLink, LoaderCircle, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { attachmentFormat, dDay, dateTime, daysLeft, kb } from '../../app/format'
+import { attachmentFormat, dDay, dateTime, daysLeft, fileExtension, fileFormat, kb } from '../../app/format'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Callout } from '../../components/ui/Callout'
@@ -24,10 +24,12 @@ type Props = {
 export function NoticeDetail({ notice, download, busy, error, sample, onDownload }: Props) {
   const left = daysLeft(notice.closeAt)
   return (
-    <section aria-label="고른 공고" className="flex min-h-0 flex-col self-start border border-rule bg-sheet">
+    <section aria-label="고른 공고" className="flex flex-col border border-rule bg-sheet">
       <header className="border-b border-rule px-5 py-3">
         <h2 className="text-headline font-bold text-ink">{notice.title}</h2>
-        <p className="mt-0.5 text-caption text-ink-3">나라장터 목록에서 읽은 값입니다. 사업금액 · 계약방법 · 공동수급은 공고문을 읽은 뒤(3단계 이후) 채웁니다.</p>
+        <p className="mt-0.5 text-caption text-ink-3">
+          나라장터 목록에서 가져온 기본 정보입니다. 세부 자격 요건과 사업 조건은 3단계에서 공고 파일을 올린 뒤 AI가 원문을 읽어 확인합니다.
+        </p>
       </header>
       <dl>
         <FieldRow label="공고번호">
@@ -50,10 +52,16 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
         {notice.matched.length > 0 && <FieldRow label="찾은 키워드">{notice.matched.join(', ')}</FieldRow>}
       </dl>
       <div className="flex flex-wrap items-center gap-2 border-b border-rule px-5 py-3">
-        <a href={notice.url} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
-          <ExternalLink aria-hidden size={15} />
-          공고 원문 열기
-        </a>
+        {notice.url ? (
+          <a href={notice.url} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
+            <ExternalLink aria-hidden size={15} />
+            공고 원문 열기
+          </a>
+        ) : (
+          <Button disabled icon={<ExternalLink aria-hidden size={15} />}>
+            원문 주소 없음
+          </Button>
+        )}
         <Button onClick={onDownload} disabled={busy} icon={busy ? <LoaderCircle aria-hidden size={15} className="animate-spin" /> : <Download aria-hidden size={15} />}>
           {busy ? '받는 중' : download ? '첨부파일 다시 받기' : '첨부파일 받기'}
         </Button>
@@ -63,18 +71,40 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
         <FieldLabel>{download ? `받은 파일 ${download.files.length}개` : `공고 첨부 ${notice.attachments.length}개`}</FieldLabel>
         {download ? (
           <ul className="mt-1.5">
-            {download.files.map((f) => (
-              <File key={f.name} name={f.name} right={<span className="font-mono text-caption text-ink-3">{kb(f.size)}</span>} done />
-            ))}
+            {download.files.map((f) => {
+              const readable = Boolean(fileFormat(f.name))
+              const ext = fileExtension(f.name)
+              const badZip = !readable && ext === 'ZIP'
+              return (
+                <File
+                  key={f.name}
+                  name={f.name}
+                  received
+                  right={
+                    <span className="flex items-center gap-2">
+                      {!readable && (
+                        <span className="text-caption font-semibold text-fail">{badZip ? '압축 해제 실패 · 분석 불가' : '미지원 형식'}</span>
+                      )}
+                      <span className="font-mono text-caption text-ink-3">{kb(f.size)}</span>
+                    </span>
+                  }
+                />
+              )
+            })}
           </ul>
         ) : (
           <ul className="mt-1.5">
             {notice.attachments.map((a) => (
-              <File key={a.url} name={a.name || `${a.doc ?? '첨부파일'} (이름은 받을 때 확인)`} right={a.origin === 'e발주' ? <span className="text-caption text-ink-3">제안요청정보</span> : undefined} />
+              <File
+                key={a.url}
+                name={a.name || `${a.doc ?? '첨부파일'} (받을 때 파일명 확인)`}
+                pending={!a.name}
+                right={a.origin === 'e발주' ? <span className="text-caption text-ink-3">제안요청정보</span> : undefined}
+              />
             ))}
           </ul>
         )}
-        {!download && <p className="mt-2 text-caption text-ink-3">받으면 공고 화면의 제안요청정보(e발주) 첨부(제안요청서 등)도 함께 받습니다.</p>}
+        {!download && <p className="mt-2 text-caption text-ink-3">첨부파일을 받으면 나라장터 제안요청정보에 등록된 제안요청서 등도 함께 내려받습니다.</p>}
         {download && (
           <p className="mt-2 break-all text-caption text-ink-3">
             {sample ? `예시 · 실제로 받지 않았습니다. ${sampleCapturedAt}에 받아 둔 파일 목록입니다.` : `저장 위치 ${download.folder}`}
@@ -96,16 +126,22 @@ export function NoticeDetail({ notice, download, busy, error, sample, onDownload
   )
 }
 
-/** 파일 한 줄: 형식 태그(모르는 형식은 점선 "?") · 이름 · 오른쪽 덧붙임 */
-function File({ name, right, done }: { name: string; right?: ReactNode; done?: boolean }) {
-  const format = attachmentFormat(name)
+/** 파일 한 줄: 받기 전 첨부는 ZIP 포함 표시(이름 미정은 '확인 전'), 받은 후 파일은 분석 가능 형식만 정상 표시 */
+function File({ name, right, received, pending }: { name: string; right?: ReactNode; received?: boolean; pending?: boolean }) {
+  const format = pending ? undefined : received ? fileFormat(name) : attachmentFormat(name)
+  const unsupportedLabel = pending || format ? undefined : fileExtension(name)
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 border-b border-rule py-1.5 last:border-b-0">
       <span className="flex h-5">
-        <FormatTag format={format} standalone />
+        <FormatTag format={format} unsupportedLabel={unsupportedLabel} pendingLabel={pending ? '확인 전' : undefined} standalone />
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-body text-ink">
-        {done && <Check aria-label="받음" size={14} strokeWidth={2.5} className="shrink-0 text-ok" />}
+        {received &&
+          (format ? (
+            <Check aria-label="받음" size={14} strokeWidth={2.5} className="shrink-0 text-ink-2" />
+          ) : (
+            <TriangleAlert aria-label="분석 불가" size={14} strokeWidth={2.25} className="shrink-0 text-fail" />
+          ))}
         <span className="truncate" title={name}>
           {name}
         </span>

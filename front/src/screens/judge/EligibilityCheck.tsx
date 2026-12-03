@@ -1,7 +1,9 @@
 import { ArrowRight, RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { analyzeAgain } from '../../app/again'
+import { aiText } from '../../app/format'
 import { cardsById, llmGaps, reportChecks } from '../../app/judgment'
+import { go } from '../../app/route'
 import { useJudgment } from '../../app/useJudgment'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -30,12 +32,38 @@ export function EligibilityCheck({ recordId, onSaved, onNext, onAgain }: Props) 
   const j = useJudgment(recordId)
   if (j.state !== 'ready')
     return (
-      <StepFrame step="judge" footer={<StepBar summary={<p role="status">{j.state === 'loading' ? '판정 보고서를 불러오는 중' : '판정 보고서를 불러오지 못했습니다'}</p>} />}>
+      <StepFrame
+        step="judge"
+        footer={
+          <StepBar
+            summary={<p role="status">{j.state === 'loading' ? '판정 결과를 불러오는 중' : '판정 결과를 불러오지 못했습니다'}</p>}
+            actions={
+              j.state === 'error' ? (
+                <>
+                  <Button onClick={() => go('history')}>분석 기록으로</Button>
+                  <Button variant="primary" onClick={j.reload} icon={<RotateCw aria-hidden size={15} />}>
+                    다시 시도
+                  </Button>
+                </>
+              ) : undefined
+            }
+          />
+        }
+      >
         <WorkArea layout="center">
           {j.state === 'loading' ? (
-            <p className="text-body text-ink-3">판정 보고서를 불러오는 중</p>
+            <p className="text-body text-ink-3">판정 결과를 불러오는 중</p>
           ) : (
-            <Callout kind="error" title="판정 보고서를 불러오지 못했습니다" className="max-w-[640px]">
+            <Callout
+              kind="error"
+              title="판정 결과를 불러오지 못했습니다"
+              className="max-w-[640px]"
+              action={
+                <Button size="sm" onClick={j.reload} icon={<RotateCw aria-hidden size={14} />}>
+                  다시 시도
+                </Button>
+              }
+            >
               {j.message}
             </Callout>
           )}
@@ -151,17 +179,24 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
             </p>
           }
           actions={
-            <Button
-              variant="primary"
-              onClick={() => {
-                setErrors({})
-                setSaveError(undefined)
-                setDecisionOpen(true)
-              }}
-              trailingIcon={<ArrowRight aria-hidden size={16} />}
-            >
-              저장하고 보고서로
-            </Button>
+            <>
+              {last && onNext && (
+                <Button onClick={onNext} trailingIcon={<ArrowRight aria-hidden size={16} />}>
+                  보고서 보기
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setErrors({})
+                  setSaveError(undefined)
+                  setDecisionOpen(true)
+                }}
+                trailingIcon={<ArrowRight aria-hidden size={16} />}
+              >
+                {last ? '최종 판정 수정 · 보고서로' : '최종 판정하고 보고서로'}
+              </Button>
+            </>
           }
         />
       }
@@ -197,9 +232,9 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
           )}
           {gaps.count > 0 && (
             <Callout kind="error" title={`판정이 불완전합니다 · AI 판정 ${gaps.count}건을 하지 못했습니다`} action={againButton}>
-              {gaps.pending.length > 0 && `실행하지 못함 ${gaps.pending.length}건(로그인 만료 등): ${gaps.pending.slice(0, 3).join(', ')}${gaps.pending.length > 3 ? ' …' : ''}. `}
-              {gaps.refused.length > 0 && `거절됨 ${gaps.refused.length}건: ${gaps.refused.slice(0, 3).join(', ')}${gaps.refused.length > 3 ? ' …' : ''}. `}
-              이 부분은 AI 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석하세요.
+              {gaps.pending.length > 0 && `실행하지 못함 ${gaps.pending.length}건(로그인 만료 등): ${aiText(gaps.pending.slice(0, 3).join(', '))}${gaps.pending.length > 3 ? ' …' : ''}. `}
+              {gaps.refused.length > 0 && `거절됨 ${gaps.refused.length}건: ${aiText(gaps.refused.slice(0, 3).join(', '))}${gaps.refused.length > 3 ? ' …' : ''}. `}
+              이 부분은 AI 없이 정해졌습니다. 설정에서 Claude 로그인을 확인한 뒤 다시 분석해 주세요.
             </Callout>
           )}
           {againError && (
@@ -244,6 +279,7 @@ function Judge({ report, last, sample, recordId, onSaved, onNext, onAgain }: Jud
         sample={sample}
         errors={errors}
         saveError={saveError}
+        ratedCount={ratedCount}
       />
     </StepFrame>
   )

@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, FileText, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
+import { fileFormat } from '../../app/format'
 import { NoticeLog } from '../../components/NoticeLog'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -39,7 +40,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
         onDownloaded?.(n.noticeId, await downloadNotice(n))
       }
     } catch (e) {
-      const msg = e instanceof CollectorOffline ? '수집기에 연결하지 못했습니다. collector 폴더의 run_windows.bat을 실행한 뒤 다시 받으세요.' : e instanceof Error ? e.message : String(e)
+      const msg = e instanceof CollectorOffline ? '공고 수집 프로그램이 실행되어 있지 않습니다. 수집 프로그램을 먼저 켠 뒤 다시 시도해 주세요. (실행 파일: collector 폴더 › run_windows.bat, 맥은 run_mac.command)' : e instanceof Error ? e.message : String(e)
       setErrors((prev) => ({ ...prev, [n.noticeId]: msg }))
     } finally {
       setBusyId(undefined)
@@ -47,7 +48,8 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
   }
 
   const received = (n: FoundNotice) => downloads[n.noticeId]?.files.length ?? 0
-  const ready = picked && received(picked) > 0
+  const readableReceived = (n: FoundNotice) => (downloads[n.noticeId]?.files ?? []).filter((f) => Boolean(fileFormat(f.name))).length
+  const ready = picked && readableReceived(picked) > 0
   const doneCount = shortlist.filter((n) => received(n) > 0).length
 
   return (
@@ -64,7 +66,9 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
               {picked && !ready && (
                 <>
                   <BarSep />
-                  고른 공고의 첨부파일을 받으면 3단계로 넘어갈 수 있습니다
+                  {received(picked) > 0
+                    ? '받은 파일 중 분석할 수 있는 형식(HWP·HWPX·PDF·DOCX·XLSX·XLSM·TXT)이 없습니다'
+                    : '고른 공고의 첨부파일을 받으면 3단계로 넘어갈 수 있습니다'}
                 </>
               )}
             </p>
@@ -124,7 +128,7 @@ export function SelectScreen({ shortlist, picked, onPick, downloads = {}, onDown
                   </span>
                 )
               return received(n) > 0 ? (
-                <StateText tone="ok">받음 · 파일 {received(n)}개</StateText>
+                <StateText tone="plain">받음 · 파일 {received(n)}개</StateText>
               ) : (
                 <StateText tone="dim">아직 받지 않음</StateText>
               )

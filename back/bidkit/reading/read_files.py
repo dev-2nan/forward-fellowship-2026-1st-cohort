@@ -265,10 +265,13 @@ def spreadsheet_kind(blocks: list[Block], rules: Rules) -> str | None:
 # ---------------------------------------------------------------- 입력 목록
 
 def list_local_files(source_dir: Path) -> list[Path]:
-    """자료 폴더 안의 파일을 이름순으로 모은다. 숨김 파일과 Office 잠금 파일(~$)은 뺀다."""
+    """자료 폴더 안의 파일을 이름순으로 모은다. 숨김 파일, Office 잠금 파일(~$), 수집기 보조 파일(공고정보.txt, *.part)은 뺀다."""
     files = [
         file for file in source_dir.rglob("*")
-        if file.is_file() and not file.name.startswith((".", "~$"))
+        if file.is_file()
+        and not file.name.startswith((".", "~$"))
+        and file.name != "공고정보.txt"
+        and not file.name.endswith(".part")
     ]
     return sorted(files, key=lambda file: relative_name(file, source_dir))
 

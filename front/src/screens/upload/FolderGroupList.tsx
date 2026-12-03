@@ -34,17 +34,16 @@ export function FolderGroupList({ groups, selected, disabled = false, onToggle }
         const past = g.records ?? []
         const unsupported = g.unsupported ?? []
         return (
-          <li
-            key={g.name}
-            className={`border-b border-rule last:border-b-0 transition-colors ${checked ? 'bg-track-soft ring-1 ring-inset ring-track' : ''}`}
-          >
+          <li key={g.name} className="border-b border-rule last:border-b-0">
             <button
               type="button"
               role="checkbox"
               aria-checked={checked}
               disabled={disabled || empty}
               onClick={() => onToggle(g.name)}
-              className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className={`flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45 ${
+                checked ? 'bg-track-soft ring-1 ring-inset ring-track' : 'hover:bg-field'
+              }`}
             >
               <span className="mt-0.5">
                 <Box checked={checked} />

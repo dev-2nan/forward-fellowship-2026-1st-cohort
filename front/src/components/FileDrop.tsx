@@ -8,6 +8,8 @@ export type UploadFile = {
   name: string
   /** 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
   format?: SourceRef['format']
+  /** 미지원 형식일 때 점선 칩 안에 보여 줄 확장자(예: PPTX, ZIP) */
+  unsupportedLabel?: string
   size: string
   /** ready: 올릴 준비(아직 읽지 않음) · reading: 읽는 중 · done: 읽음 · error: 읽지 못함 */
   state: 'ready' | 'done' | 'reading' | 'error'
@@ -70,7 +72,11 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
           className="sr-only"
           tabIndex={-1}
           aria-hidden
-          onChange={(e) => onFiles?.(Array.from(e.target.files ?? []))}
+          onChange={(e) => {
+            onFiles?.(Array.from(e.target.files ?? []))
+            // 같은 파일을 뺀 뒤 다시 선택할 때도 onChange 가 동작하도록 값을 비운다
+            e.currentTarget.value = ''
+          }}
         />
       </div>
 
@@ -82,7 +88,7 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
               className={`grid ${onRemove ? 'grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)_auto]' : 'grid-cols-[auto_minmax(0,1fr)_72px_minmax(0,1.2fr)]'} items-center gap-x-3 border-b border-rule px-4 py-2 last:border-b-0`}
             >
               <span className="flex h-5">
-                <FormatTag format={f.format} standalone />
+                <FormatTag format={f.format} unsupportedLabel={f.unsupportedLabel} standalone />
               </span>
               <span className="truncate text-body font-medium text-ink" title={f.name}>
                 {f.name}
@@ -106,7 +112,7 @@ export function FileDrop({ files, onFiles, onRemove, disabled = false }: Props) 
                   disabled={disabled}
                   onClick={() => onRemove(f.name)}
                   aria-label={`${f.name} 빼기`}
-                  className="text-caption font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45"
+                  className="text-caption font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-track disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   빼기
                 </button>

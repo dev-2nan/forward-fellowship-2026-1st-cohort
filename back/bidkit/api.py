@@ -22,7 +22,7 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .config import (
     DEFAULT_CONFIG_PATH,
@@ -46,6 +46,7 @@ from .config import (
     team_values,
 )
 from .judging.records import (
+    OLD_FORMAT,
     RECORD_ID_PATTERN,
     REPORT_FILE,
     WAITING,
@@ -75,6 +76,7 @@ from .schemas import (
     StartupStatus,
     Verdict,
     read_lines,
+    unique_path,
 )
 from .workflows import (
     REFRESH_STAGES,
@@ -424,7 +426,7 @@ def create_app(
         with tempfile.TemporaryDirectory() as temporary:
             paths = []
             for upload in files:
-                path = Path(temporary) / Path(upload.filename or "파일").name   # 경로는 버리고 파일 이름만
+                path = unique_path(Path(temporary) / Path(upload.filename or "파일").name)   # 경로는 버리고 중복 이름은 번호를 붙인다
                 with open(path, "wb") as target:
                     shutil.copyfileobj(upload.file, target)
                 paths.append(path)
@@ -547,7 +549,10 @@ def create_app(
     def get_report(record_id: str) -> JudgmentReport:
         """판정 보고서 (분석이 끝나기 전이면 404)."""
         record_folder(record_id)
-        report = load_report(workspace(), record_id)
+        try:
+            report = load_report(workspace(), record_id)
+        except ValidationError as error:
+            raise HTTPException(409, OLD_FORMAT) from error
         if report is None:
             raise HTTPException(404, "보고서가 아직 없음 (분석 전이거나 분석 중)")
         return report

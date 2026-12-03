@@ -146,6 +146,7 @@ export default function App() {
             onDetachNotice={flow.detachNotice}
             onStarted={flow.setRecordId}
             onBatchStarted={flow.openBatchRecords}
+            onBack={() => go(flow.chosen ? 'select' : 'start')}
             onNext={() => go('judging')}
           />
         )

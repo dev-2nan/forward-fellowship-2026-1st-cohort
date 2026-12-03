@@ -1,6 +1,6 @@
-import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { fileFormat, kb } from '../../app/format'
+import { fileExtension, fileFormat, kb } from '../../app/format'
 import { FileDrop, type UploadFile } from '../../components/FileDrop'
 import { BarNum, BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -14,15 +14,16 @@ import { useSettingsModal } from '../../app/settingsModal'
 import { startAnalysis, startError, uploadFiles } from './start'
 
 const UNSUPPORTED = '받지 않는 형식 · HWP, HWPX, PDF, DOCX, XLSX, XLSM, TXT만'
+const EMPTY_FILE = '빈 파일(0B)은 분석할 수 없습니다'
 
 /** 화면 목록의 파일 한 줄. local 이 있으면 직접 올린 파일, 없으면 수집기에서 받은 파일(이름만 안다) */
 type Entry = UploadFile & { local?: File }
 
 const entry = (name: string, size: number, from: '수집기에서 받음' | '직접 올림', local?: File): Entry => {
   const format = fileFormat(name)
-  return format
-    ? { name, format, size: kb(size), state: 'ready', note: from, local }
-    : { name, size: kb(size), state: 'error', note: UNSUPPORTED, local }
+  if (!format) return { name, unsupportedLabel: fileExtension(name), size: kb(size), state: 'error', note: UNSUPPORTED, local }
+  if (size <= 0) return { name, format, size: kb(size), state: 'error', note: EMPTY_FILE, local }
+  return { name, format, size: kb(size), state: 'ready', note: from, local }
 }
 
 type Props = {
@@ -36,6 +37,9 @@ type Props = {
   onStarted?: (recordId: string, recordName: string, fileCount: number) => void
   /** 폴더 일괄 병렬 분석으로 여러 기록을 시작했을 때 */
   onBatchStarted?: (created: HistoryRecord[]) => void
+  /** 이전 화면으로 돌아갈 때(2단계에서 왔으면 2단계로, 직접 진입했으면 시작 화면으로) */
+  onBack?: () => void
+  backLabel?: string
   onNext?: () => void
 }
 
@@ -44,13 +48,13 @@ const fileStem = (name: string) => name.replace(/\.[^.]+$/, '')
 
 /** 3단계 공고 파일 업로드. 목록에 남은 파일을 분석 백엔드(bidkit)에 올리고 분석을 시작한 뒤 4단계 처리 중으로 넘어간다.
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
-export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBatchStarted, onNext }: Props) {
+export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBatchStarted, onBack, backLabel = '시작 화면으로', onNext }: Props) {
   const { openSettings } = useSettingsModal()
   // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않아 올릴 수 없다. 숨기지 않고 오류로 남긴다
   const [files, setFiles] = useState<Entry[]>(() =>
     (received ?? []).map((f) =>
       notice?.sample
-        ? { name: f.name, format: fileFormat(f.name), size: kb(f.size), state: 'error', note: '예시 공고 · 실제로 받지 않은 파일이라 올릴 수 없음' }
+        ? { name: f.name, format: fileFormat(f.name), unsupportedLabel: fileFormat(f.name) ? undefined : fileExtension(f.name), size: kb(f.size), state: 'error', note: '예시 공고 · 실제로 받지 않은 파일이라 올릴 수 없음' }
         : entry(f.name, f.size, '수집기에서 받음'),
     ),
   )
@@ -147,14 +151,21 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
             </p>
           }
           actions={
-            <Button
-              variant="primary"
-              disabled={ready.length === 0 || busy !== undefined}
-              onClick={start}
-              trailingIcon={busy ? <LoaderCircle aria-hidden size={17} className="animate-spin" /> : <ArrowRight aria-hidden size={17} />}
-            >
-              적합 판정 시작
-            </Button>
+            <>
+              {onBack && (
+                <Button onClick={onBack} disabled={busy !== undefined} icon={<ArrowLeft aria-hidden size={16} />}>
+                  {effectiveNotice ? '2단계로' : backLabel}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                disabled={ready.length === 0 || busy !== undefined}
+                onClick={start}
+                trailingIcon={busy ? <LoaderCircle aria-hidden size={17} className="animate-spin" /> : <ArrowRight aria-hidden size={17} />}
+              >
+                적합 판정 시작
+              </Button>
+            </>
           }
         />
       }
@@ -173,11 +184,11 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
           <FileDrop files={files} onFiles={add} onRemove={remove} disabled={busy !== undefined} />
           {files.length === 0 && (
             <Callout kind="empty" title="올릴 파일이 없습니다">
-              2단계에서 첨부파일을 받았거나, 위에 공고 파일을 끌어 놓으면 여기에 쌓입니다.
+              2단계에서 첨부파일을 받거나, 위 영역에 공고 파일을 끌어 놓으면 여기에 표시됩니다.
             </Callout>
           )}
           {failed.map((f) => (
-            <Callout key={f.name} kind="error" title={`${f.name}은(는) 올리지 않습니다`}>
+            <Callout key={f.name} kind="error" title={`${f.name} 파일은 올리지 않습니다`}>
               {f.note}. 이 파일 없이도 판정은 진행되지만, 이 파일에서 나올 요건은 빠집니다.
             </Callout>
           ))}
@@ -197,7 +208,6 @@ export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBa
             <FolderBatchCard
               onBatchStarted={onBatchStarted}
               disabled={busy !== undefined}
-              primary={ready.length === 0}
               defaultCollapsed={Boolean(effectiveNotice)}
             />
           )}

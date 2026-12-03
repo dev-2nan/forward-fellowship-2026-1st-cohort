@@ -10,9 +10,9 @@ export type UploadSource = { name: string; local?: File }
 
 /** 오류를 사용자가 할 일이 보이는 문장으로 바꾼다. 백엔드의 거절 이유(한글 detail)는 그대로 쓴다 */
 export function startError(e: unknown): string {
-  if (e instanceof BackOffline) return '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인하세요.'
+  if (e instanceof BackOffline) return '분석기에 연결하지 못했습니다. 분석기가 켜져 있는지 확인해 주세요.'
   if (e instanceof CollectorOffline)
-    return '수집기에 연결하지 못해 2단계에서 받은 파일을 가져오지 못했습니다. collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행했는지 확인하세요.'
+    return '공고 수집 프로그램이 실행되어 있지 않아 2단계 파일을 가져오지 못했습니다. 수집 프로그램을 먼저 켠 뒤 다시 시도해 주세요. (실행 파일: collector 폴더 › run_windows.bat, 맥은 run_mac.command)'
   if (e instanceof BackError || e instanceof NotReady) return e.message
   return e instanceof Error ? e.message : '분석을 시작하지 못했습니다.'
 }

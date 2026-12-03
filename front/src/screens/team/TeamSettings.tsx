@@ -1,5 +1,5 @@
 import { RotateCcw, Save } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { cleanRoleText } from '../../app/roles'
 import type { SettingsModalProps } from '../../app/settingsModal'
 import { SettingsShell } from '../../components/SettingsShell'
@@ -30,12 +30,14 @@ type Props = {
   error?: string
   /** 저장한 뒤의 안내 */
   savedNote?: string
+  /** 저장하지 않은 변경 여부를 상위에 알린다(모달 탭 전환 · 닫기 보호용) */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 /** 팀 설정. 설정 화면의 두 번째 탭(#/team). 작업 폴더의 settings.json 에 저장돼 팀원 모두가 같은 기준으로 판정받는다.
  *  SettingsShell 안에 묶음 칸(내 컴퓨터 설정 칸과 같은 모양) 셋을 쌓는다: 판정 기준 · 자료 읽기 · 평가 연결 키워드.
  *  묶음은 바꿨을 때 생기는 일로 나눈다. 백엔드 주고받기는 TeamSettingsScreen 이 한다. */
-export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, initial, onDraft, onSave, saving = false, error, savedNote }: Props) {
+export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, initial, onDraft, onSave, saving = false, error, savedNote, onDirtyChange }: Props) {
   const [draft, setDraft] = useState<TeamDraft>(() => ({ ...(fields ? draftFrom(fields) : {}), ...initial }) as TeamDraft)
   const list = fields ?? []
   const byKey = new Map(list.map((f) => [f.key, f]))
@@ -48,6 +50,11 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, 
   const changedCount = list.filter((f) => isChanged(f, draft[f.key])).length
   const dirty = list.filter((f) => isDirty(f, draft[f.key]))
   const rebuild = dirty.some((f) => SECTIONS.find((s) => s.id === 'read')?.keys.includes(f.key))
+  const invalidNumber = list.some((f) => f.input === 'number' && String(draft[f.key] ?? '').trim() !== '' && !Number.isFinite(Number(draft[f.key])))
+
+  useEffect(() => {
+    onDirtyChange?.(dirty.length > 0)
+  }, [dirty.length, onDirtyChange])
 
   const update = (next: TeamDraft) => {
     setDraft(next)
@@ -58,7 +65,7 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, 
     <SettingsShell
       tab="team"
       modal={modal}
-      description="팀 설정은 AI가 공고를 판정할 때 쓰는 기준이에요. 작업 폴더에 저장돼 팀원 모두에게 같이 적용돼요. 아무것도 바꾸지 않으면 기본값으로 판정해요."
+      description="팀 설정은 AI가 공고를 판정할 때 사용하는 기준입니다. 작업 폴더에 저장되어 팀원 모두에게 동일하게 적용되며, 변경하지 않은 항목은 기본값으로 판정합니다."
       figure={
         fields && {
           label: '기본값에서 바꾼 항목',
@@ -92,7 +99,12 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, 
               <Button disabled={dirty.length === 0 || saving} onClick={() => update(draftFrom(list))} icon={<RotateCcw aria-hidden size={15} />}>
                 바꾼 것 취소
               </Button>
-              <Button variant="primary" disabled={dirty.length === 0 || saving} onClick={() => onSave?.(settingsFrom(list, draft))} icon={<Save aria-hidden size={16} />}>
+              <Button
+                variant="primary"
+                disabled={dirty.length === 0 || saving || problems.length > 0 || invalidNumber}
+                onClick={() => onSave?.(settingsFrom(list, draft))}
+                icon={<Save aria-hidden size={16} />}
+              >
                 팀 설정 저장
               </Button>
             </>
@@ -103,13 +115,13 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, 
       <WorkArea layout="page" className="[scrollbar-gutter:stable]">
         <div className="flex w-full min-w-0 flex-col gap-3">
           {error && (
-            <Callout kind="error" title={fields ? '팀 설정을 저장하지 못했어요' : '팀 설정을 불러오지 못했어요'}>
+            <Callout kind="error" title={fields ? '팀 설정을 저장하지 못했습니다' : '팀 설정을 불러오지 못했습니다'}>
               {cleanRoleText(error)}
             </Callout>
           )}
           {rebuild && (
-            <Callout kind="note" title="저장하면 회사 자료 기초 정리를 다시 합니다">
-              회사 이름 · 대외비 말 · 폴더를 바꾸면 자료 파일을 다시 읽어요. 처음 한 번은 몇 분 걸리고, 그동안은 분석을 시작할 수 없어요.
+            <Callout kind="note" title="저장하면 회사 자료 기초 정리를 다시 진행합니다">
+              회사 이름 · 대외비 키워드 · 폴더 설정을 바꾸면 자료 파일을 처음부터 다시 읽습니다. 처음 한 번은 몇 분 걸리며, 진행하는 동안에는 새 분석을 시작할 수 없습니다.
             </Callout>
           )}
           {fields &&
@@ -122,8 +134,11 @@ export function TeamSettings({ fields, problems, sourceDir, onOpenLocal, modal, 
                     <div className="min-w-0">
                       <h2 id={`team-${s.id}`} className="text-headline font-bold text-ink">
                         {s.title}
-                        <span className="ml-2 font-mono text-body font-medium text-ink-3">
-                          바꾼 항목 {n} / {items.length}
+                        <span className="ml-2 text-body font-medium text-ink-3">
+                          바꾼 항목{' '}
+                          <span className="font-mono">
+                            {n} / {items.length}
+                          </span>
                         </span>
                       </h2>
                       <p className="mt-0.5 text-body-sm text-ink-2">{s.effect}</p>

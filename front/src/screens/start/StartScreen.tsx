@@ -77,8 +77,8 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
           {/* 좌측: 1단계부터 시작 */}
           <article aria-labelledby="start-search-title" className="flex flex-col border border-rule bg-sheet">
             <header className="border-b border-rule px-5 py-4">
-              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
-                1 → 5단계 전체 진행
+              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 text-caption font-semibold text-ink-2">
+                <span className="font-mono">1 → 5</span>단계 전체 진행
               </span>
               <h2 id="start-search-title" className="mt-2 text-headline font-bold text-ink">
                 1단계부터 시작 · 공고 탐색
@@ -86,7 +86,7 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
               <p className="mt-0.5 text-body-sm text-ink-2">나라장터에서 키워드로 공고를 찾고 첨부파일까지 내려받을 때</p>
             </header>
             <MiniRoute startIndex={0} notes={['여기서 시작', '첨부 받기', '파일 연결', 'AI 분석', 'PDF 출력']} />
-            <dl className="flex-1 px-5 py-2">
+            <dl className="flex-1 [&>div:last-child]:border-b-0">
               <FieldRow label="이런 경우에 추천">이번 주 새로 뜬 공고를 조건으로 검색해 후보를 추린 뒤 분석하고 싶을 때</FieldRow>
               <FieldRow label="진행 내용">나라장터 공고 검색 → 원문 · 첨부 확인 및 내려받기 → 자동 파일 연결 → 적합 판정</FieldRow>
               <FieldRow label="필요한 준비">공고 수집기 실행 (API 키가 없으면 데모 공고로 흐름 확인 가능)</FieldRow>
@@ -101,8 +101,8 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
           {/* 우측: 3단계부터 시작 */}
           <article aria-labelledby="start-upload-title" className="flex flex-col border border-rule bg-sheet">
             <header className="border-b border-rule px-5 py-4">
-              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 font-mono text-label font-semibold text-ink-2">
-                3 → 5단계 바로 진행
+              <span className="inline-flex items-center border border-rule bg-field px-2 py-0.5 text-caption font-semibold text-ink-2">
+                <span className="font-mono">3 → 5</span>단계 바로 진행
               </span>
               <h2 id="start-upload-title" className="mt-2 text-headline font-bold text-ink">
                 3단계부터 시작 · 파일 바로 업로드
@@ -110,7 +110,7 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
               <p className="mt-0.5 text-body-sm text-ink-2">공고문 · 제안요청서 파일을 이미 PC에 갖고 있을 때</p>
             </header>
             <MiniRoute startIndex={2} notes={['건너뜀', '건너뜀', '여기서 시작', 'AI 분석', 'PDF 출력']} />
-            <dl className="flex-1 px-5 py-2">
+            <dl className="flex-1 [&>div:last-child]:border-b-0">
               <FieldRow label="이런 경우에 추천">메일 · 메신저로 받았거나 나라장터 외 경로에서 직접 내려받은 공고 파일을 바로 판정할 때</FieldRow>
               <FieldRow label="받는 파일 형식">
                 <span className="inline-flex flex-wrap gap-1.5">
@@ -120,7 +120,7 @@ export function StartScreen({ onSearch, onUpload, onHistory, shortlistCount = 0,
                 </span>
               </FieldRow>
               <FieldRow label="필요한 준비">
-                <strong className="font-semibold text-ink">공고 수집기 없이 바로 시작</strong> (분석기 · 회사 자료 기초 정리만 준비되면 됨)
+                <strong className="font-semibold text-ink">공고 수집기 없이 바로 시작</strong> (분석기와 회사 자료 기초 정리만 완료되면 바로 시작할 수 있습니다)
               </FieldRow>
             </dl>
             <div className="flex items-center justify-end border-t border-rule bg-field px-5 py-3">

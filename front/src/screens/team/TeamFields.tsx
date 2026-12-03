@@ -32,7 +32,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
       기본값으로
     </Button>
   )
-  const hint = changed ? `${copy} 기본값에서 바뀜.` : copy
+  const hint = changed ? `${copy} 기본값과 다르게 설정되었습니다.` : copy
 
   if (f.input === 'text' || f.input === 'number')
     return (
@@ -58,7 +58,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
         rows={4}
         maxLength={f.max_length ?? undefined}
         value={text}
-        placeholder="비어 있음 · 메모 없이 판정해요"
+        placeholder="비어 있음 · 메모 없이 판정합니다"
         hint={`${hint} ${text.length} / ${f.max_length ?? '-'}자`}
         error={problem}
         trailing={reset}
@@ -72,7 +72,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
       <TextField
         label={f.label}
         value={value as string}
-        hint={`${hint} 쉼표(,)로 나눠 적어요. 적은 목록 전체가 기준이 돼요(기본값에 더해지지 않음).`}
+        hint={`${hint} 쉼표(,)로 나눠 입력합니다. 입력한 목록 전체가 기준으로 적용되며 기본값에 더해지지 않습니다.`}
         error={problem}
         trailing={reset}
         onChange={(e) => onChange(e.target.value)}
@@ -109,7 +109,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
       {f.input === 'proof_folders' ? (
         <ProofRows field={f} rows={value as ProofRow[]} companyFolder={companyFolder} onChange={onChange} />
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-l-2 border-rule pl-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-l border-rule pl-4">
           {(f.choices ?? []).map((c) => {
             const map = value as Record<string, string>
             const isRole = f.input === 'role_folders'
@@ -122,7 +122,7 @@ export function TeamField({ field: f, value, onChange, onReset, problem, sourceD
                 mono={isRole}
                 prefix={isRole ? '자료 폴더 /' : undefined}
                 value={map[c.value] ?? ''}
-                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 적어요' : undefined}
+                hint={f.input === 'keyword_groups' ? '쉼표(,)로 나눠 입력합니다' : undefined}
                 onChange={(e) => onChange({ ...map, [c.value]: e.target.value })}
               />
             )
@@ -154,7 +154,7 @@ export function FolderHierarchyGuide({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FieldLabel>폴더 연결 구조 · 내 컴퓨터 설정의 자료 폴더 기준</FieldLabel>
         {onOpenLocal && (
-          <button type="button" onClick={onOpenLocal} className="text-caption font-semibold text-ink-2 underline hover:text-ink">
+          <button type="button" onClick={onOpenLocal} className="text-caption font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
             내 컴퓨터 설정에서 자료 폴더 바꾸기
           </button>
         )}
@@ -205,7 +205,7 @@ function ProofRows({ field, rows, companyFolder, onChange }: { field: SettingFie
   const set = (i: number, row: ProofRow) => onChange(rows.map((r, j) => (j === i ? row : r)))
   const prefix = `자료 폴더 / ${companyFolder} /`
   return (
-    <div className="flex flex-col gap-3 border-l-2 border-rule pl-4">
+    <div className="flex flex-col gap-3 border-l border-rule pl-4">
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-4">
           <TextField label="회사 자료 하위 폴더 경로" mono prefix={prefix} value={r.path} onChange={(e) => set(i, { ...r, path: e.target.value })} />

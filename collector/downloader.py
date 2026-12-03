@@ -120,7 +120,7 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
         """zip 이면 같은 폴더에 풀고 지운다(unzip.py). 풀지 못하면 zip 을 남기고 이유를 알린다."""
         if path is None or not is_zip_name(path.name) or not path.exists():
             return
-        res = extract_zip(path, safe_name, name_uses)
+        res = extract_zip(path, safe_name, name_uses, fit_name=fit_file_name)
         if res.error:
             unzip_failed.append({"zip": res.zip_name, "error": res.error})
         else:
@@ -145,7 +145,10 @@ def download_notice(notice: Notice, root: str | Path, session: requests.Session 
                 n = name_uses.get(base.name.lower(), 0)
                 name_uses[base.name.lower()] = n + 1
                 target = _numbered(base, n)
-                size = int(r.headers.get("Content-Length") or -1)
+                try:
+                    size = int(r.headers.get("Content-Length") or -1)
+                except ValueError:
+                    size = -1
                 if target.exists() and size >= 0 and target.stat().st_size == size:
                     skipped.append(target.name)   # 이미 받은 파일(크기가 같다)
                     handle_zip(target)   # 지난번에 풀지 못해 남은 zip 이면 다시 풀어 본다

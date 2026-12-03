@@ -12,7 +12,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 팀 설정 탭(#/team). GET /settings 로 불러와 그리고, 입력하는 동안 확인하고, PUT /settings 로 저장한다.
  *  저장한 뒤에는 처음 실행 확인(POST /startup)을 다시 불러, 자료 읽기 항목이 바뀌었으면 백엔드가 기초 정리를 스스로 시작하게 한다. */
-export function TeamSettingsScreen({ modal }: { modal?: SettingsModalProps } = {}) {
+export function TeamSettingsScreen({ modal, onDirtyChange }: { modal?: SettingsModalProps; onDirtyChange?: (dirty: boolean) => void } = {}) {
   const [view, setView] = useState<TeamSettingsView>()
   const [sourceDir, setSourceDir] = useState<string>()
   const [problems, setProblems] = useState<SettingProblem[]>([])
@@ -75,11 +75,11 @@ export function TeamSettingsScreen({ modal }: { modal?: SettingsModalProps } = {
       const s = await startup()
       setSavedNote(
         s.started_build || s.job.state === 'running'
-          ? '저장했어요 · 회사 자료 기초 정리를 다시 시작했어요. 진행은 "준비 확인" 탭에서 볼 수 있어요'
-          : '저장했어요 · 다음 분석부터 반영돼요',
+          ? '저장했습니다 · 회사 자료 기초 정리를 다시 시작했습니다. 진행 상황은 "준비 확인" 탭에서 볼 수 있습니다'
+          : '저장했습니다 · 다음 분석부터 반영됩니다',
       )
     } catch {
-      setSavedNote('저장했어요 · 기초 정리가 필요한지는 "준비 확인" 탭에서 다시 확인해 주세요')
+      setSavedNote('저장했습니다 · 기초 정리가 필요한지는 "준비 확인" 탭에서 다시 확인해 주세요')
     } finally {
       setSaving(false)
     }
@@ -98,6 +98,7 @@ export function TeamSettingsScreen({ modal }: { modal?: SettingsModalProps } = {
       saving={saving}
       error={error}
       savedNote={savedNote}
+      onDirtyChange={onDirtyChange}
     />
   )
 }

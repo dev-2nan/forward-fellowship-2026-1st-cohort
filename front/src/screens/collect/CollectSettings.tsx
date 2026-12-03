@@ -1,5 +1,5 @@
-import { Check, CircleAlert, FolderOpen, RotateCw, Save } from 'lucide-react'
-import { useState } from 'react'
+import { Check, CircleAlert, FolderOpen, RotateCcw, RotateCw, Save } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { SettingsModalProps } from '../../app/settingsModal'
 import { SettingsShell } from '../../components/SettingsShell'
 import { StepBar, WorkArea } from '../../components/StepFrame'
@@ -27,12 +27,14 @@ type Props = {
   /** 폴더 고르기 창을 열고 고른 경로를 돌려준다(창을 닫으면 빈 글자) */
   onPick?: (current: string) => Promise<string>
   onRetry?: () => void
+  /** 저장하지 않은 변경 여부를 상위에 알린다(모달 탭 전환 · 닫기 보호용) */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-/** 설정 › 공고 수집(#/collect). 1 · 2단계가 쓰는 수집기(collector/)의 나라장터 API 키 · 만료일 · 저장 폴더 · 하루 호출 한도.
+/** 설정 › 공고 수집(#/collect). 1 · 2단계가 쓰는 수집기(collector/)의 나라장터 API 키 · 만료일 · 저장 폴더 · 하루 조회 한도.
  *  수집기 자체 화면은 쓰지 않으므로 키 받는 방법까지 여기서 안내한다(collector/README.md 1절).
  *  키는 수집기가 돌려주지 않는다(있는지만 안다). 새 키를 넣을 때만 저장하고, 비워 두면 저장된 키를 그대로 둔다. */
-export function CollectSettings({ settings, offline, error, warning, savedNote, saving = false, modal, onSave, onPick, onRetry }: Props) {
+export function CollectSettings({ settings, offline, error, warning, savedNote, saving = false, modal, onSave, onPick, onRetry, onDirtyChange }: Props) {
   const [apiKey, setApiKey] = useState('')
   const [expiry, setExpiry] = useState(settings?.keyExpiry ?? '')
   const [dir, setDir] = useState(settings?.downloadDir ?? '')
@@ -51,7 +53,20 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
     : undefined
   const dirty = !!changed && Object.values(changed).some(Boolean)
   const limitNumber = Number(limit)
-  const limitError = changed?.limit && !(Number.isInteger(limitNumber) && limitNumber >= 1) ? '1 이상의 정수로 적어 주세요.' : undefined
+  const limitError = changed?.limit && !(Number.isInteger(limitNumber) && limitNumber >= 1) ? '1 이상의 정수로 입력해 주세요.' : undefined
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
+  const reset = () => {
+    if (!settings) return
+    setApiKey('')
+    setExpiry(settings.keyExpiry ?? '')
+    setDir(settings.downloadDir ?? '')
+    setMode(settings.download.mode)
+    setLimit(String(settings.usage.limit))
+  }
 
   const save = () => {
     if (!changed || limitError) return
@@ -79,14 +94,19 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
     <SettingsShell
       tab="collect"
       modal={modal}
-      description="공고 수집은 1 · 2단계에서 나라장터 공고를 찾고 첨부파일을 받는 데 씁니다. 이 컴퓨터의 수집기에만 저장돼요."
+      description="1 · 2단계에서 나라장터 공고를 찾고 첨부파일을 받는 데 사용합니다. 이 설정은 현재 컴퓨터에만 저장됩니다."
       footer={
         <StepBar
-          summary={<p role="status">{saving ? '저장하는 중' : dirty ? '아직 저장하지 않은 변경이 있어요' : (savedNote ?? (settings ? '저장하지 않은 변경이 없습니다' : ''))}</p>}
+          summary={<p role="status">{saving ? '저장하는 중입니다' : dirty ? '저장하지 않은 변경 사항이 있습니다' : (savedNote ?? (settings ? '저장하지 않은 변경 사항이 없습니다' : ''))}</p>}
           actions={
-            <Button variant="primary" disabled={!dirty || saving || !!limitError} onClick={save} icon={<Save aria-hidden size={16} />}>
-              {saving ? '저장하는 중' : '저장'}
-            </Button>
+            <>
+              <Button disabled={!dirty || saving} onClick={reset} icon={<RotateCcw aria-hidden size={15} />}>
+                바꾼 것 취소
+              </Button>
+              <Button variant="primary" disabled={!dirty || saving || !!limitError} onClick={save} icon={<Save aria-hidden size={16} />}>
+                {saving ? '저장하는 중' : '저장'}
+              </Button>
+            </>
           }
         />
       }
@@ -94,8 +114,8 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
       <WorkArea layout="page" className="[scrollbar-gutter:stable]">
         <div className="flex w-full min-w-0 flex-col gap-3">
           {offline && (
-            <Callout kind="error" title="수집기에 연결하지 못했습니다" action={onRetry && <Button onClick={onRetry} icon={<RotateCw aria-hidden size={15} />}>다시 확인</Button>}>
-              collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행한 뒤 "다시 확인"을 누르세요. 수집기는 화면 없이 뒤에서 돕니다.
+            <Callout kind="error" title="공고 수집 프로그램에 연결하지 못했습니다" action={onRetry && <Button onClick={onRetry} icon={<RotateCw aria-hidden size={15} />}>다시 확인</Button>}>
+              공고 수집 프로그램을 먼저 켠 뒤 "다시 확인"을 눌러 주세요. (실행 파일: collector 폴더 › run_windows.bat, 맥은 run_mac.command)
             </Callout>
           )}
           {error && !offline && (
@@ -123,7 +143,7 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
                   ) : (
                     <>
                       <CircleAlert aria-hidden size={15} strokeWidth={2.25} />
-                      API 키 없음 · 지금은 1단계에서 데모(가상 공고)만 찾을 수 있어요
+                      API 키 없음 · 현재는 1단계에서 데모(가상 공고)만 조회할 수 있습니다
                     </>
                   )}
                 </p>
@@ -134,8 +154,8 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
                   mono
                   autoComplete="off"
                   value={apiKey}
-                  placeholder={settings.hasKey ? '저장된 키가 있어요 · 바꿀 때만 새 키를 붙여 넣으세요' : '공공데이터포털에서 받은 인증키를 붙여 넣으세요'}
-                  hint="공공데이터포털의 '조달청_나라장터 입찰공고정보서비스'에서 활용신청한 뒤, 마이페이지 › 데이터 활용 › Open API 의 일반 인증키(Decoding)를 붙여 넣어요. 막 받은 키는 1~2시간 뒤에 통해요."
+                  placeholder={settings.hasKey ? '저장된 키가 있습니다 · 바꿀 때만 새 키를 붙여 넣어 주세요' : '공공데이터포털에서 발급받은 인증키를 붙여 넣어 주세요'}
+                  hint="공공데이터포털의 '조달청_나라장터 입찰공고정보서비스'에서 활용신청한 뒤, 마이페이지 › 데이터 활용 › Open API의 일반 인증키(Decoding)를 붙여 넣어 주세요. 막 발급받은 키는 1~2시간 뒤에 반영됩니다."
                   onChange={(e) => setApiKey(e.target.value)}
                 />
                 <TextField
@@ -164,7 +184,7 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
                       label="공고 파일 저장 폴더"
                       mono
                       value={dir}
-                      hint="2단계에서 받은 첨부파일이 이 폴더 아래 '공고명_마감일' 폴더에 쌓여요."
+                      hint="2단계에서 받은 첨부파일이 이 폴더 아래 '공고명_마감일' 폴더에 저장됩니다."
                       trailing={
                         onPick && (
                           <Button onClick={() => void pick()} disabled={picking} icon={<FolderOpen aria-hidden size={15} />}>
@@ -177,14 +197,14 @@ export function CollectSettings({ settings, offline, error, warning, savedNote, 
                   )}
                 </div>
                 <TextField
-                  label="하루 API 호출 한도"
+                  label="하루 조회(API) 한도"
                   type="number"
                   min={1}
                   mono
                   className="max-w-[320px]"
                   value={limit}
                   error={limitError}
-                  hint={`오늘 ${settings.usage.today}번 불렀어요. 개발 계정은 하루 1,000번이에요.`}
+                  hint={`오늘 ${settings.usage.today}회 조회했습니다. 일반 개발 계정은 하루 1,000회까지 조회할 수 있습니다.`}
                   onChange={(e) => setLimit(e.target.value)}
                 />
               </div>
@@ -206,12 +226,12 @@ function AutoPlace({ settings }: { settings: CollectorSettings }) {
         <FieldLabel>지금 받는 곳</FieldLabel>
         <p className="mt-0.5 font-mono text-body break-all text-ink">{d.autoPath ?? d.path}</p>
         <p className="mt-1 text-caption text-ink-3">
-          자료 폴더(내 컴퓨터 설정) 아래 팀 설정의 검토할 공고 폴더예요. 공고마다 '공고명_마감일' 폴더가 생기고, 분석기가 그 폴더를 공고 하나로 읽어요. 팀 설정에서 폴더 이름을 바꾸면 따라가요.
+          내 컴퓨터 설정의 자료 폴더 아래, 팀 설정의 검토할 공고 폴더입니다. 공고마다 '공고명_마감일' 폴더가 생기며 분석기가 그 폴더를 공고 하나로 읽습니다. 팀 설정에서 폴더 이름을 바꾸면 자동으로 반영됩니다.
         </p>
       </div>
       {d.fallback && (
-        <Callout kind="note" title="자료 폴더를 정하면 검토할 공고 폴더로 받습니다">
-          {d.autoProblem} 그동안은 수집기의 나라장터_공고 폴더({d.path})에 받아요.
+        <Callout kind="note" title="자료 폴더를 지정하면 검토할 공고 폴더로 저장됩니다">
+          {d.autoProblem} 그동안은 수집기의 나라장터_공고 폴더({d.path})에 저장됩니다.
         </Callout>
       )}
     </div>
@@ -220,8 +240,8 @@ function AutoPlace({ settings }: { settings: CollectorSettings }) {
 
 /** 만료일 칸 안내: 남은 날을 함께 보여 준다 */
 function expiryHint(s: CollectorSettings): string {
-  const base = "공공데이터포털 '활용신청 현황'의 만료예정일이에요. 넣어 두면 만료가 가까울 때 1단계에서 알려 줘요."
+  const base = "공공데이터포털 '활용신청 현황'의 만료예정일입니다. 입력해 두면 만료가 가까워질 때 1단계에서 안내합니다."
   if (s.daysLeft === undefined) return base
-  if (s.daysLeft <= 0) return `이미 만료됐어요. 공공데이터포털에서 연장한 뒤 새 만료일을 넣으세요. ${base}`
-  return `${s.daysLeft}일 남았어요. ${base}`
+  if (s.daysLeft <= 0) return `이미 만료되었습니다. 공공데이터포털에서 연장한 뒤 새 만료일을 입력해 주세요. ${base}`
+  return `${s.daysLeft}일 남았습니다. ${base}`
 }

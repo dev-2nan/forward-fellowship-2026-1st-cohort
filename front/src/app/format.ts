@@ -3,14 +3,26 @@ import type { FormatTagKind, SourceRef } from '../data/types'
 const FORMATS: Record<string, SourceRef['format']> = { hwp: 'HWP', hwpx: 'HWPX', pdf: 'PDF', docx: 'DOCX', xlsx: 'XLSX', xlsm: 'XLSM', txt: 'TXT' }
 const ATTACHMENT_FORMATS: Record<string, FormatTagKind> = { ...FORMATS, zip: 'ZIP' }
 
+const extOf = (name: string) => {
+  const i = name.lastIndexOf('.')
+  return i > 0 && i < name.length - 1 ? name.slice(i + 1).toLowerCase() : ''
+}
+
 /** 파일 이름의 확장자로 분석 가능 형식을 정한다. 받지 않는 형식이면 비운다(형식을 지어 붙이지 않는다) */
-export const fileFormat = (name: string): SourceRef['format'] | undefined => FORMATS[name.split('.').pop()?.toLowerCase() ?? '']
+export const fileFormat = (name: string): SourceRef['format'] | undefined => FORMATS[extOf(name)]
 
 /** 2단계 공고 첨부 목록용 형식. 분석 가능 형식에 더해 수집기가 자동으로 푸는 ZIP도 표시한다 */
-export const attachmentFormat = (name: string): FormatTagKind | undefined => ATTACHMENT_FORMATS[name.split('.').pop()?.toLowerCase() ?? '']
+export const attachmentFormat = (name: string): FormatTagKind | undefined => ATTACHMENT_FORMATS[extOf(name)]
 
-/** 바이트 → 화면용 크기(KB · MB) */
-export const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`)
+/** 미지원 파일에 점선 칩으로 보여 줄 확장자 글자(예: PPTX, DOC, ALZ). 확장자가 없거나 너무 길면 비운다 */
+export const fileExtension = (name: string): string | undefined => {
+  const ext = extOf(name)
+  return /^[a-z0-9]{1,5}$/.test(ext) ? ext.toUpperCase() : undefined
+}
+
+/** 바이트 → 화면용 크기(0B · KB · MB) */
+export const kb = (bytes: number) =>
+  bytes <= 0 ? '0B' : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`
 
 /** ISO 시각 → 'YYYY-MM-DD HH:mm'. 값이 없으면 빈 문자열 */
 export const dateTime = (iso?: string) => (iso ? iso.slice(0, 16).replace('T', ' ') : '')
@@ -24,7 +36,10 @@ export const stampNow = (d = new Date()) => {
 /** 마감까지 남은 날. 마감이 지났으면 음수, 마감일이 없으면 undefined. 날짜 단위로 센다(오늘 마감 = 0) */
 export function daysLeft(closeAt: string | undefined, now = new Date()): number | undefined {
   if (!closeAt) return undefined
-  const close = new Date(closeAt)
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(closeAt.trim())
+  const close = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 23, 59, 59)
+    : new Date(closeAt)
   if (Number.isNaN(close.getTime())) return undefined
   if (close.getTime() <= now.getTime()) return -1
   const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
@@ -48,11 +63,11 @@ export const secondsBetween = (from: string, to: string) => Math.max(0, (new Dat
 /** 사용자 화면에 표시되는 문구의 "LLM" 표기를 한국어 조사에 맞춰 "AI"로 바꾼다. */
 export function aiText(text: string): string {
   return text
-    .replace(/\bLLM이/g, 'AI가')
-    .replace(/\bLLM을/g, 'AI를')
-    .replace(/\bLLM은/g, 'AI는')
-    .replace(/\bLLM과/g, 'AI와')
-    .replace(/\bLLM으로/g, 'AI로')
+    .replace(/\bLLM이(?=\s|$|[.,):])/g, 'AI가')
+    .replace(/\bLLM을(?=\s|$|[.,):])/g, 'AI를')
+    .replace(/\bLLM은(?=\s|$|[.,):])/g, 'AI는')
+    .replace(/\bLLM과(?=\s|$|[.,):])/g, 'AI와')
+    .replace(/\bLLM으로(?=\s|$|[.,):])/g, 'AI로')
     .replace(/\bLLM\b/g, 'AI')
     .replace(/LLM(?=[가-힣])/g, 'AI')
 }

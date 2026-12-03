@@ -47,7 +47,7 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
   const topicInReasons = report.verdict_reasons.some(isTopicReason)
   const fit = report.topic?.fit
   return (
-    <Panel label="판정 요약" title="판정 요약" right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot="자동 판정은 참고 의견입니다. 최종 판정은 아래에서 사람이 고릅니다.">
+    <Panel label="판정 요약" title="판정 요약" right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot="자동 판정은 참고 의견입니다. 오른쪽 아래 '최종 판정하고 보고서로'를 눌러 최종 판정을 정합니다.">
       {!topicInReasons && fit && (
         <Cell label="사업 영역" field>
           <StatusBadge tone={TOPIC_MARK[fit].tone} icon={TOPIC_MARK[fit].icon} label={fit} size="sm" />
@@ -60,19 +60,18 @@ export function SummaryPanel({ report }: { report: JudgmentReport }) {
       {report.judgment_memo && (
         <Cell label="판단 기준 메모 · 팀 설정" field>
           <Text>{report.judgment_memo}</Text>
-          <p className="mt-1 text-caption text-ink-3">AI가 이 메모를 참고해 판정했어요.</p>
+          <p className="mt-1 text-caption text-ink-3">AI가 이 메모를 참고해 판정했습니다.</p>
         </Cell>
       )}
     </Panel>
   )
 }
 
-/** 회사 근거 카드 하나. 보고서에 내용이 없으면 ID 와 그 사실만 */
 /** 결론 탭에서 요구 번호가 없는 이유 줄(사업 영역 · 유사 실적 등)을 골랐을 때: 그 이유 하나 */
 export function ReasonPanel({ report, item, group, n }: { report: JudgmentReport; item: ReasonItem; group: string; n: number }) {
   const v = VERDICT_MARK[report.verdict]
   return (
-    <Panel label={`${group} ${n}`} title={item.rule} right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot={`자동 판정의 ${group} 가운데 ${n}번째입니다. 전체는 맨 위 "판정 요약 전체 보기"를 누르면 봅니다.`}>
+    <Panel label={`${group} ${n}`} title={item.rule} right={<StatusBadge tone={v.tone} icon={v.icon} label={report.verdict} />} foot={`자동 판정의 ${group} 가운데 ${n}번째입니다. 전체 요약은 맨 위 "판정 요약 전체 보기"에서 확인할 수 있습니다.`}>
       <div className="px-5 py-2.5">
         <FieldLabel tone="dim">{group}</FieldLabel>
         <ol className="mt-1">
@@ -83,12 +82,11 @@ export function ReasonPanel({ report, item, group, n }: { report: JudgmentReport
   )
 }
 
-function Card({ id, card }: { id: string; card?: UsefulCard }) {
+function Card({ card }: { card?: UsefulCard }) {
   if (!card)
     return (
       <li className="border-b border-rule py-2 last:border-b-0">
-        <span className="font-mono text-caption text-ink-2">{id}</span>
-        <span className="ml-2 text-caption text-ink-3">카드 상세 내용 없음</span>
+        <span className="text-caption text-ink-3">상세 근거를 불러올 수 없는 항목입니다</span>
       </li>
     )
   const diffs = cardDifferences(card)
@@ -102,7 +100,9 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
           <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
           <StateText tone="check">다른 자료와 값 차이</StateText>
-          <span>{formatDifferences(card)}</span>
+          <span>
+            <NumText text={formatDifferences(card)} mono={false} />
+          </span>
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -115,8 +115,8 @@ function Card({ id, card }: { id: string; card?: UsefulCard }) {
 }
 
 function Cards({ ids, cards }: { ids: string[]; cards: Map<string, UsefulCard> }) {
-  if (ids.length === 0) return <p className="text-body-sm text-ink-3">근거로 이은 회사 카드가 없습니다.</p>
-  return <ul>{ids.map((id) => <Card key={id} id={id} card={cards.get(id)} />)}</ul>
+  if (ids.length === 0) return <p className="text-body-sm text-ink-3">연결된 회사 근거 자료가 없습니다.</p>
+  return <ul>{ids.map((id) => <Card key={id} card={cards.get(id)} />)}</ul>
 }
 
 /** 공고 원문 위치: 항목 자체 notice_sources 를 우선 쓰고, 예전 보고서는 판정 이유에서 찾아 보완한다 */
@@ -151,10 +151,10 @@ export function RequirementPanel({ report, item, cards }: { report: JudgmentRepo
         <blockquote className="text-body leading-relaxed text-ink">“{item.text}”</blockquote>
         <NoticeSources direct={item.notice_sources} report={report} number={item.number} />
       </Cell>
-      <Cell label={`판정 이유 · ${decidedBy(item.decided_by) || '코드'} 판정`} field>
-        {item.reason ? <Text>{aiText(item.reason)}</Text> : <p className="text-body-sm text-ink-3">이유 없음 (코드가 해당 없음으로 정한 항목)</p>}
+      <Cell label={`판정 이유 · ${decidedBy(item.decided_by) || '규칙'} 판정`} field>
+        {item.reason ? <Text>{aiText(item.reason)}</Text> : <p className="text-body-sm text-ink-3">이유 없음 (규칙상 해당 없음으로 분류된 항목)</p>}
       </Cell>
-      <Cell label={`회사 근거 ${(item.card_ids ?? []).length}`}>
+      <Cell label={`회사 근거 자료 ${(item.card_ids ?? []).length}`}>
         <Cards ids={item.card_ids ?? []} cards={cards} />
       </Cell>
     </Panel>
@@ -211,7 +211,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
           {item.type} 평가
         </>
       }
-      right={points && <span className="font-mono text-body font-semibold whitespace-nowrap text-ink-2">{points}</span>}
+      right={points && <span className="text-body font-semibold whitespace-nowrap text-ink-2"><NumText text={points} mono={false} /></span>}
     >
       <Cell label="평가 기준 (원문)">
         {fields.length > 0 ? (
@@ -234,7 +234,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
         )}
         <NoticeSources direct={item.notice_sources} />
       </Cell>
-      <Cell label={`AI 의견 · 종류는 ${decidedBy(item.type_decided_by) || '코드'}가 정함`} field>
+      <Cell label={`AI 의견 · 항목 구분: ${decidedBy(item.type_decided_by) || '규칙'} 분류`} field>
         {item.reason ? <Text>{aiText(item.reason)}</Text> : <p className="text-body-sm text-ink-3">의견 없음</p>}
       </Cell>
       {item.type === '정성' && (
@@ -245,7 +245,7 @@ export function EvaluationPanel({ item, cards, rating, onRating, saving }: { ite
           <Lines label="지난 평가의견" icon={MessageSquareText} items={item.past_opinions} />
         </div>
       )}
-      <Cell label={`근거 카드 ${(item.card_ids ?? []).length}`}>
+      <Cell label={`참고 회사 자료 ${(item.card_ids ?? []).length}`}>
         <Cards ids={item.card_ids ?? []} cards={cards} />
       </Cell>
       {item.type === '정성' && (

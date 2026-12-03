@@ -6,7 +6,7 @@ import { CollectSettings } from './CollectSettings'
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** 설정 › 공고 수집 탭(#/collect). 수집기 상태를 읽고(GET /api/state) 저장한다(POST /api/settings). */
-export function CollectSettingsScreen({ modal }: { modal?: SettingsModalProps } = {}) {
+export function CollectSettingsScreen({ modal, onDirtyChange }: { modal?: SettingsModalProps; onDirtyChange?: (dirty: boolean) => void } = {}) {
   const [settings, setSettings] = useState<CollectorSettings>()
   const [offline, setOffline] = useState(false)
   const [error, setError] = useState<string>()
@@ -50,7 +50,7 @@ export function CollectSettingsScreen({ modal }: { modal?: SettingsModalProps } 
       setWarning(r.warning)
       setSettings(await fetchCollectorSettings())
       setVersion((v) => v + 1)
-      setSavedNote('저장했어요')
+      setSavedNote('저장했습니다')
     } catch (e) {
       setOffline(e instanceof CollectorOffline)
       setError(message(e))
@@ -81,6 +81,7 @@ export function CollectSettingsScreen({ modal }: { modal?: SettingsModalProps } 
       onSave={(s) => void save(s)}
       onPick={pick}
       onRetry={() => void load()}
+      onDirtyChange={onDirtyChange}
     />
   )
 }

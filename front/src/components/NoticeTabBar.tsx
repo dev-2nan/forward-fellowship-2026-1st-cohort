@@ -230,12 +230,12 @@ export function NoticeTabBar({ detached = false }: Props) {
         open={Boolean(closingItem)}
         onClose={dismissDialog}
         size="compact"
-        title="분석 중인 탭을 닫을까요?"
-        description="탭만 닫아도 분석은 서버에서 계속 진행되며 분석 기록에서 언제든 다시 열 수 있습니다."
+        title="분석 중인 탭을 닫으시겠습니까?"
+        description="탭만 닫아도 분석은 뒤에서 계속 진행되며 분석 기록에서 언제든 다시 열 수 있습니다."
         footer={
           <footer className="flex min-h-[48px] flex-wrap items-center gap-4 border-t border-rule bg-sheet px-5 py-1.5">
             <p role="status" className="min-w-0 text-caption text-ink-2">
-              {cancellingClose ? '분석 취소를 요청하는 중' : '실행 중 · 분석 기록에서 다시 열 수 있음'}
+              {cancellingClose ? '분석 취소를 요청하는 중입니다' : '실행 중 · 분석 기록에서 다시 열 수 있습니다'}
             </p>
             <span className="flex-1" />
             <div className="flex shrink-0 items-center gap-2">

@@ -26,7 +26,7 @@ type Props = {
  *     이미 분석 기록이 있는 공고는 기본으로 체크를 빼 둔다.
  *  2) 사용자가 체크한 공고만 POST /records/folder + POST /records/start 로 병렬 실행하고
  *     각 공고를 크롬 탭으로 열어 실시간 진행을 보여 준다. */
-export function FolderBatchCard({ onBatchStarted, disabled = false, primary = true, defaultCollapsed = false }: Props) {
+export function FolderBatchCard({ onBatchStarted, disabled = false, primary = false, defaultCollapsed = false }: Props) {
   const { openSettings } = useSettingsModal()
   const [open, setOpen] = useState(!defaultCollapsed)
   const [folder, setFolder] = useState('')
@@ -117,7 +117,7 @@ export function FolderBatchCard({ onBatchStarted, disabled = false, primary = tr
         <div className="min-w-0">
           <h2 className="text-headline font-bold text-ink">폴더로 여러 공고 병렬 분석</h2>
           <p className="mt-0.5 text-caption text-ink-3">
-            공고별 하위 폴더를 미리 확인하고, 체크한 공고만 각각 크롬 탭으로 열어 동시에 분석합니다.
+            공고별 하위 폴더를 미리 확인하고, 선택한 공고마다 상단 공고 탭으로 열어 동시에 분석합니다.
           </p>
         </div>
         {defaultCollapsed && (

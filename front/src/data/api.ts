@@ -22,7 +22,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   // 개발 서버의 프록시는 수집기가 꺼져 있으면 502/504 를 돌려준다
   if (res.status === 502 || res.status === 503 || res.status === 504) throw new CollectorOffline('수집기에 연결하지 못했습니다.')
   const data = await res.json().catch(() => null)
-  if (!data) throw new CollectorOffline('수집기의 응답을 읽지 못했습니다.')
+  if (!data) throw new Error(`수집기 응답을 읽지 못했습니다 (${res.status}).`)
   if (!data.ok) throw new Error(data.error ?? '수집기가 요청을 처리하지 못했습니다.')
   return data as T
 }
