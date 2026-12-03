@@ -347,6 +347,34 @@ export function useFlow(route: Route) {
         return { ...t, recordId: id, opened: nextOpened, savedReview: undefined }
       })
     },
+    /** 2단계에서 여러 공고 병렬 분석을 시작했을 때: 각 공고의 1·2단계 이력과 공고 정보를 보존한 크롬 탭을 열고 첫 번째 기록으로 전환한다 */
+    openSelectBatchRecords: (items: Array<{ notice: FoundNotice; record: HistoryRecord }>) => {
+      if (items.length === 0) return
+      const now = stampNow()
+      const searchStamp = activeTab.stamps.search && !activeTab.stamps.search.skipped ? activeTab.stamps.search : { time: now }
+      const selectStamp = activeTab.stamps.select && !activeTab.stamps.select.skipped ? activeTab.stamps.select : { time: now }
+      const newTabs = items.map(({ notice: n, record: r }) => {
+        const stamps: Partial<StepStamps> = {
+          search: searchStamp,
+          select: selectStamp,
+          upload: { time: now, note: `파일 ${r.files.length}개` },
+          judge: { time: now },
+        }
+        saveRecordStamps(r.record_id, stamps)
+        return makeTab('judging', {
+          chosen: n,
+          recordId: r.record_id,
+          stamps,
+        })
+      })
+      const replaceActive = !activeTab.chosen && !activeTab.recordId
+      setTabs((prev) => {
+        const base = replaceActive ? prev.filter((t) => t.id !== activeTab.id) : prev
+        return [...base, ...newTabs]
+      })
+      setActiveTabId(newTabs[0].id)
+      go('judging')
+    },
     /** 3단계에서 폴더 일괄 병렬 분석을 시작했을 때: 생성된 기록마다 크롬 탭을 열고 첫 번째 기록으로 전환한다 */
     openBatchRecords: (created: HistoryRecord[]) => {
       if (created.length === 0) return
