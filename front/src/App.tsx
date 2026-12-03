@@ -134,6 +134,7 @@ export default function App() {
               flow.choose(n)
               go('upload')
             }}
+            onBatchStarted={flow.openSelectBatchRecords}
           />
         )
       case 'upload':
