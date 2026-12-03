@@ -9,6 +9,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'onChange'> & 
   /** 입력칸 아래 보조 설명. 오류가 있으면 오류 문구가 대신 나온다 */
   hint?: string
   error?: string
+  /** 오류·안내가 없을 때도 아래 한 줄 자리를 미리 잡아 블록 높이가 변하지 않게 한다 */
+  reserveError?: boolean
   /** 번호·금액·날짜처럼 고정폭으로 찍을 값 */
   mono?: boolean
   /** 입력칸 앞쪽에 붙는 고정폭 기준 경로(예: "자료 폴더 /"). 한 줄 입력칸에서만 쓴다 */
@@ -20,7 +22,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'onChange'> & 
 }
 
 /** 라벨 붙은 입력칸. 운송장 칸처럼 11px 라벨이 값 위에 붙는다. 경계는 control(3:1 이상). */
-export function TextField({ label, hint, error, mono, prefix, trailing, confirm, rows, className = '', id, ...rest }: Props) {
+export function TextField({ label, hint, error, reserveError = false, mono, prefix, trailing, confirm, rows, className = '', id, ...rest }: Props) {
   const autoId = useId()
   const inputId = id ?? autoId
   const noteId = `${inputId}-note`
@@ -76,9 +78,9 @@ export function TextField({ label, hint, error, mono, prefix, trailing, confirm,
         )}
         {trailing}
       </div>
-      {note && (
-        <p id={noteId} className={`text-caption ${error ? 'font-semibold text-fail' : 'text-ink-3'}`}>
-          {note}
+      {(note || reserveError) && (
+        <p id={note ? noteId : undefined} aria-hidden={!note || undefined} className={`text-caption ${error ? 'font-semibold text-fail' : 'text-ink-3'}`}>
+          {note || '\u00A0'}
         </p>
       )}
     </div>

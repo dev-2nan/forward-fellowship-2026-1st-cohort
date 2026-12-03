@@ -11,11 +11,14 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
 }
 
 export type SourceRef = {
-  /** 받지 않는 형식(zip, pptx 등)이면 비운다(형식 태그가 점선 "?"로 그린다) */
-  format?: 'PDF' | 'HWP' | 'HWPX' | 'XLSX' | 'DOCX' | 'TXT'
+  /** 분석 백엔드가 읽을 수 있는 형식. 받지 않는 형식(pptx 등)이면 비운다(형식 태그가 점선 "?"로 그린다) */
+  format?: 'PDF' | 'HWP' | 'HWPX' | 'XLSX' | 'XLSM' | 'DOCX' | 'TXT'
   file: string
   at: string
 }
+
+/** 형식 태그(FormatTag)에 표시할 파일 형식. ZIP은 2단계 공고 첨부(수집기가 내려받아 자동 압축 해제)에서 쓴다 */
+export type FormatTagKind = NonNullable<SourceRef['format']> | 'ZIP'
 
 /* ── 1·2단계 공고 탐색 · 선택 (수집기 collector/ 가 주는 값) ───────────── */
 

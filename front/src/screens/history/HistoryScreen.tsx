@@ -1,12 +1,16 @@
 import { ArrowRight, RotateCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { analyzeAgain } from '../../app/again'
+import { ensureReady, NotReady } from '../../app/ready'
 import { removeRecordStamps } from '../../app/recordStamps'
+import { useSettingsModal } from '../../app/settingsModal'
 import { PageFrame } from '../../components/PageFrame'
 import { BarNum, BarSep, StepBar, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
 import { Callout } from '../../components/ui/Callout'
-import { deleteRecord, records } from '../../data/back/api'
+import { deleteRecord, records, startRecords } from '../../data/back/api'
 import type { RecordSummary } from '../../data/back/types'
+import { startError } from '../upload/start'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 import { canDelete, countNeedsReview, deleteError, newestFirst, readError, RUNNING } from './records'
 import { RecordLog } from './RecordLog'
@@ -17,7 +21,7 @@ const POLL_MS = 3000
 type Props = {
   /** 기록을 열 때(판정 근거 또는 처리 중 화면으로) */
   onOpen: (s: RecordSummary) => void
-  /** 새 공고 찾기(1단계) */
+  /** 새 공고 분석 시작 */
   onSearch: () => void
   /** 기록을 삭제했을 때(현재 열려 있던 기록이면 흐름에서 비운다) */
   onDeleted?: (recordIds: string[]) => void
@@ -26,8 +30,11 @@ type Props = {
 /** 분석 기록(GET /records). 작업 폴더의 history/ 에 쌓인 기록을 최근 것부터 보여 준다(팀이 같은 작업 폴더를 쓰면 팀의 기록).
  *  기록마다 상태, 자동 판정, 사람의 최종 판정, 분석에 걸린 시간. 누르면 판정 근거를 열고, 단건 · 다중 선택으로 삭제할 수 있다. */
 export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
+  const { openSettings } = useSettingsModal()
   const [list, setList] = useState<RecordSummary[]>()
   const [error, setError] = useState<string>()
+  const [notReady, setNotReady] = useState(false)
+  const [actingId, setActingId] = useState<string>()
   const [selected, setSelected] = useState<string[]>([])
   const [confirmTargets, setConfirmTargets] = useState<RecordSummary[]>([])
   const [deleting, setDeleting] = useState(false)
@@ -37,6 +44,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
     try {
       setList(newestFirst(await records()))
       setError(undefined)
+      setNotReady(false)
     } catch (e) {
       setError(readError(e))
     }
@@ -78,6 +86,45 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
     setConfirmTargets(targets)
   }
 
+  const startWaiting = async (s: RecordSummary) => {
+    setActingId(s.record.record_id)
+    setError(undefined)
+    setNotReady(false)
+    try {
+      await ensureReady()
+      await startRecords({ record_ids: [s.record.record_id] })
+      onOpen({ ...s, status: RUNNING })
+    } catch (e) {
+      setError(startError(e))
+      setNotReady(e instanceof NotReady)
+    } finally {
+      setActingId(undefined)
+    }
+  }
+
+  const reanalyzeOld = async (s: RecordSummary) => {
+    setActingId(s.record.record_id)
+    setError(undefined)
+    setNotReady(false)
+    try {
+      const nextId = await analyzeAgain(s.record.record_id)
+      onOpen({
+        ...s,
+        record: { ...s.record, record_id: nextId },
+        status: RUNNING,
+        automatic_verdict: null,
+        final_verdict: null,
+        reviewed_by: '',
+        seconds: null,
+      })
+    } catch (e) {
+      setError(startError(e))
+      setNotReady(e instanceof NotReady)
+    } finally {
+      setActingId(undefined)
+    }
+  }
+
   const confirmDelete = async () => {
     if (confirmTargets.length === 0) return
     setDeleting(true)
@@ -88,7 +135,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
     for (const s of confirmTargets) {
       const id = s.record.record_id
       try {
-        await deleteRecord(id)
+        await deleteRecord(id, s.status === RUNNING)
         removeRecordStamps(id)
         removed.push(id)
       } catch (e) {
@@ -117,6 +164,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
       title="분석 기록"
       description="지금까지 분석한 공고입니다. 작업 폴더를 팀이 같이 쓰면 팀원의 기록도 함께 보입니다. 누르면 판정 근거를 열고, 불필요한 기록은 삭제할 수 있습니다."
       figure={list && { label: '기록', value: <span className="font-mono">{count}</span> }}
+      tabBar="detached"
       footer={
         <StepBar
           summary={
@@ -127,7 +175,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
                 <>
                   기록 <BarNum>{count}</BarNum>건
                   <BarSep />
-                  사람 판단 대기 <BarNum>{countNeedsReview(list)}</BarNum>건
+                  최종 판정 대기 <BarNum>{countNeedsReview(list)}</BarNum>건
                   {validSelected.length > 0 && (
                     <>
                       <BarSep />
@@ -153,7 +201,7 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
                 </Button>
               )}
               <Button onClick={() => void load()} icon={<RotateCw aria-hidden size={15} />}>
-                새로 고침
+                새로고침
               </Button>
               <Button variant="primary" onClick={onSearch} trailingIcon={<ArrowRight aria-hidden size={17} />}>
                 새 공고 분석
@@ -166,12 +214,16 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
       <WorkArea layout="page">
         <div className="flex w-full max-w-[1200px] flex-col gap-3">
           {error && (
-            <Callout kind="error" title="기록을 읽지 못했습니다" action={<Button onClick={() => void load()}>다시 시도</Button>}>
+            <Callout
+              kind="error"
+              title="작업을 처리하지 못했습니다"
+              action={notReady ? <Button onClick={() => openSettings('setup')}>설정에서 확인</Button> : <Button onClick={() => void load()}>다시 시도</Button>}
+            >
               {error}
             </Callout>
           )}
           {list && count === 0 && (
-            <Callout kind="empty" title="아직 분석한 기록이 없습니다" action={<Button onClick={onSearch}>공고 찾기</Button>}>
+            <Callout kind="empty" title="아직 분석한 기록이 없습니다" action={<Button onClick={onSearch}>새 공고 분석</Button>}>
               1단계에서 공고를 찾거나 3단계에서 공고 파일을 직접 올려 분석하면 여기에 쌓입니다.
             </Callout>
           )}
@@ -179,6 +231,9 @@ export function HistoryScreen({ onOpen, onSearch, onDeleted }: Props) {
             <RecordLog
               list={list}
               onOpen={onOpen}
+              onStartRecord={(s) => void startWaiting(s)}
+              onReanalyze={(s) => void reanalyzeOld(s)}
+              actingId={actingId}
               selected={validSelected}
               onToggle={toggle}
               onToggleAll={toggleAll}

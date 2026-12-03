@@ -537,7 +537,11 @@ def recent_enough(card, notice_date: datetime.date | None, rules: Rules) -> bool
     period: Period | None = card.period.value
     if period is None or notice_date is None:
         return True
-    limit = notice_date.replace(year=notice_date.year - rules.judgment.similar_performance_years)
+    target_year = notice_date.year - rules.judgment.similar_performance_years
+    try:
+        limit = notice_date.replace(year=target_year)
+    except ValueError:
+        limit = datetime.date(target_year, 2, 28)
     return period.end >= limit
 
 
@@ -696,7 +700,7 @@ def judge_group(
                             f"평가 항목 {len(evaluations)}개 가운데 종류를 {typed}개 정함")
 
     request = judgment_request(group_name, open_results, evaluations, cards, company, rules)
-    run_requests(llm_store_dir, [request], provider_for, report, LLM_JUDGMENT, refresh=refresh, usage=usage)
+    _, judgment_refused = run_requests(llm_store_dir, [request], provider_for, report, LLM_JUDGMENT, refresh=refresh, usage=usage)
     answer = load_cached(llm_store_dir, request.key, GroupJudgment)
     problems, llm_pending, picks, similar_picks = [], [], [], []
     model = rules.llm.models[JUDGMENT_TASK]
@@ -735,7 +739,7 @@ def judge_group(
         evaluations=evaluations,
         quantitative_expected=sum(item.expected_points for item in scored) if scored else None,
         quantitative_max=sum(item.max_points for item in scored) if scored else None,
-        similar_performance=similar, useful=useful, llm=LLMUsage(pending=llm_pending), problems=problems,
+        similar_performance=similar, useful=useful, llm=LLMUsage(pending=llm_pending, refused=judgment_refused), problems=problems,
         feedback_all=[company.use(result.card_id) for result in company.by_collection.get(BID_RESULTS, [])],
         environment_built_at=environment_built_at,
         judgment_memo=rules.judgment.judgment_memo if answer is not None else "",   # C를 그 메모로 판단했을 때만

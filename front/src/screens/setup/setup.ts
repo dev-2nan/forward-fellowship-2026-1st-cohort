@@ -55,32 +55,32 @@ export function needsPerson(view: StartupView): boolean {
  *  여기에 없는 칸(백엔드에 새로 생긴 칸)은 백엔드 문구를 그대로 쓴다. 칸의 뜻이 바뀌면 백엔드 설명과 함께 맞춘다. */
 export const FIELD_COPY: Record<string, { labelNote?: string; description: string; effect?: string }> = {
   source_dir: {
-    labelNote: '회사 사내 자료 경로',
+    labelNote: '최상위 공유 폴더',
     description:
-      '회사 사내 자료(실적증명서 · 인증서 · 지난 제안서 · 샘플 공고 등) 원문이 들어 있는 상위 폴더예요. 팀원과 사내 자료를 함께 쓰려면 공유 드라이브 폴더를 지정하세요. 이 아래의 하위 폴더 이름은 팀 설정 › 자료 읽기의 역할 폴더와 연결돼요.',
-    effect: '바꾸면 다음 확인 때 자료를 처음부터 다시 정리해요.',
+      '회사 자료 · 지난 제안서 · 검토할 공고 폴더가 모두 들어 있는 최상위 폴더입니다. 팀원과 자료를 함께 쓰려면 공유 드라이브 폴더를 지정해 주세요. 이 아래의 하위 폴더 이름은 팀 설정 › 자료 읽기의 역할 폴더와 연결됩니다.',
+    effect: '변경하면 다음 확인 때 회사 자료를 처음부터 다시 정리합니다.',
   },
   workspace_dir: {
-    labelNote: '분석 결과 및 히스토리 저장 공간',
+    labelNote: '분석 결과 · 팀 설정 저장',
     description:
-      '기초 정리된 회사 정보, 공고 분석 결과, 분석 기록(히스토리)과 팀 설정(settings.json)이 저장되는 공간이에요. 팀원과 기록 · 설정을 함께 쓰려면 공유 드라이브 폴더를 지정하세요.',
-    effect: '바꾸면 그 폴더에 있는 기록을 바로 이어서 써요.',
+      '기초 정리된 회사 정보, 공고 분석 결과, 분석 기록과 팀 설정이 저장되는 작업 폴더입니다. 팀원과 기록 · 설정을 함께 쓰려면 공유 드라이브 폴더를 지정해 주세요.',
+    effect: '변경하면 해당 폴더에 저장된 기록을 바로 이어서 사용합니다.',
   },
   user_name: {
     labelNote: '작성자 · 검토자 표기',
-    description: '분석 기록과 최종 판정 · 보고서에 작성자 이름으로 기록돼요.',
-    effect: '다음 기록부터 이 이름으로 남아요.',
+    description: '분석 기록과 최종 판정 · 보고서에 작성자 이름으로 기록됩니다.',
+    effect: '다음 기록부터 이 이름으로 남습니다.',
   },
   max_parallel_groups: {
     labelNote: '한 번에 처리할 공고 개수',
-    description: '한 번에 분석하는 공고 수예요. Claude 구독 사용량이 넉넉하지 않다면 낮게 두는 게 좋아요. 비워 두면 기본값을 써요.',
-    effect: '다음 분석부터 적용돼요.',
+    description: '동시에 분석할 공고 수입니다. Claude 구독 사용량이 넉넉하지 않다면 낮게 설정해 주세요. 비워 두면 기본값을 사용합니다.',
+    effect: '다음 분석부터 적용됩니다.',
   },
 }
 
-/** 설정 문제 문구를 부드럽게: 백엔드의 "자료 폴더가 없음: 경로" → "이 경로에 폴더가 없어요: 경로" */
+/** 설정 문제 문구를 부드럽게: 백엔드의 "자료 폴더가 없음: 경로" → "이 경로에서 폴더를 찾지 못했습니다..." */
 export function softProblem(message: string): string {
   const missing = /^(.+?)가 없음: (.+)$/.exec(message)
-  if (missing) return `이 경로에서 폴더를 찾지 못했어요. 경로를 다시 확인해 주세요: ${missing[2]}`
-  return message.replace(/함$/, '해요').replace(/음$/, '어요')
+  if (missing) return `이 경로에서 폴더를 찾지 못했습니다. 경로를 다시 확인해 주세요: ${missing[2]}`
+  return message.replace(/함$/, '합니다').replace(/음$/, '습니다')
 }

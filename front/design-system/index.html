@@ -527,11 +527,11 @@ import { SourceChip } from '../components/SourceChip'
     <div class="step"><div class="line"><span class="l"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>1</em><span>공고 탐색</span></div><div class="meta"><span class="mono">10-27 09:12</span></div></div>
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>2</em><span>공고 선택</span></div><div class="meta"><span class="mono">10-27 16:40</span></div></div>
     <div class="step"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r on"></span></div><div class="name"><em>3</em><span>파일 업로드</span></div><div class="meta"><span class="mono">10-28 14:02</span>파일 3개</div></div>
-    <div class="step current"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r off"></span></div><div class="name"><em>4</em><span>적합 판정</span><span class="badge sm check" style="margin-left:8px"><svg class="i" data-i="check"></svg>조건부 권장</span></div><div class="meta"><span class="mono">10-28 14:05</span>자동 판정</div></div>
+    <div class="step current"><div class="line"><span class="l on"></span><span class="dot on"></span><span class="r off"></span></div><div class="name"><em>4</em><span>적합 판정</span></div><div class="meta"><span class="mono">10-28 14:05</span></div></div>
     <div class="step waiting"><div class="line"><span class="l off"></span><span class="dot"></span><span class="r"></span></div><div class="name"><em>5</em><span>판단 보고서</span></div><div class="meta">대기</div></div>
   </div></div>
-  <p class="cap" style="margin-top:8px">판정이 난 단계는 이름 옆에 sm 판정 도장(StepFrame badges). 4단계 화면은 자동 판정, 5단계 화면은 최종 판정을 저장했으면 최종 판정. 노선의 주황과 판정 상태색은 섞지 않는다.</p>
-<pre class="code">&lt;StepFrame step="judge" note="자동 판정" badges={{ judge: &lt;StatusBadge size="sm" … /&gt; }}&gt;
+  <p class="cap" style="margin-top:8px">시각이 잘리지 않도록 4·5단계 진행 노선에는 판정 도장을 넣지 않고, 본문 판정 띠와 보고서 머리에서 판정을 보여 준다.</p>
+<pre class="code">&lt;StepFrame step="judge"&gt;
 &lt;TrackBar steps={stepsAt('judge', stepStamps)} /&gt;  // app/steps.ts의 stepsAt이 단계 상태를 만든다
 &lt;TrackBar steps={mySteps} /&gt;  // { key, label, time, state: 'done' | 'current' | 'waiting', note? }[]</pre>
 </section>

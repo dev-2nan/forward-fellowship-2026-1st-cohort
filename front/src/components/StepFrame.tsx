@@ -3,8 +3,8 @@ import { useCurrent } from '../app/current'
 import { type StepKey, type StepStamps, stepsAt } from '../app/steps'
 import { stepStamps } from '../data/mock/notice'
 import { AppBar } from './AppBar'
+import { NoticeTabBar } from './NoticeTabBar'
 import { TrackBar } from './TrackBar'
-import { WaybillHeader } from './WaybillHeader'
 
 const EMPTY_STAMPS: StepStamps = { search: { time: '' }, select: { time: '' }, upload: { time: '' }, judge: { time: '' }, result: { time: '' } }
 
@@ -35,7 +35,7 @@ export function StepFrame({ step, note, notes = {}, badges = {}, children, foote
       <div className="print:hidden">
         <AppBar />
         <header className="bg-head text-ink">
-          <WaybillHeader />
+          <NoticeTabBar />
           <TrackBar steps={stepsAt(step, stamps, note).map((s) => ({ ...s, badge: badges[s.key] }))} />
         </header>
       </div>
@@ -56,7 +56,7 @@ type AreaProps = {
 
 /** 작업 영역. 바깥 여백 12px 20px, 칸 사이 12px(DESIGN.md Layout). 스크롤은 이 안에서만 일어난다. */
 export function WorkArea({ layout, scroll = true, children, className = '' }: AreaProps) {
-  const base = `min-h-0 flex-1 px-5 py-3 ${scroll ? 'overflow-y-auto' : ''}`
+  const base = `min-h-0 flex-1 px-5 py-3 ${scroll ? 'relative overflow-y-auto' : ''}`
   const grid = {
     split: 'grid grid-cols-[minmax(0,1.4fr)_minmax(460px,1fr)] gap-3',
     center: 'flex items-center justify-center',

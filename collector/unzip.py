@@ -90,8 +90,8 @@ def _read_all(archive: zipfile.ZipFile, depth: int) -> list[tuple[str, bytes]]:
                 with zipfile.ZipFile(io.BytesIO(data)) as inner:
                     files.extend(_read_all(inner, depth + 1))
                 continue
-            except zipfile.BadZipFile:
-                pass   # 깨진 안쪽 zip 은 파일 그대로 둔다
+            except (zipfile.BadZipFile, UnzipError, RuntimeError, NotImplementedError):
+                pass   # 깨졌거나 암호가 걸린 안쪽 zip 은 파일 그대로 둔다
         files.append((name, data))
     return files
 
@@ -100,8 +100,9 @@ def _numbered(path: Path, n: int) -> Path:
     return path if n == 0 else path.parent / f"{path.stem} ({n}){path.suffix}"
 
 
-def extract_zip(zip_path: Path, safe_name, used: dict[str, int]) -> UnzipResult:
+def extract_zip(zip_path: Path, safe_name, used: dict[str, int], fit_name=None) -> UnzipResult:
     """zip_path 를 그 폴더에 풀고, 다 풀면 zip 을 지운다. safe_name 은 파일 이름 정리 함수(downloader.safe_name).
+    fit_name 이 있으면 Windows 경로 길이 제한에 맞춰 파일 이름을 줄인다.
     used: 이번 받기에서 쓴 파일 이름(소문자) → 횟수. 다른 첨부와 이름이 겹치면 번호를 붙이는 데 쓴다."""
     result = UnzipResult(zip_path.name)
     folder = zip_path.parent
@@ -119,15 +120,28 @@ def extract_zip(zip_path: Path, safe_name, used: dict[str, int]) -> UnzipResult:
         result.error = "압축 안에 파일이 없습니다"
         return result
 
-    for name, data in files:
-        base = folder / safe_name(name, 120)
-        n = used.get(base.name.lower(), 0)
-        used[base.name.lower()] = n + 1
-        target = _numbered(base, n)
-        if not (target.exists() and target.read_bytes() == data):
-            part = target.with_name(target.name + ".part")
-            part.write_bytes(data)
-            part.replace(target)
-        result.files.append(target.name)
-    zip_path.unlink()
+    part: Path | None = None
+    try:
+        for name, data in files:
+            cleaned = safe_name(name, 120)
+            if fit_name is not None:
+                cleaned = fit_name(folder, cleaned)
+            base = folder / cleaned
+            n = used.get(base.name.lower(), 0)
+            used[base.name.lower()] = n + 1
+            target = _numbered(base, n)
+            if not (target.exists() and target.read_bytes() == data):
+                part = target.with_name(target.name + ".part")
+                part.write_bytes(data)
+                part.replace(target)
+                part = None
+            result.files.append(target.name)
+        zip_path.unlink()
+    except OSError as e:
+        if part is not None:
+            try:
+                part.unlink(missing_ok=True)
+            except OSError:
+                pass
+        result.error = f"압축을 푸는 중 파일을 저장하지 못했습니다({type(e).__name__})"
     return result

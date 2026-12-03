@@ -68,13 +68,16 @@ def _request_origin() -> str | None:
     return None
 
 
+LOCAL_ORIGIN_RE = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
 @app.before_request
 def _guard_cross_site():
     if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
         return None
     origin = _request_origin()
     # Origin·Referer 가 둘 다 없는 요청(명령줄 도구 등)은 브라우저가 보낸 것이 아니므로 출처 검사는 건너뛴다
-    if origin is not None and origin not in ALLOWED_ORIGINS:
+    if origin is not None and origin not in ALLOWED_ORIGINS and not LOCAL_ORIGIN_RE.match(origin):
         return _err("허용하지 않은 출처의 요청입니다.", 403)
     if request.content_length and request.mimetype != "application/json":
         return _err("JSON 요청만 받습니다.", 415)

@@ -17,6 +17,8 @@ export type ProgressView = {
   done: boolean
   /** 실패했으면 백엔드가 준 이유 */
   failed?: string
+  /** 사람이 분석을 취소했는지 */
+  cancelled?: boolean
 }
 
 /** ISO 시각 → 'HH:mm' */
@@ -42,5 +44,5 @@ export function progressView(events: ProgressEvent[]): ProgressView {
     if (current && last.total) bar = { done: last.current ?? 0, total: last.total, unit: aiText(last.stage_name) }
   }
   const total = end.done && events.length > 0 ? took(secondsBetween(events[0].time, events[events.length - 1].time)) : undefined
-  return { steps, bar, total, done: end.done, failed: end.failed ? aiText(end.failed) : undefined }
+  return { steps, bar, total, done: end.done, failed: end.failed ? aiText(end.failed) : undefined, cancelled: end.cancelled }
 }

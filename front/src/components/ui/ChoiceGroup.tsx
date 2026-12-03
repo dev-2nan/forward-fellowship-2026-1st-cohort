@@ -12,13 +12,15 @@ type Props<V extends string> = {
   onChange: (value: V) => void
   /** 고르지 않고 저장하려 할 때 같은 오류 */
   error?: string
+  /** 오류가 없을 때도 오류 한 줄 자리를 미리 잡아 블록 높이가 흔들리지 않게 한다 */
+  reserveError?: boolean
   disabled?: boolean
   className?: string
 }
 
 /** 선택 원 묶음(가로). 브라우저 라디오라 방향키 · Space 로 고른다. 선택 원은 ink 색(accent-ink), 고른 글자는 ink 600.
  *  판정 상태색을 쓰지 않는다: 고르는 행위는 상태가 아니다. 쓰는 곳: 4단계 최종 판정, 정성 평가 상 · 중 · 하. */
-export function ChoiceGroup<V extends string>({ legend, legendHidden = false, options, value, onChange, error, disabled = false, className = '' }: Props<V>) {
+export function ChoiceGroup<V extends string>({ legend, legendHidden = false, options, value, onChange, error, reserveError = false, disabled = false, className = '' }: Props<V>) {
   const name = useId()
   const errorId = `${name}-error`
   return (
@@ -43,9 +45,9 @@ export function ChoiceGroup<V extends string>({ legend, legendHidden = false, op
           </label>
         ))}
       </div>
-      {error && (
-        <p id={errorId} className="mt-1 text-caption font-semibold text-fail">
-          {error}
+      {(error || reserveError) && (
+        <p id={error ? errorId : undefined} aria-hidden={!error || undefined} className="mt-1 text-caption font-semibold text-fail">
+          {error || '\u00A0'}
         </p>
       )}
     </fieldset>

@@ -6,7 +6,7 @@ export type ButtonSize = 'md' | 'sm'
 const VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-sheet hover:bg-ink/85',
   secondary: 'border border-control bg-sheet text-ink hover:bg-field',
-  'ghost-dark': 'text-band-ink-2 hover:bg-band-2 hover:text-band-ink',
+  'ghost-dark': 'text-band-ink-2 hover:bg-band-2 hover:text-band-ink aria-[current=page]:bg-band-2 aria-[current=page]:text-band-ink',
 }
 
 const SIZE: Record<ButtonVariant, Record<ButtonSize, string>> = {

@@ -50,7 +50,7 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
               <div className="min-w-0 py-3">
                 <div className="flex items-baseline gap-2">
                   <span className="font-mono text-caption font-semibold text-ink-2">{i + 1}</span>
-                  <span className={`text-title ${current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}`}>{aiText(c.name)}</span>
+                  <span className={`text-title font-semibold ${current ? 'text-track-ink' : reached ? 'text-ink' : 'text-ink-2'}`}>{aiText(c.name)}</span>
                   {building ? (
                     <span className="inline-flex items-center gap-1 self-center text-caption font-semibold text-track-ink">
                       <LoaderCircle aria-hidden size={14} strokeWidth={2.25} className="animate-spin" />
@@ -72,8 +72,8 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
                 <p className="mt-0.5 break-all text-body-sm text-ink-2">{aiText(cleanRoleText(c.message))}</p>
                 {notInstalled && (
                   <p className="mt-1 text-body-sm text-ink-2">
-                    Claude Code를 설치한 뒤 "다시 확인"을 누르세요. 설치 명령{' '}
-                    <code className="rounded-xs border border-rule bg-field px-1 font-mono text-caption font-semibold text-ink">npm install -g @anthropic-ai/claude-code</code>
+                    AI 분석 도구(Claude Code)가 설치되어 있지 않습니다. 설치 후 "다시 확인"을 눌러 주세요. (담당자 설치 명령:{' '}
+                    <code className="rounded-xs border border-rule bg-field px-1 font-mono text-caption font-semibold text-ink">npm install -g @anthropic-ai/claude-code</code>)
                   </p>
                 )}
                 {i === 0 && waitingLogin && !c.ok && (
@@ -81,7 +81,7 @@ export function StartupChecks({ view, waitingLogin, onLogin, onCheck, onTeam, on
                     열린 창과 브라우저에서 로그인을 마치면 자동으로 다음 단계로 넘어갑니다.
                   </p>
                 )}
-                {i === 1 && current && <p className="mt-1 text-body-sm text-ink-2">오른쪽 "내 컴퓨터 설정"에서 폴더를 고르고 저장하세요.</p>}
+                {i === 1 && current && <p className="mt-1 text-body-sm text-ink-2">오른쪽 "내 컴퓨터 설정"에서 폴더를 고르고 저장해 주세요.</p>}
               </div>
               <div className="self-center">
                 {i === 0 && !c.ok && !notInstalled && (

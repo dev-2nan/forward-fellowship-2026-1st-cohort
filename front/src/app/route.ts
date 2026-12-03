@@ -13,19 +13,31 @@ function read(): Route {
   return (ROUTES as readonly string[]).includes(r) ? (r as Route) : DEFAULT
 }
 
+const listeners = new Set<() => void>()
+
 export function go(route: Route) {
-  window.location.hash = `/${route}`
+  const target = `#/${route}`
+  if (window.location.hash !== target) window.location.hash = `/${route}`
+  // hashchange 는 비동기로 오므로 같은 클릭 이벤트 안의 탭 전환 상태와 한 프레임에 함께 반영되게 즉시 알린다
+  for (const fn of listeners) fn()
 }
 
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(read)
   useEffect(() => {
     const on = () => {
-      setRoute(read())
-      window.scrollTo(0, 0)
+      const next = read()
+      setRoute((prev) => {
+        if (prev !== next) window.scrollTo(0, 0)
+        return next
+      })
     }
+    listeners.add(on)
     window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
+    return () => {
+      listeners.delete(on)
+      window.removeEventListener('hashchange', on)
+    }
   }, [])
   return route
 }

@@ -134,14 +134,14 @@ export const 입력칸_옆_버튼: Story = {
 export const 형식_태그: Story = {
   render: () => (
     <div className="flex h-5 gap-2">
-      {(['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX', 'TXT'] as const).map((f) => (
+      {(['HWP', 'HWPX', 'PDF', 'DOCX', 'XLSX', 'XLSM', 'TXT', 'ZIP'] as const).map((f) => (
         <FormatTag key={f} format={f} standalone />
       ))}
     </div>
   ),
 }
 
-/** 받지 않는 형식(zip, pptx 등). 형식을 지어 붙이지 않고 점선 "?"(없음)로 그린다. */
+/** 받지 않는 형식(pptx 등). 형식을 지어 붙이지 않고 점선 "?"(없음)로 그린다. */
 export const 형식_태그_모르는_형식: Story = {
   render: () => (
     <div className="flex h-5 gap-2">

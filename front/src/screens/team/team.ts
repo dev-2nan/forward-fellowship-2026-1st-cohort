@@ -15,33 +15,33 @@ export const SECTIONS: Section[] = [
   {
     id: 'judge',
     title: '판정 기준',
-    effect: '저장하면 다음 분석부터 이 기준으로 판정해요. 이미 끝난 분석은 그대로예요.',
+    effect: '저장하면 다음 분석부터 이 기준으로 판정합니다. 이미 끝난 분석은 그대로 유지됩니다.',
     keys: ['business_domains', 'judgment_memo', 'similar_performance_years'],
   },
   {
     id: 'read',
     title: '자료 읽기',
-    effect: '바꾸면 회사 자료 기초 정리를 다시 해요(파일을 다시 읽음). 그동안은 분석을 시작할 수 없어요.',
+    effect: '변경하면 회사 자료 기초 정리를 다시 진행합니다. 진행하는 동안에는 새 분석을 시작할 수 없습니다.',
     keys: ['company_name', 'confidential_keywords', 'input_folders', 'proof_folders'],
   },
   {
     id: 'links',
     title: '평가 연결 키워드',
-    effect: '평가 항목과 회사 자료를 잇는 말이에요. 대부분 그대로 둬요. 저장하면 다음 분석부터 반영돼요.',
+    effect: '평가 항목과 회사 자료를 연결하는 키워드입니다. 보통은 기본값을 그대로 사용하며, 저장하면 다음 분석부터 반영됩니다.',
     keys: ['evaluation_links'],
   },
 ]
 
-/** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 부드럽게 바꾼다. 없는 칸은 백엔드 문구 그대로 */
+/** 화면 문구. 백엔드 설명(config.py team_setting_fields)은 "~한다" 말투라 정중한 합니다체로 맞춘다. 없는 칸은 백엔드 문구 그대로 */
 export const TEAM_COPY: Record<string, string> = {
-  business_domains: '우리 회사가 하는 사업을 단어로 적어요. 공고 주제에 이 말이 없으면 비권장, 애매하면 조건부 권장이 돼요.',
-  judgment_memo: '팀의 판단 원칙을 글로 적어요. AI가 판정할 때 지침으로 받아 참고하고, 보고서에도 어떤 메모로 판정했는지 남아요. 비워 두면 쓰지 않아요.',
-  similar_performance_years: '공고 기준일부터 이 햇수 안에 끝난 실적만 비슷한 실적으로 세요.',
-  company_name: '실적증명서 · 인증서가 정말 우리 회사 것인지 확인할 때 써요.',
-  confidential_keywords: '파일 이름이나 문서 앞부분에 이 말이 있으면 그 파일은 읽지도, AI에 보내지도 않아요.',
-  input_folders: '내 컴퓨터 설정의 "자료 폴더" 바로 아래에서 어떤 폴더가 어떤 자료인지 연결해요. 실제 폴더 이름이 다르면 여기서 맞춰요.',
-  proof_folders: '위 역할 폴더의 "회사 자료" 폴더 안에 있는 하위 폴더를 지정해요. 이 폴더에 넣은 파일은 따로 따지지 않고 원본 증빙으로 바로 인정해요.',
-  evaluation_links: '공고의 평가 항목 글자에 이 말이 있으면, 회사 자료의 그 묶음을 그 항목의 근거로 이어 줘요.',
+  business_domains: '우리 회사가 수행하는 사업 영역을 단어로 입력합니다. 공고 주제에 이 키워드가 없으면 비권장, 애매하면 조건부 권장으로 분류됩니다.',
+  judgment_memo: '팀의 판단 원칙을 글로 적습니다. AI가 판정할 때 지침으로 참고하며, 보고서에도 참고한 메모가 함께 표시됩니다. 비워 두면 사용하지 않습니다.',
+  similar_performance_years: '공고 기준일부터 이 햇수 안에 끝난 실적만 유사 실적으로 인정합니다.',
+  company_name: '실적증명서 · 인증서가 우리 회사 문서인지 확인할 때 사용합니다.',
+  confidential_keywords: '파일 이름이나 문서 앞부분에 이 키워드가 있으면 해당 파일은 읽지도, AI에 보내지도 않습니다.',
+  input_folders: '내 컴퓨터 설정의 "자료 폴더" 바로 아래에서 어떤 폴더가 어떤 자료인지 연결합니다. 실제 폴더 이름이 다르면 여기서 맞춰 주세요.',
+  proof_folders: '위 역할 폴더의 "회사 자료" 하위 폴더를 지정합니다. 이 폴더에 넣은 파일은 별도 검증 없이 원본 증빙으로 바로 인정합니다.',
+  evaluation_links: '공고의 평가 항목에 이 키워드가 있으면, 해당하는 회사 자료 묶음을 근거로 연결합니다.',
 }
 
 const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
@@ -51,6 +51,16 @@ const splitList = (text: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
+
+/** 객체 키 순서 차이에 영향받지 않도록 정규화해 비교한다 */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(',')}}`
+  }
+  return JSON.stringify(value)
+}
 
 /** 저장된 값 → 입력칸 글자 */
 export function toDraft(f: SettingField, value: unknown): DraftValue {
@@ -73,8 +83,12 @@ export function fromDraft(f: SettingField, d: DraftValue): unknown {
   switch (f.input) {
     case 'text_list':
       return splitList(d as string)
-    case 'number':
-      return Number(d)
+    case 'number': {
+      const raw = String(d ?? '').trim()
+      if (!raw) return null
+      const n = Number(raw)
+      return Number.isFinite(n) ? n : null
+    }
     case 'role_folders':
       return Object.fromEntries(Object.entries(d as Record<string, string>).map(([k, v]) => [k, v.trim()]))
     case 'keyword_groups':
@@ -89,10 +103,10 @@ export function fromDraft(f: SettingField, d: DraftValue): unknown {
 export const draftFrom = (fields: SettingField[]): TeamDraft => Object.fromEntries(fields.map((f) => [f.key, toDraft(f, f.current)]))
 
 /** 기본값에서 바뀌었는지(지금 입력 기준) */
-export const isChanged = (f: SettingField, d: DraftValue) => JSON.stringify(fromDraft(f, d)) !== JSON.stringify(f.default)
+export const isChanged = (f: SettingField, d: DraftValue) => stableStringify(fromDraft(f, d)) !== stableStringify(f.default)
 
 /** 저장하지 않은 변경이 있는지(불러온 값 기준) */
-export const isDirty = (f: SettingField, d: DraftValue) => JSON.stringify(fromDraft(f, d)) !== JSON.stringify(f.current)
+export const isDirty = (f: SettingField, d: DraftValue) => stableStringify(fromDraft(f, d)) !== stableStringify(f.current)
 
 /** 기준 경로 뒤에 하위 폴더 이름을 구분자(\ 또는 /)에 맞춰 이어 붙인다 */
 export function joinSubPath(base: string, sub: string): string {

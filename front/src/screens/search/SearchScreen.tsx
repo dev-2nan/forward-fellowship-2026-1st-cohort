@@ -105,10 +105,10 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
           {offline && (
             <Callout
               kind="error"
-              title="수집기에 연결하지 못했습니다"
+              title="공고 수집 프로그램에 연결하지 못했습니다"
               action={!result?.sample && <Button onClick={showSample}>예시 결과 보기</Button>}
             >
-              collector 폴더의 run_windows.bat(맥은 run_mac.command)을 실행한 뒤 다시 검색하세요. 예시 결과는 {sampleCapturedAt}에 수집기로 찾아 둔 공고입니다.
+              공고 수집 프로그램을 먼저 켠 뒤 다시 검색해 주세요. (실행 파일: collector 폴더 › run_windows.bat, 맥은 run_mac.command) 예시 결과는 {sampleCapturedAt}에 미리 수집해 둔 공고입니다.
             </Callout>
           )}
           {error && (
@@ -153,7 +153,7 @@ export function SearchScreen({ result, onResult, shortlist = [], onToggle, onNex
               view === 'picked'
                 ? '아직 체크한 공고가 없습니다. 찾은 공고에서 살펴볼 공고를 누르세요.'
                 : result
-                  ? '조건에 맞는 진행중 공고가 없습니다. 키워드를 넓히거나 조회 기간을 늘려 보세요.'
+                  ? '조건에 맞는 진행 중 공고가 없습니다. 키워드를 넓히거나 조회 기간을 늘려 보세요.'
                   : '오른쪽 조건으로 검색하면 여기에 공고가 쌓입니다.'
             }
           />

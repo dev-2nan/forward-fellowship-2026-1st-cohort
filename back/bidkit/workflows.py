@@ -461,9 +461,10 @@ def run_record(
         report.done(READ_REQUIREMENTS, f"공고 문서 {len(group.documents)}개에서 요구 {len(cards)}개")
 
         label_requests = [part.request for part in requirement_label_parts(record.name, cards, rules)]
+        label_refused: list[str] = []
         if label_requests:
-            run_requests(workspace_dir, label_requests, provider_for, report, LABELS,
-                         refresh=LABELS in refresh, usage=usage)
+            _, label_refused = run_requests(workspace_dir, label_requests, provider_for, report, LABELS,
+                                            refresh=LABELS in refresh, usage=usage)
         cards, label_pending, label_problems = label_group_requirements(workspace_dir, record.name, cards, rules)
         report.done(LABELS, "요구 종류를 AI 없이 모두 정함" if not label_requests else
                     ("요구 종류 AI 미실행" if label_pending else "요구 종류 반영"),
@@ -480,7 +481,7 @@ def run_record(
         notes += [f"요구를 읽지 못한 문서: {name}" for name in unread]
         notes += [f"{name}: {reason}" for name, reason in group.skipped]
         notes += [f"{problem} ({card_id})" for card_id, problem in label_problems]
-        llm = LLMUsage(pending=label_pending + result.llm.pending, calls=usage)
+        llm = LLMUsage(pending=label_pending + result.llm.pending, refused=label_refused + result.llm.refused, calls=usage)
         result = result.model_copy(update={"llm": llm, "problems": notes + result.problems, "timing": report.timing(),
                                            "environment_notes": environment_notes})
         stop_if_cancelled()   # 판정이 끝났어도 보고서를 쓰기 전에 취소했으면 남기지 않는다
@@ -564,13 +565,18 @@ def run_records(
             report.emit(EVIDENCE, f"환경세팅 갱신 중 ({event.stage_number}/{event.stage_count} {event.stage_name}): "
                                   f"{event.message}", State.RUNNING, event.current, event.total, event.target)
 
-    notes = refresh_environment(workspace_dir, rules, source_dir, provider_for, both(sink, forward), user)
-    for report in reports.values():
-        if notes:
-            report.done(EVIDENCE, notes[0])
-        else:
-            report.done(EVIDENCE, "저장된 근거 사용 (환경세팅이 최신)", State.CACHED)
-    company = CompanyCards(load_all_cards(workspace_dir))
+    try:
+        notes = refresh_environment(workspace_dir, rules, source_dir, provider_for, both(sink, forward), user)
+        for report in reports.values():
+            if notes:
+                report.done(EVIDENCE, notes[0])
+            else:
+                report.done(EVIDENCE, "저장된 근거 사용 (환경세팅이 최신)", State.CACHED)
+        company = CompanyCards(load_all_cards(workspace_dir))
+    except Exception as error:
+        for report in reports.values():
+            report.emit(FINISHED, f"오류: {type(error).__name__}: {error}", State.FAILED)
+        raise
     with ThreadPoolExecutor(max_workers=max_parallel or rules.judgment.max_parallel_groups) as pool:
         futures = {record.record_id: pool.submit(run_record, workspace_dir, record, rules, company, provider_for,
                                                  reports[record.record_id], notes, record_refresh(record, refresh),

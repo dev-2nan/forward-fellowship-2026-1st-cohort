@@ -1,6 +1,7 @@
-import { ArrowLeft, CircleMinus, Download } from 'lucide-react'
-import { aiText, dateTime } from '../../app/format'
+import { ArrowLeft, CircleMinus, Printer, RotateCw } from 'lucide-react'
+import { aiText, dateTime, took } from '../../app/format'
 import { isTopicReason, llmGaps, reportChecks, TOPIC_MARK, VERDICT_MARK } from '../../app/judgment'
+import { go } from '../../app/route'
 import { useJudgment } from '../../app/useJudgment'
 import { BarSep, StepBar, StepFrame, WorkArea } from '../../components/StepFrame'
 import { Button } from '../../components/ui/Button'
@@ -27,9 +28,41 @@ export function ReportScreen({ recordId, review, onBack }: Props) {
   const j = useJudgment(recordId)
   if (j.state !== 'ready')
     return (
-      <StepFrame step="result" footer={<StepBar summary={<p role="status">{j.state === 'loading' ? '보고서를 불러오는 중' : '보고서를 불러오지 못했습니다'}</p>} />}>
+      <StepFrame
+        step="result"
+        footer={
+          <StepBar
+            summary={<p role="status">{j.state === 'loading' ? '보고서를 불러오는 중' : '보고서를 불러오지 못했습니다'}</p>}
+            actions={
+              j.state === 'error' ? (
+                <>
+                  <Button onClick={() => go('history')}>분석 기록으로</Button>
+                  <Button variant="primary" onClick={j.reload} icon={<RotateCw aria-hidden size={15} />}>
+                    다시 시도
+                  </Button>
+                </>
+              ) : undefined
+            }
+          />
+        }
+      >
         <WorkArea layout="center">
-          {j.state === 'loading' ? <p className="text-body text-ink-3">보고서를 불러오는 중</p> : <Callout kind="error" title="보고서를 불러오지 못했습니다" className="max-w-[640px]">{j.message}</Callout>}
+          {j.state === 'loading' ? (
+            <p className="text-body text-ink-3">보고서를 불러오는 중</p>
+          ) : (
+            <Callout
+              kind="error"
+              title="보고서를 불러오지 못했습니다"
+              className="max-w-[640px]"
+              action={
+                <Button size="sm" onClick={j.reload} icon={<RotateCw aria-hidden size={14} />}>
+                  다시 시도
+                </Button>
+              }
+            >
+              {j.message}
+            </Callout>
+          )}
         </WorkArea>
       </StepFrame>
     )
@@ -52,33 +85,21 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
     ...(found.noCompany && !sample ? ['회사 자료 기초 정리 없이 분석됨: 회사 자료와 비교하지 못한 판정이므로 쓰지 마세요'] : []),
     ...found.warnings,
     ...found.notes,
-    ...gaps.pending.map((x) => `AI 판정을 하지 못함(로그인 만료 등): ${x}`),
-    ...gaps.refused.map((x) => `AI가 거절함: ${x}`),
+    ...gaps.pending.map((x) => `AI 판정을 하지 못함(로그인 만료 등): ${aiText(x)}`),
+    ...gaps.refused.map((x) => `AI가 거절함: ${aiText(x)}`),
   ]
   const topicInReasons = report.verdict_reasons.some(isTopicReason)
 
   return (
     <StepFrame
       step="result"
-      // 지나온 4단계 이름 옆에 판정 도장: 최종 판정을 저장했으면 최종(사람), 아니면 자동 판정. 어느 쪽인지는 아래 메모로
-      notes={{ judge: final ? `최종 판정 · 자동은 ${report.verdict}` : '자동 판정 · 최종 판정 전' }}
-      badges={{
-        judge: (
-          <StatusBadge
-            size="sm"
-            tone={VERDICT_MARK[final?.final_verdict ?? report.verdict].tone}
-            icon={VERDICT_MARK[final?.final_verdict ?? report.verdict].icon}
-            label={final?.final_verdict ?? report.verdict}
-          />
-        ),
-      }}
       footer={
         <StepBar
           summary={
             <p>
               자동 판정 {report.verdict}
               <BarSep />
-              최종 판정 {final ? `${final.final_verdict} · ${final.reviewer}` : '저장 전'}
+              최종 판정 {final ? `${final.final_verdict} · ${final.reviewer}` : '최종 판정 전'}
             </p>
           }
           actions={
@@ -86,8 +107,13 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
               <Button onClick={onBack} icon={<ArrowLeft aria-hidden size={16} />}>
                 판정 근거로
               </Button>
-              <Button variant="primary" onClick={() => window.print()} icon={<Download aria-hidden size={17} />}>
-                PDF로 내보내기
+              <Button
+                variant="primary"
+                title="인쇄 창에서 'PDF로 저장'을 선택해 주세요"
+                onClick={() => window.print()}
+                icon={<Printer aria-hidden size={17} />}
+              >
+                인쇄 · PDF 저장
               </Button>
             </>
           }
@@ -136,7 +162,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
             )}
             <VerdictSummary report={report} maxSources={1} />
             {report.judgment_memo && (
-              <p className="mt-2 border-l-2 border-rule pl-3 text-body-sm text-ink">
+              <p className="mt-2 border border-rule bg-field px-3 py-2 text-body-sm text-ink">
                 <span className="text-ink-2">AI가 참고한 판단 기준 메모(팀 설정): </span>
                 {report.judgment_memo}
               </p>
@@ -151,7 +177,7 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
           <Section no={4} title="제출 준비" sub={`${submit.length}개`}>
             <SubmitSection items={submit} />
           </Section>
-          <Section no={5} title="활용 정보" sub="이 공고에 쓸 회사 자료 (5개 분류)">
+          <Section no={5} title="활용 정보" sub={`이 공고에 쓸 회사 자료 (${Object.keys(report.useful ?? {}).length}개 분류)`}>
             <UsefulSection useful={report.useful ?? {}} />
           </Section>
           <Section no={6} title="확인할 것">
@@ -167,8 +193,17 @@ function Report({ report, final, sample, onBack }: { report: JudgmentReport; fin
               <p className="text-body-sm text-ink-3">분석 과정에서 확인된 문제가 없습니다.</p>
             )}
             <p className="mt-2 text-caption text-ink-3">
-              분석 <span className="font-mono">{dateTime(report.created_at)}</span> · 걸린 시간 <span className="font-mono">{report.timing?.seconds ?? '-'}</span>초 · 회사 자료 기초 정리{' '}
-              <span className="font-mono">{dateTime(report.environment_built_at)}</span> · AI 요청 <span className="font-mono">{report.llm?.calls?.length ?? 0}</span>건(저장된 결과 재사용 포함)
+              분석 일시 <span className="font-mono">{dateTime(report.created_at)}</span>
+              {report.timing?.seconds != null && (
+                <>
+                  {' · '}소요 시간 <span className="font-mono">{took(report.timing.seconds)}</span>
+                </>
+              )}
+              {report.environment_built_at && (
+                <>
+                  {' · '}회사 자료 기준일 <span className="font-mono">{dateTime(report.environment_built_at)}</span>
+                </>
+              )}
             </p>
           </Section>
         </div>

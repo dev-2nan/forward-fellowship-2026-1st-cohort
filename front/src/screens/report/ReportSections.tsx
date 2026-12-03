@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { aiText } from '../../app/format'
 import { cardDifferences, cardLabel, cardSources, evalSide, evalTitle, formatDifferences, sourceRef, STATUS_MARK } from '../../app/judgment'
 import { FieldLabel } from '../../components/ui/FieldLabel'
+import { NumText } from '../../components/ui/NumText'
 import { SourceChip } from '../../components/ui/SourceChip'
 import { StateText } from '../../components/ui/StateText'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -91,7 +92,9 @@ export function EvaluationSection({ report, ratings }: { report: JudgmentReport;
             <tr key={x.number} className="print:break-inside-avoid">
               <td className={`${TD} font-mono font-semibold text-ink-2`}>{x.number}</td>
               <td className={TD}>{evalTitle(x)}</td>
-              <td className={`${TD} font-mono font-semibold`}>{evalSide(x)}</td>
+              <td className={`${TD} font-semibold`}>
+                <NumText text={evalSide(x)} mono={false} />
+              </td>
               <td className={TD}>{x.reason ? aiText(x.reason) : ''}</td>
             </tr>
           ))}
@@ -123,7 +126,7 @@ function Qualitative({ item, rating }: { item: EvaluationItem; rating?: Qualitat
         <span className="font-mono text-body-sm font-semibold text-ink-2">{item.number}</span>
         <span className="text-body font-semibold text-ink">{evalTitle(item)}</span>
         <span className="ml-auto text-caption whitespace-nowrap text-ink-2">
-          내 평가 <span className="font-semibold text-ink">{rating?.rating ?? '안 매김'}</span>
+          내 평가 <span className="font-semibold text-ink">{rating?.rating ?? '내 평가 전'}</span>
         </span>
       </div>
       <div className="mt-1 flex flex-col gap-0.5">
@@ -165,7 +168,7 @@ export function SubmitSection({ items }: { items: RequirementResult[] }) {
       ))}
       {items.length > SHOW && (
         <button type="button" onClick={() => setAll(!all)} className="mt-1 text-caption font-semibold text-ink-2 underline underline-offset-2 hover:text-ink print:hidden">
-          {all ? '처음 몇 줄만 보기' : `모두 보기 (${items.length - SHOW}개 더)`}
+          {all ? `처음 ${SHOW}개만 보기` : `모두 보기 (${items.length - SHOW}개 더)`}
         </button>
       )}
     </>
@@ -176,7 +179,7 @@ export function SubmitSection({ items }: { items: RequirementResult[] }) {
 export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]> }) {
   const keys = Object.keys(useful)
   const [tab, setTab] = useState(keys[0] ?? '')
-  if (keys.length === 0) return <p className="text-body-sm text-ink-3">이 공고에 이어진 회사 카드가 없습니다.</p>
+  if (keys.length === 0) return <p className="text-body-sm text-ink-3">이 공고에 연결된 회사 근거 자료가 없습니다.</p>
   return (
     <>
       <Tabs label="활용 정보 분류" className="print:hidden" value={tab} onChange={setTab} items={keys.map((k) => ({ key: k, label: k, count: useful[k].length }))} />
@@ -207,7 +210,9 @@ export function UsefulSection({ useful }: { useful: Record<string, UsefulCard[]>
                       <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption leading-relaxed text-ink-2">
                         <CircleAlert aria-hidden size={13} strokeWidth={2.25} className="shrink-0 text-check" />
                         <StateText tone="check">다른 자료와 값 차이</StateText>
-                        <span>{formatDifferences(c)}</span>
+                        <span>
+                          <NumText text={formatDifferences(c)} mono={false} />
+                        </span>
                       </p>
                     )}
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
