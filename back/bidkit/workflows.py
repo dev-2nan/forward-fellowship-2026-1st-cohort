@@ -225,6 +225,14 @@ def event_line(event: ProgressEvent) -> str:
 EXTRACT_CACHE_DIR = "extracts"   # 작업 폴더 안: 분석 기록의 공고 파일 추출 결과 (파일 해시로 다시 씀)
 
 
+class EnvironmentNotReady(Exception):
+    """회사 자료 기초 정리(환경세팅) 카드가 없거나 정리 중이라 분석하지 않음. 메시지를 그대로 진행 알림에 남긴다."""
+
+
+class NoNoticeDocument(Exception):
+    """읽을 수 있는 공고문·제안요청서가 없어 판정하지 않음. 메시지를 그대로 진행 알림에 남긴다."""
+
+
 class EnvironmentBusy(Exception):
     """다른 사람이 환경세팅 중."""
 
@@ -456,6 +464,9 @@ def run_record(
                      extract_cache=Path(workspace_dir) / EXTRACT_CACHE_DIR)
 
         documents = load_documents_by_type(input_store, set(rules.requirements.notice_document_types))
+        if not documents:   # 빈 요구로 판정하면 사실과 다른 판정(조건부 권장 등)이 나온다
+            raise NoNoticeDocument(f"공고 파일을 읽지 못해 판정하지 않음: 올린 파일 {len(named_files)}개 가운데 읽은 "
+                                   "공고문·제안요청서가 없음 (파일이 깨졌거나 제출서식만 있음). 파일을 확인하고 다시 올리세요")
         group = make_group(record.name, documents, rules)
         stop_if_cancelled()
         cards, unread = read_group_requirements(group, rules)
@@ -476,10 +487,7 @@ def run_record(
         result = judge_group(record.record_id, record.name, cards, find_notice_date(group.documents, rules), company,
                              rules, workspace_dir, provider_for, report, environment.built_at if environment else "",
                              refresh=JUDGMENT_REFRESH in refresh, usage=usage)
-        notes = []
-        if not documents:
-            notes.append("공고문·제안요청서로 볼 문서가 없음 (제출서식만 있거나 읽지 못함)")
-        notes += [f"요구를 읽지 못한 문서: {name}" for name in unread]
+        notes = [f"요구를 읽지 못한 문서: {name}" for name in unread]
         notes += [f"{name}: {reason}" for name, reason in group.skipped]
         notes += [f"{problem} ({card_id})" for card_id, problem in label_problems]
         llm = LLMUsage(pending=label_pending + result.llm.pending, refused=label_refused + result.llm.refused, calls=usage)
@@ -491,6 +499,9 @@ def run_record(
         return result
     except Cancelled:
         report.emit(FINISHED, "사람이 분석을 취소함", State.CANCELLED)
+        return None
+    except NoNoticeDocument as error:
+        report.emit(FINISHED, str(error), State.FAILED)
         return None
     except Exception as error:  # 한 기록의 실패가 다른 기록을 멈추지 않게 한다
         report.emit(FINISHED, f"오류: {type(error).__name__}: {error}", State.FAILED)
@@ -515,18 +526,26 @@ def refresh_environment(
     workspace_dir: Path | str, rules: Rules, source_dir: Path | str | None,
     provider_for: Callable[[str], LLMProvider] | None, sink: Sink, user: str,
 ) -> list[str]:
-    """환경세팅 카드가 오래됐으면 자동으로 갱신한다. 돌려주는 값: 보고서에 남길 환경세팅 메모."""
+    """환경세팅 카드가 오래됐으면 자동으로 갱신한다. 돌려주는 값: 보고서에 남길 환경세팅 메모.
+
+    카드가 아직 없는데 자료 폴더도 없거나, 다른 곳에서 기초 정리가 도는 중이면 EnvironmentNotReady
+    (빈 카드나 정리 중인 카드로 판정하면 사실과 다른 판정이 나온다). 카드가 있고 자료 폴더만 없으면 저장된 카드로 분석한다.
+    """
     reasons = environment_status(workspace_dir, rules, source_dir)
     if not reasons:
         return []
     info = load_environment_info(workspace_dir)
     source = Path(source_dir) if source_dir else (Path(info.source_dir) if info else None)
     if source is None or not source.is_dir():
+        if info is None:
+            raise EnvironmentNotReady("회사 자료 기초 정리를 하지 않아 분석하지 않음: 자료 폴더가 없음. "
+                                      "설정에서 자료 폴더를 정하고 기초 정리를 마친 뒤 다시 시작하세요")
         return [f"환경세팅을 갱신하지 못해 저장된 카드로 분석함 (자료 폴더 없음): {', '.join(reasons)}"]
     try:
         build_environment(source, workspace_dir, rules, environment_progress(workspace_dir, sink), provider_for, user)
     except EnvironmentBusy as error:
-        return [f"환경세팅을 갱신하지 못해 저장된 카드로 분석함: {error}"]
+        raise EnvironmentNotReady(f"회사 자료 기초 정리가 도는 중이라 분석하지 않음: {error}. "
+                                  "정리가 끝난 뒤 다시 시작하세요") from error
     return [f"분석 전에 환경세팅을 자동으로 갱신함: {', '.join(reasons)}"]
 
 
@@ -576,8 +595,8 @@ def run_records(
 
     시작하기 전에 환경세팅 카드가 오래됐으면(자료 파일·설정이 바뀜, 또는 아직 없음) 자동으로 갱신한다
     (바뀐 파일만 다시 읽고, 같은 내용의 LLM 결과는 다시 쓴다). source_dir는 이 컴퓨터에서의 자료 폴더 위치이고,
-    주지 않으면 환경세팅한 위치를 쓴다. 갱신할 수 없으면(자료 폴더가 없음, 다른 사람이 환경세팅 중) 저장된 카드로
-    분석하고 보고서에 남긴다. 이미 자동 판정이 있는 기록이 섞여 있으면 하나도 돌리지 않고 AlreadyAnalyzed.
+    주지 않으면 환경세팅한 위치를 쓴다. 자료 폴더가 없어 갱신할 수 없으면 저장된 카드로 분석하고 보고서에 남긴다.
+    카드가 아직 없거나(기초 정리를 안 함) 다른 곳에서 기초 정리가 도는 중이면 모든 기록을 오류로 끝내고 EnvironmentNotReady. 이미 자동 판정이 있는 기록이 섞여 있으면 하나도 돌리지 않고 AlreadyAnalyzed.
     cancels는 기록 ID → 취소 신호 (켜면 그 기록만 멈추고 취소로 남김. 다른 기록은 계속).
     다시 분석한 기록(source_record가 있음)은 refresh와 상관없이 공고 LLM(요구 분류, LLM 판정)을 저장본 없이 다시 부른다
     (같은 공고·같은 설정이면 저장본이 그대로 맞아 이전 판정을 되풀이할 뿐이므로). 파일 추출 저장본과 회사 카드는 그대로 쓴다.
@@ -605,8 +624,9 @@ def run_records(
                 report.done(EVIDENCE, "저장된 근거 사용 (환경세팅이 최신)", State.CACHED)
         company = CompanyCards(load_all_cards(workspace_dir))
     except Exception as error:
+        message = str(error) if isinstance(error, EnvironmentNotReady) else f"오류: {type(error).__name__}: {error}"
         for report in reports.values():
-            report.emit(FINISHED, f"오류: {type(error).__name__}: {error}", State.FAILED)
+            report.emit(FINISHED, message, State.FAILED)
         raise
     limit = max_parallel or rules.judgment.max_parallel_groups
 

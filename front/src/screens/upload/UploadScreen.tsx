@@ -57,11 +57,17 @@ const fileStem = (name: string) => name.replace(/\.[^.]+$/, '')
  *  백엔드는 분석을 시작한 뒤에 파일을 읽으므로, 여기서는 파일을 읽지 않고 "올릴 준비"로만 둔다. */
 export function UploadScreen({ notice, received, onDetachNotice, onStarted, onBatchStarted, onBack, backLabel = '시작 화면으로', onNext }: Props) {
   const { openSettings } = useSettingsModal()
-  // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않아 올릴 수 없다. 숨기지 않고 오류로 남긴다
+  // 예시 공고(수집기 미연결)의 파일은 실제로 받지 않았고, 데모 공고(수집기의 가상 데이터)의 파일은 확장자만 맞춘 빈 시연용 파일이다.
+  // 둘 다 분석하면 엉뚱한 결과가 나오므로 올릴 수 없다. 숨기지 않고 오류로 남긴다
+  const blockedNote = notice?.sample
+    ? '예시 공고 · 실제로 받지 않은 파일이라 올릴 수 없음'
+    : notice?.source === 'demo'
+      ? '데모 공고 · 내용이 없는 시연용 파일이라 올릴 수 없음'
+      : undefined
   const [files, setFiles] = useState<Entry[]>(() =>
     (received ?? []).map((f) =>
-      notice?.sample
-        ? { name: f.name, format: fileFormat(f.name), unsupportedLabel: fileFormat(f.name) ? undefined : fileExtension(f.name), size: kb(f.size), state: 'error', note: '예시 공고 · 실제로 받지 않은 파일이라 올릴 수 없음' }
+      blockedNote
+        ? { name: f.name, format: fileFormat(f.name), unsupportedLabel: fileFormat(f.name) ? undefined : fileExtension(f.name), size: kb(f.size), state: 'error', note: blockedNote }
         : entry(f.name, f.size, '수집기에서 받음'),
     ),
   )

@@ -56,6 +56,11 @@ flowchart TD
   끝은 진행 알림으로 확인합니다: 마지막 줄이 `stage` finished, `state` "취소"이고 기록 상태는 "취소됨"(보고서 없음).
   같이 시작한 다른 기록은 계속 돕니다. 취소된 기록은 지우거나(`DELETE`) 다시 시작(`POST /records/start`)할 수 있습니다.
   이 컴퓨터의 서버가 돌리는 분석만 취소할 수 있습니다 (아니면 409).
+- 판정을 내지 않고 오류로 끝나는 경우 (마지막 진행 알림 `stage` finished, `state` "오류", `message`에 이유와 할 일, 보고서 없음):
+  - 올린 공고 파일에서 공고문 · 제안요청서를 하나도 읽지 못함 (깨진 파일, 제출서식만 있음). 그 기록만 오류이고 같이 시작한 다른 기록은 계속 돕니다.
+  - 회사 자료 기초 정리를 한 번도 안 했는데 자료 폴더도 없음, 또는 카드를 갱신해야 하는데 다른 곳에서 기초 정리가 도는 중.
+    같이 시작한 기록이 모두 오류로 끝납니다. 앞의 경우(카드 없음 · 자료 폴더 없음)는 `POST /records/start`가 처음부터 400으로 거절합니다.
+  - 카드가 있고 자료 폴더만 없으면 예전처럼 저장된 카드로 분석하고 `environment_notes`에 남깁니다.
 - 기록 지우기는 `DELETE /records/{id}`. 기록 폴더를 통째로 지워 보고서와 사람의 검토까지 사라지고 되돌릴 수 없으므로,
   화면은 부르기 전에 사람에게 확인받습니다 (기록 이름, 검토가 있으면 그 사실). 실행 중이면 409이고, 멈춘 기록만 `?force=true`로 지웁니다.
 - 다시 분석(`POST /records/{id}/again` 다음 `POST /records/start`)은 `refresh`를 주지 않아도 요구 분류와 LLM 판정을
@@ -244,6 +249,7 @@ flowchart TD
 | `GET /settings/local` | 내 컴퓨터 설정 화면 | | `{saved, fields, problems}` (local-settings-view) |
 | `POST /settings/local/check` | 내 컴퓨터 설정 확인만 | local-settings | `[{field, message}]` |
 | `PUT /settings/local` | 내 컴퓨터 설정 바꾸기 (틀리면 400) | local-settings | 위 `GET`과 같음 |
+| `POST /system/folder-dialog` | 이 컴퓨터에 폴더 고르기 창을 띄움 (설정의 "폴더 고르기". 창을 닫을 때까지 기다림) | `{title, initial}` | `{path}` (닫으면 빈 글자) |
 | `GET /environment` | 기초 정리 정보, 다시 해야 하는 이유, 도는지 | | `{info, stale_reasons, job}` |
 | `POST /environment/build` | 기초 정리를 직접 다시 (202) | `{llm: true, refresh: false}` | `{message}` |
 | `GET /environment/progress` | 기초 정리 진행 알림 | | progress-event 목록 |
@@ -251,7 +257,7 @@ flowchart TD
 | `POST /records` | 공고 파일 올리기 (201) | form: `name`, `files` | record |
 | `GET /records/folder/groups` | 폴더 안의 공고 목록 (기록을 만들지 않음) | `?folder=` (비우면 검토할 공고 폴더) | folder-group 목록 |
 | `POST /records/folder` | 고른 공고만 넣기 (201). 비었거나 폴더에 없는 이름이면 400 | `{folder: "", names: []}` | record 목록 |
-| `POST /records/start` | 분석 시작 (202, 여러 개 동시에) | `{record_ids: [], waiting: false, llm: true, refresh: []}` | `{message}` |
+| `POST /records/start` | 분석 시작 (202, 여러 개 동시에. 기초 정리 카드도 자료 폴더도 없으면 400) | `{record_ids: [], waiting: false, llm: true, refresh: []}` | `{message}` |
 | `GET /records/{id}` | 넣은 공고 묶음 | | record |
 | `POST /records/{id}/cancel` | 분석 취소 (202, 화면의 X). 끝나면 진행 알림 마지막 줄 state "취소", 기록 상태 "취소됨". 이 서버가 돌리는 분석이 아니면 409 | | `{message}` |
 | `DELETE /records/{id}` | 기록 지우기 (폴더째, 되돌릴 수 없음. 실행 중이면 409) | `?force=true` (멈춘 기록) | 지운 record |

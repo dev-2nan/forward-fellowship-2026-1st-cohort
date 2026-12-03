@@ -100,8 +100,8 @@ flowchart TD
 | | 코드가 못 읽은 곳을 LLM으로 (연혁 → 인증·수상, 지난 제안서 정리, 샘플 공고 요구 분류) | `card_builder.llm_requests` → `llm_client.run_requests` (결과는 `llm/`에 저장해 다시 씀) |
 | | 카드와 기초 정리 정보 저장 | `card_builder.save_all_cards`, `environment.json` |
 | ③ 분석 | 기록들을 동시에, 기록마다 9단계 | `workflows.run_records` → `run_record` |
-| 1 근거 준비 | 카드가 오래됐으면 ②를 먼저 | `workflows.refresh_environment` |
-| 2 파일 읽기 | 올린 공고 파일을 ②와 같은 방법으로 | `reading/read_files.read_named_files` (추출 결과는 `extracts/`에 저장해 다시 씀) |
+| 1 근거 준비 | 카드가 오래됐으면 ②를 먼저. 카드가 없는데 자료 폴더도 없거나 다른 곳에서 ②가 도는 중이면 판정 없이 오류로 끝냄 | `workflows.refresh_environment` |
+| 2 파일 읽기 | 올린 공고 파일을 ②와 같은 방법으로. 공고문·제안요청서를 하나도 못 읽으면 판정 없이 오류로 끝냄 | `reading/read_files.read_named_files` (추출 결과는 `extracts/`에 저장해 다시 씀) |
 | 3 요구 뽑기 | 공고 문서 → 번호 항목 나무 → 요구 카드. 표는 모양(제목·목록·항목·배치·서식)을 보고 읽고, 채워 낼 서식 표(빈 칸과 "□ 동의 / □ 거부" 같은 고르는 칸이 대부분)는 표 전체를 항목 하나로 | `card_builder/requirements.make_group`, `read_group_requirements` (`reading/document_outline`, 표 모양은 `reading/block_tools.table_shape`) |
 | 4 요구 분류 | 코드가 종류를 못 정한 요구를 LLM으로. 요구가 아닌 줄(인사말, 서식 작성 안내, 공고 뒤에 붙은 제출 서식 안의 서약·동의 문구·빈칸 등)은 "제외" | `card_builder/requirements.requirement_label_parts`, `label_group_requirements`, `llm_client.run_requests` |
 | 5 코드 판정 | 원본 증빙·신용등급 등 코드로 정할 수 있는 요구, 평가 항목 종류 | `judging/verdict.code_check`, `code_evaluation` |
@@ -165,7 +165,7 @@ LLM은 `llm_client` 하나로만 부르고, 같은 내용의 요청은 저장된
    | 역할 폴더 | `--folder 역할=경로` | 자료 폴더 안의 샘플 공고·지난 제안서·회사 자료·결과 자료·검토할 공고 폴더 |
    | 원본 증빙 폴더 | `--proof 경로=종류` | 회사 자료 안의 실적증명·인증_수상 폴더 |
    | 사업 영역 | `--domain 키워드` | 공고 주제가 맞는지 (부적합 → 비권장, 일부 적합 → 조건부 권장). 키워드마다 옵션을 하나씩 씀 (아래 예) |
-   | 판단 기준 메모 | `--memo "…"` | LLM 판정에 참고로 붙고 보고서에 남음. 비어 있으면 쓰지 않음 |
+   | 판단 기준 메모 | `--memo "…"` | AI가 판단할 때 추가로 참고할 기준 (LLM 판정 지시문 끝에 붙고 보고서에 남음). 비워 두면 기본 기준으로 판단 |
    | 회사 이름 | `--company 이름` | 원본 증빙의 보유자가 이 회사인지 확인 |
    | 대외비 말 | `--confidential 말` | 이 말이 든 파일은 읽지 않음. 말마다 옵션을 하나씩 씀 |
    | 유사 실적 기간 | `--similar-years 기간(연)` | 공고 기준일부터 정해진 기간 까지의 이전 실적만 유사 실적 |
